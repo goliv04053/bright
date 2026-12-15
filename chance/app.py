@@ -65,6 +65,10 @@ class ChanceApp(Adw.Application):
         provider.load_from_string(CSS) if hasattr(provider, "load_from_string") else \
             provider.load_from_data(CSS.encode())
         Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        # colour theme + text size, reloaded when the preferences change
+        self.theme_provider = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_display(display, self.theme_provider,
+                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
         icons = DATA / "icons"
         if icons.is_dir():
             Gtk.IconTheme.get_for_display(display).add_search_path(str(icons))
@@ -73,6 +77,7 @@ class ChanceApp(Adw.Application):
             ("quit", lambda *_: self.quit(), ["<Control>q"]),
             ("about", self._about, []),
             ("preferences", self._prefs, ["<Control>comma"]),
+            ("shortcuts", self._shortcuts, ["<Control>question"]),
         ):
             act = Gio.SimpleAction.new(name, None)
             act.connect("activate", cb)
@@ -89,11 +94,17 @@ class ChanceApp(Adw.Application):
             from .ui.window import ChanceWindow
             from .watcher import ThreadWatcher
             self.settings = Settings()
+            self.apply_theme()
             self.storage = Storage()
+            self.storage.prune_history(self.settings["history_days"])
             self.watcher = ThreadWatcher(self, self.settings, self.storage)
             self.window = ChanceWindow(self, self.settings, self.storage)
             self.watcher.start()
         self.window.present()
+
+    def apply_theme(self):
+        from . import themes
+        themes.apply(self, self.settings.data)
 
     def _open_thread(self, _act, value):
         self.activate()
@@ -108,13 +119,21 @@ class ChanceApp(Adw.Application):
             application_name="Chance",
             application_icon=APP_ID,
             version=VERSION,
-            developer_name="Callum Moffat (Chance original) · porte GTK para o Gabriel",
+            developer_name="Callum Moffat",
             license_type=Gtk.License.GPL_3_0,
             website="https://github.com/moffatman/chan",
-            comments="Navegador de imageboards. Versão nativa para GNOME (GTK 4 + Libadwaita) "
-                     "do aplicativo Chance, originalmente feito em Flutter.",
+            issue_url="https://github.com/goliv04053/chance-gtk/issues",
+            comments="Navegador de imageboards, fóruns, Reddit e Hacker News. Versão nativa para GNOME "
+                     "(GTK 4 + Libadwaita), não oficial, do aplicativo Chance, feito originalmente em Flutter.",
         )
+        about.set_developers(["Callum Moffat (Chance original) https://github.com/moffatman"])
+        about.add_credit_section("Porte para GNOME", ["Claude (Anthropic), 2026, a pedido do Gabriel"])
+        about.add_legal_section("Chance", "© Callum Moffat", Gtk.License.GPL_3_0, None)
         about.present(self.window)
+
+    def _shortcuts(self, *_):
+        from .ui import shortcuts
+        shortcuts.show(self.window)
 
     def _prefs(self, *_):
         from .ui.preferences import PreferencesDialog

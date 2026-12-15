@@ -25,3 +25,11 @@ def relative_time(t: datetime, now: datetime | None = None) -> str:
 
 def local_time(t: datetime) -> str:
     return t.astimezone().strftime("%d/%m/%Y %H:%M:%S")
+
+
+def post_time(t: datetime) -> str:
+    """Time shown on posts and cards: relative, or the date if the user prefers."""
+    from . import settings
+    if settings.get("absolute_time"):
+        return t.astimezone().strftime("%d/%m/%Y %H:%M")
+    return relative_time(t)

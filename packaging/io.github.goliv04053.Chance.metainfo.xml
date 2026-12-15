@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.goliv04053.Chance</id>
+  <name>Chance</name>
+  <summary>Imageboard and forum browser</summary>
+  <summary xml:lang="pt_BR">Navegador de imageboards e fóruns</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <developer id="io.github.moffatman">
+    <name>Callum Moffat</name>
+  </developer>
+  <description>
+    <p>Chance browses imageboards (4chan, vichan, lainchan, LynxChan, jschan, 2ch, futaba and more), Reddit, Hacker News, forums and archives with a native GNOME interface. Unofficial GTK 4 and libadwaita port of Callum Moffat's Chance, made by Claude (Anthropic).</p>
+    <p xml:lang="pt_BR">O Chance navega em imageboards (4chan, vichan, lainchan, LynxChan, jschan, 2ch, futaba e outros), Reddit, Hacker News, fóruns e arquivos com uma interface nativa do GNOME. Porte não oficial em GTK 4 e libadwaita do Chance de Callum Moffat, feito pelo Claude (Anthropic).</p>
+  </description>
+  <url type="homepage">https://github.com/moffatman/chan</url>
+  <launchable type="desktop-id">io.github.goliv04053.Chance.desktop</launchable>
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-realistic">moderate</content_attribute>
+    <content_attribute id="sex-nudity">moderate</content_attribute>
+    <content_attribute id="language-profanity">intense</content_attribute>
+    <content_attribute id="social-chat">intense</content_attribute>
+  </content_rating>
+  <releases>
+    <release version="1.0.0" date="2026-12-15">
+      <description>
+        <p>First release: reading, media, tabs, history, saved and watched threads, filters, posting, all of Chance's site types and archives, themes and preferences.</p>
+      </description>
+    </release>
+  </releases>
+</component>

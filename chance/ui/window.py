@@ -85,6 +85,7 @@ class ChanceWindow(Adw.ApplicationWindow):
         menu.append_section(None, sec)
         sec = Gio.Menu()
         sec.append("Preferências", "app.preferences")
+        sec.append("Atalhos de teclado", "app.shortcuts")
         sec.append("Sobre o Chance", "app.about")
         menu.append_section(None, sec)
         side_header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu,

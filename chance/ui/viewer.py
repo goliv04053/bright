@@ -433,7 +433,7 @@ class MediaViewer(Adw.Window):
             def ok_file(path):
                 if still():
                     media = Gtk.MediaFile.new_for_filename(path)
-                    media.set_loop(True)
+                    media.set_loop(bool(_setting("video_loop", True)))
                     media.set_muted(self.muted)
                     self.video.set_media_stream(media)
                     media.play()
@@ -551,6 +551,11 @@ class MediaViewer(Adw.Window):
 
     def save(self):
         a = self.current
+        fixed = _fixed_folder()
+        if fixed is not None:
+            net.submit(save_many, [a], fixed,
+                       callback=lambda n: self.toast(f"Salvo em {fixed}"), error=self._fail)
+            return
         dlg = Gtk.FileDialog(initial_name=a.filename or (a.id + a.ext))
         folder = _download_folder()
         if folder:
@@ -572,6 +577,13 @@ class MediaViewer(Adw.Window):
         dlg.save(self, None, done)
 
     def save_all(self):
+        fixed = _fixed_folder()
+        if fixed is not None:
+            items = list(self.attachments)
+            self.toast(f"Salvando {len(items)} arquivos…")
+            net.submit(save_many, items, fixed,
+                       callback=lambda n: self.toast(f"{n} arquivos salvos em {fixed}"), error=self._fail)
+            return
         dlg = Gtk.FileDialog(title="Escolha a pasta para salvar todas")
         folder = _download_folder()
         if folder:
@@ -606,6 +618,18 @@ def save_many(items, target: Path) -> int:
         (target / name).write_bytes(net.cached_bytes(a.url))
         n += 1
     return n
+
+
+def _setting(key, default=None):
+    from .. import settings
+    return settings.get(key, default)
+
+
+def _fixed_folder():
+    """The folder set in Preferences, where saving needs no dialog."""
+    from .. import settings
+    d = settings.get("download_dir") or ""
+    return Path(d) if d and Path(d).is_dir() else None
 
 
 def _download_folder():
