@@ -34,7 +34,7 @@ class ThreadContext:
         return self.page.thread
 
     def open_attachment(self, attachment):
-        self.page.window.open_attachment(attachment, self.page.thread)
+        self.page.window.open_attachment(attachment, self.page.thread, page=self.page)
 
     def on_link(self, uri: str, widget: Gtk.Widget):
         if uri.startswith("quote:"):
@@ -106,11 +106,15 @@ class ThreadPage(Adw.NavigationPage):
         menu.append("Ir para o fim", "thread.bottom")
         header.pack_end(Gtk.MenuButton(icon_name="view-more-symbolic", menu_model=menu,
                                        tooltip_text="Mais opções"))
+        media = Gtk.Button(icon_name="view-grid-symbolic", tooltip_text="Mídia da thread (Ctrl+G)")
+        media.connect("clicked", lambda *_: self._media())
+        header.pack_end(media)
         tv.add_top_bar(header)
 
         group = Gio.SimpleActionGroup()
         for name, cb in (("open-web", self._open_web), ("copy-link", self._copy_link),
-                         ("bottom", self._bottom), ("reload", lambda *_: self.reload())):
+                         ("bottom", self._bottom), ("reload", lambda *_: self.reload()),
+                         ("media", lambda *_: self._media())):
             act = Gio.SimpleAction.new(name, None)
             act.connect("activate", cb)
             group.add_action(act)
@@ -120,6 +124,8 @@ class ThreadPage(Adw.NavigationPage):
                                          Gtk.NamedAction.new("thread.reload")))
         sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>r"),
                                          Gtk.NamedAction.new("thread.reload")))
+        sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>g"),
+                                         Gtk.NamedAction.new("thread.media")))
         self.add_controller(sc)
 
         self.stack = Gtk.Stack()
@@ -195,7 +201,7 @@ class ThreadPage(Adw.NavigationPage):
         if first and self.highlight:
             for i, p in enumerate(thread.posts):
                 if p.id == self.highlight:
-                    GLib.idle_add(lambda i=i: (self.list.scroll_to(i, Gtk.ListScrollFlags.FOCUS, None), False)[1])
+                    GLib.idle_add(lambda i=i: (self._scroll_index(i), False)[1])
                     break
         self.window.on_thread_seen(self.site, thread)
 
@@ -230,6 +236,33 @@ class ThreadPage(Adw.NavigationPage):
     def _clip(self, text):
         Gdk.Display.get_default().get_clipboard().set(text)
         self.window.toast("Link copiado")
+
+    def _media(self):
+        if self.thread is not None:
+            self.window.open_attachment(None, self.thread, page=self, grid=True)
+
+    def scroll_to_post(self, post_id):
+        if self.thread is None:
+            return
+        ids = [p.id for p in self.thread.posts]
+        if post_id not in ids:
+            return
+        old = self.highlight
+        self.highlight = post_id
+        i = ids.index(post_id)
+        # re-emit so the rows rebind with the new highlight
+        if old in ids:
+            j = ids.index(old)
+            self.store.splice(j, 1, [Boxed(self.thread.posts[j])])
+        self.store.splice(i, 1, [Boxed(self.thread.posts[i])])
+        self._scroll_index(i)
+
+    def _scroll_index(self, i):
+        # ListView estimates heights of rows it has not measured yet, so scroll
+        # again once the rows around the target have been laid out.
+        self.list.scroll_to(i, Gtk.ListScrollFlags.FOCUS, None)
+        GLib.timeout_add(80, lambda: (self.list.scroll_to(i, Gtk.ListScrollFlags.FOCUS, None), False)[1])
+        GLib.timeout_add(250, lambda: (self.list.scroll_to(i, Gtk.ListScrollFlags.FOCUS, None), False)[1])
 
     def _bottom(self, *_):
         n = self.store.get_n_items()

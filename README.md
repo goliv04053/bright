@@ -17,7 +17,7 @@ cd chance-gtk
 
 O AppImage vem no final do porte, depois de todas as fases.
 
-## O que já funciona (fase 1)
+## O que já funciona
 
 - Sites: **testchan** (servidor de teste do Chance, tipo vichan/lainchan) e **4chan**;
   dá para adicionar outros sites vichan/lainchan em Preferências, manualmente ou pela
@@ -28,14 +28,19 @@ O AppImage vem no final do porte, depois de todas as fases.
 - Thread com nomes, IDs coloridos, bandeiras, horário relativo, imagens ao lado do
   texto, greentext, spoilers, código, links, citações com (OP), lista de respostas.
 - Clicar numa citação mostra o post citado num balão; citação para outra thread abre a thread.
-- Visualizador de imagens e vídeos (WEBM/MP4 pelo GStreamer) com setas e Ctrl+S para salvar.
+- Galeria (fase 2): imagens com zoom (Ctrl+roda, pinça, +/−, 1 = tamanho real, 0 = ajustar,
+  duplo clique), arrastar para mover, girar (R), faixa de miniaturas (T), grade com toda a
+  mídia da thread (G ou Ctrl+G na thread), vídeos WEBM/MP4 e áudio pelo GStreamer com som
+  lembrado (M), barra de progresso do download, tela cheia (F), salvar (Ctrl+S), salvar
+  todas numa pasta, copiar imagem (Ctrl+C), copiar link, busca reversa (Google Lens, Yandex,
+  SauceNAO, IQDB, TinEye) e "Ir para o post".
 - Layout adaptável: em janela estreita vira uma tela por vez, como no celular.
 - Tema claro e escuro do sistema.
 
 ## Fases
 
 1. Leitura: sites, boards, catálogo, thread, citações ✔
-2. Mídia: galeria completa, miniaturas de vídeo, salvar em lote
+2. Mídia: galeria completa, vídeos, salvar em lote ✔
 3. Local: abas, histórico, coleção salva, vigia de threads com notificações, filtros por regex
 4. Postar: responder e criar threads, upload, captchas (WebKitGTK), cookies e Cloudflare
 5. Demais tipos de site (lynxchan, jschan, foolfuuka, Reddit, Hacker News, 2ch, futaba…) e arquivos

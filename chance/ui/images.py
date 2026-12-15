@@ -17,12 +17,12 @@ _cache: "OrderedDict[str, Gdk.Texture]" = OrderedDict()
 _waiting: dict[str, list] = {}
 
 
-def _decode(url: str) -> Gdk.Texture:
-    data = net.cached_bytes(url)
+def _decode(url: str, progress=None) -> Gdk.Texture:
+    data = net.cached_bytes(url, progress=progress)
     return Gdk.Texture.new_from_bytes(GLib.Bytes.new(data))
 
 
-def load(url: str, callback, error=None) -> None:
+def load(url: str, callback, error=None, progress=None) -> None:
     """callback(texture) on the main loop; error(exc) if it fails."""
     if not url:
         if error:
@@ -50,7 +50,7 @@ def load(url: str, callback, error=None) -> None:
             if eb:
                 eb(exc)
 
-    net.submit(_decode, url, callback=ok, error=fail)
+    net.submit(_decode, url, progress, callback=ok, error=fail)
 
 
 def set_picture(picture: Gtk.Picture, url: str) -> None:

@@ -105,3 +105,29 @@ class SiteTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MediaTests(unittest.TestCase):
+    def test_download_progress_and_save_many(self):
+        from pathlib import Path
+
+        from chance import net
+        site = make_site("4chan", BUILTIN_SITES["4chan"])
+        thread = site.get_thread("g", site.get_catalog("g")[1].id)
+        items = [a for p in thread.posts for a in p.attachments
+                 if (Path(FX) / a.url.split("://", 1)[1]).is_file()]
+        self.assertTrue(items)
+        seen = []
+        net.download(items[0].url, Path(FX) / ".dl" / "x", progress=lambda d, t: seen.append((d, t)))
+        self.assertTrue(seen and seen[-1][0] == seen[-1][1] > 0)
+
+        try:
+            import gi  # noqa: F401
+            from chance.ui.viewer import save_many
+        except (ImportError, ValueError):
+            self.skipTest("sem PyGObject")
+        target = Path(tempfile.mkdtemp())
+        dup = items + items[:1]          # same name twice must not overwrite
+        n = save_many(dup, target)
+        self.assertEqual(n, len(dup))
+        self.assertEqual(len(list(target.iterdir())), len(dup))
