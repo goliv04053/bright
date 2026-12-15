@@ -2,5 +2,6 @@ __pycache__/
 *.pyc
 build/
 *.AppImage
+*.AppImage.zsync
 tests/fixtures/data/
 runtime-x86_64
