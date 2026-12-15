@@ -45,6 +45,12 @@ class Settings:
                 self.data.update(loaded)
         except (OSError, ValueError):
             pass
+        # Built-in sites saved by older versions get the newer config keys (e.g. archives)
+        for key, builtin in BUILTIN_SITES.items():
+            saved = self.data["sites"].get(key)
+            if isinstance(saved, dict):
+                for k, v in builtin.items():
+                    saved.setdefault(k, v)
         # Keep order in sync with the set of sites
         order = [k for k in self.data["site_order"] if k in self.data["sites"]]
         order += [k for k in self.data["sites"] if k not in order]

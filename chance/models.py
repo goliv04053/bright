@@ -115,6 +115,7 @@ class Thread:
     current_page: int | None = None
     attachments: list[Attachment] = field(default_factory=list)
     last_updated: datetime | None = None
+    archive_name: str | None = None      # set when the copy came from an archive
 
     @property
     def op(self) -> Post:

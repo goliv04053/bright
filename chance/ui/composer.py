@@ -16,8 +16,8 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from .. import net  # noqa: E402
-from ..posting import (CaptchaNeeded, DraftFile, DraftPost, PostFailed, TextQuestion,  # noqa: E402
-                       WebPostingRequired)
+from ..posting import (CaptchaNeeded, DraftFile, DraftPost, GridCaptcha, ImageCaptcha,  # noqa: E402
+                       PostFailed, TextQuestion, WebPostingRequired)
 from . import webpost  # noqa: E402
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".avif"}
@@ -369,6 +369,8 @@ class Composer(Gtk.Box):
         self._busy(False)
         if isinstance(exc, CaptchaNeeded) and isinstance(exc.request, TextQuestion):
             self._ask_question(exc.request, answers)
+        elif isinstance(exc, CaptchaNeeded) and isinstance(exc.request, (ImageCaptcha, GridCaptcha)):
+            self._ask_image(exc.request, answers)
         elif isinstance(exc, WebPostingRequired):
             self._web_post(draft, exc.reason)
         elif isinstance(exc, PostFailed):
@@ -393,6 +395,87 @@ class Composer(Gtk.Box):
         dlg.connect("response", done)
         dlg.present(self.window)
         GLib.idle_add(lambda: (entry.grab_focus(), False)[1])
+
+    def _ask_image(self, req, answers):
+        """Text-in-image captcha, or jschan's grid (click the matching cells)."""
+        grid_mode = isinstance(req, GridCaptcha)
+        dlg = Adw.AlertDialog(heading="Captcha", body=req.question)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        stack = Gtk.Stack(height_request=280 if grid_mode else 90)
+        stack.add_named(Gtk.Spinner(spinning=True, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER), "wait")
+        pic = Gtk.Picture(can_shrink=True, content_fit=Gtk.ContentFit.FILL if grid_mode else Gtk.ContentFit.CONTAIN)
+        cells = []
+        if grid_mode:
+            overlay = Gtk.Overlay(halign=Gtk.Align.CENTER, width_request=280, height_request=280)
+            overlay.set_child(pic)
+            grid = Gtk.Grid(row_homogeneous=True, column_homogeneous=True)
+            for i in range(req.size * req.size):
+                b = Gtk.ToggleButton()
+                b.add_css_class("chance-captcha-cell")
+                b.set_tooltip_text(f"Quadrado {i + 1}")
+                grid.attach(b, i % req.size, i // req.size, 1, 1)
+                cells.append(b)
+            overlay.add_overlay(grid)
+            stack.add_named(overlay, "image")
+        else:
+            stack.add_named(pic, "image")
+        err = Gtk.Label(wrap=True)
+        err.add_css_class("error")
+        stack.add_named(err, "error")
+        box.append(stack)
+        row = Gtk.Box(spacing=6, halign=Gtk.Align.FILL)
+        entry = Gtk.Entry(activates_default=True, hexpand=True, visible=not grid_mode)
+        row.append(entry)
+        again = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Outro captcha",
+                           hexpand=grid_mode, halign=Gtk.Align.END if grid_mode else Gtk.Align.FILL)
+        row.append(again)
+        box.append(row)
+        dlg.set_extra_child(box)
+        dlg.add_response("cancel", "Cancelar")
+        dlg.add_response("send", "Enviar")
+        dlg.set_response_appearance("send", Adw.ResponseAppearance.SUGGESTED)
+        dlg.set_default_response("send")
+        extra = {}
+
+        def got(result):
+            data, fields = result
+            extra.clear()
+            extra.update(fields)
+            try:
+                pic.set_paintable(Gdk.Texture.new_from_bytes(GLib.Bytes.new(data)))
+                stack.set_visible_child_name("image")
+            except GLib.Error as e:
+                err.set_label(f"Imagem inválida: {e.message}")
+                stack.set_visible_child_name("error")
+            entry.grab_focus()
+
+        def failed(e):
+            err.set_label(f"Não consegui pegar o captcha: {e}")
+            stack.set_visible_child_name("error")
+
+        def load(*_):
+            stack.set_visible_child_name("wait")
+            entry.set_text("")
+            for c in cells:
+                c.set_active(False)
+            net.submit(req.fetch, callback=got, error=failed)
+
+        again.connect("clicked", load)
+
+        def done(_d, resp):
+            if resp != "send":
+                return
+            if grid_mode:
+                value = [i for i, c in enumerate(cells) if c.get_active()]
+            else:
+                value = entry.get_text().strip()
+                if not value:
+                    return
+            self.send({**answers, **extra, req.field: value})
+        dlg.connect("response", done)
+        dlg.present(self.window)
+        load()
+        self._captcha_dialog = (dlg, cells, entry)
 
     def _web_post(self, draft, reason):
         if not webpost.available():

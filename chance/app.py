@@ -43,6 +43,9 @@ CSS = """
 .chance-composer-revealer { background: @headerbar_bg_color; border-top: 1px solid alpha(currentColor, .15); }
 .chance-composer-text { background: transparent; min-height: 72px; }
 .chance-file-chip { padding: 4px; }
+.chance-captcha-cell { background: transparent; border-radius: 0; box-shadow: none; min-width: 0; min-height: 0; padding: 0; }
+.chance-captcha-cell:hover { background: alpha(@accent_bg_color, .15); }
+.chance-captcha-cell:checked { background: alpha(@accent_bg_color, .45); outline: 2px solid @accent_bg_color; outline-offset: -2px; }
 """
 
 
