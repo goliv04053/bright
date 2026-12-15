@@ -105,6 +105,7 @@ _URL_RE = re.compile(r"(?:https?://|www\.)[^\s<>\"']+[^\s<>\"'.,;:!?)\]]", re.I)
 _LAIN_QUOTE_RE = re.compile(r"/([^/]+)//?(?:res|thread)/(\d+)(?:\.html)?#q?(\d+)")
 _4CHAN_QUOTE_RE = re.compile(r"(?:(?://boards\.4chan(?:nel)?\.org)?/([^/]+)/thread/(\d+)[^#]*)?#p(\d+)")
 _DEAD_RE = re.compile(r">>(\d+)")
+_KARA_QUOTE_RE = re.compile(r"/([^/]+)/res/(\d+)\.html(?:#p(\d+))?$")
 _JSCHAN_QUOTE_RE = re.compile(r"/([^/]+)/thread/(\d+)\.html(?:#(\d+))?$")
 
 
@@ -150,6 +151,8 @@ def make_spans(html: str, board: str, thread_id: int, fmt: str = "lainchan") -> 
                 out.extend(_plain(n.text))
                 continue
             t, cls = n.tag, n.classes
+            if "display:none" in n.attrs.get("style", "").replace(" ", ""):
+                continue
             if t == "br":
                 out.append(Span("br"))
             elif t == "a" and n.attrs.get("href") is not None:
@@ -165,6 +168,24 @@ def make_spans(html: str, board: str, thread_id: int, fmt: str = "lainchan") -> 
                         else:
                             out.append(Span("quotelink", board=m.group(1),
                                             thread_id=thread_id if pid == thread_id else None, post_id=pid))
+                        continue
+                if fmt == "karachan" and "quotelink" in cls:
+                    m = _KARA_QUOTE_RE.search(href)
+                    if m:
+                        tid = int(m.group(2))
+                        out.append(Span("quotelink", board=m.group(1), thread_id=tid,
+                                        post_id=int(m.group(3) or tid)))
+                        continue
+                    m = _DEAD_RE.search(n.inner_text())
+                    if m:
+                        out.append(Span("deadlink", board=board, post_id=int(m.group(1))))
+                        continue
+                if fmt == "fuuka":
+                    m = re.match(r"^#p(\d+)$", href) or re.search(r"/([a-zA-Z0-9]+)/post/S?(\d+)$", href)
+                    if m:
+                        pid = int(m.groups()[-1])
+                        out.append(Span("quotelink", board=m.group(1) if m.lastindex == 2 else board,
+                                        thread_id=thread_id if m.lastindex == 1 else None, post_id=pid))
                         continue
                 if fmt == "jschan" and "quote" in cls:
                     m = _JSCHAN_QUOTE_RE.search(href)
@@ -188,6 +209,8 @@ def make_spans(html: str, board: str, thread_id: int, fmt: str = "lainchan") -> 
                         continue
                 if href.startswith("//"):
                     href = "https:" + href
+                elif fmt == "reddit" and href.startswith("/"):
+                    href = "https://www.reddit.com" + href
                 txt = n.inner_text().strip()
                 if fmt == "4chan" and href.startswith("/") and txt.startswith(">>>"):
                     out.append(Span("link", href=href, text=txt))
@@ -203,7 +226,7 @@ def make_spans(html: str, board: str, thread_id: int, fmt: str = "lainchan") -> 
                 text = n.inner_text()
                 if "dead-cite" in cls and _DEAD_RE.match(text):
                     out.append(Span("deadlink", board=board, post_id=int(_DEAD_RE.match(text).group(1))))
-                elif fmt == "4chan" and t == "s":
+                elif fmt in ("4chan", "karachan") and t == "s":
                     out.append(wrap("spoiler", n))
                 else:
                     out.append(wrap("strike", n))
@@ -239,7 +262,7 @@ def make_spans(html: str, board: str, thread_id: int, fmt: str = "lainchan") -> 
                     out.extend(visit(n.children))
                 elif "quote3" in cls:
                     out.append(wrap("blue", n))
-                elif "spoiler" in cls:
+                elif cls & {"spoiler", "md-spoiler-text"}:
                     out.append(wrap("spoiler", n))
                 elif "heading" in cls:
                     out.append(wrap("heading", n))
@@ -263,8 +286,22 @@ def make_spans(html: str, board: str, thread_id: int, fmt: str = "lainchan") -> 
                         out.extend(visit(n.children))
             elif t == "font" and "color" in n.attrs:
                 out.append(wrap("color", n, color=n.attrs["color"]))
+            elif t == "blockquote":
+                inner = visit(n.children)
+                while inner and inner[-1].kind == "br":
+                    inner.pop()
+                out.append(Span("quote", children=inner))
+                out.append(Span("br"))
+            elif t in ("h1", "h2", "h3", "h4", "h5", "h6"):
+                out.append(wrap("heading", n))
+                out.append(Span("br"))
+            elif t == "hr":
+                out.append(Span("text", text="———"))
+                out.append(Span("br"))
             elif t == "p":
                 kind = "quote" if "quote" in cls else None
+                if kind is None and fmt == "hackernews" and n.inner_text().lstrip().startswith(">"):
+                    kind = "quote"
                 inner = visit(n.children)
                 out.append(Span(kind, children=inner) if kind else Span("group", children=inner))
                 out.append(Span("br"))
@@ -283,6 +320,10 @@ def make_spans(html: str, board: str, thread_id: int, fmt: str = "lainchan") -> 
                         out.append(Span("text", text=prefix + li.inner_text().strip()))
                         out.append(Span("br"))
                         i += 1
+            elif t == "div" and "backlink" in cls:
+                continue
+            elif t == "a" and cls & {"u-anchorTarget"}:
+                continue
             elif t in ("script", "style", "wbr", "img"):
                 continue
             else:
@@ -400,6 +441,26 @@ def to_markup(spans, palette: Palette | None = None, *, op_id: int | None = None
         return "".join(out)
 
     return r(spans)
+
+
+def inner_html(node) -> str:
+    """Serialise a parsed node's children back to HTML (for post bodies)."""
+    from html import escape
+    out = []
+
+    def walk(n):
+        if n.tag is None:
+            out.append(escape(n.text, quote=False))
+            return
+        attrs = "".join(f' {k}="{escape(v)}"' for k, v in n.attrs.items())
+        out.append(f"<{n.tag}{attrs}>")
+        for c in n.children:
+            walk(c)
+        if n.tag not in ("br", "img", "wbr", "hr", "input"):
+            out.append(f"</{n.tag}>")
+    for c in node.children:
+        walk(c)
+    return "".join(out)
 
 
 def strip_html(text: str | None) -> str:

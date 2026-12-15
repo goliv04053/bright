@@ -248,27 +248,217 @@ class FoolFuukaArchive(Archive):
         return post
 
 
-def _inner_html(node) -> str:
-    """Serialise a parsed node's children back to HTML (for post bodies)."""
-    from html import escape
-    out = []
-
-    def walk(n):
-        if n.tag is None:
-            out.append(escape(n.text, quote=False))
-            return
-        attrs = "".join(f' {k}="{escape(v)}"' for k, v in n.attrs.items())
-        out.append(f"<{n.tag}{attrs}>")
-        for c in n.children:
-            walk(c)
-        if n.tag not in ("br", "img", "wbr", "hr", "input"):
-            out.append(f"</{n.tag}>")
-    for c in node.children:
-        walk(c)
-    return "".join(out)
+from ..spans import inner_html as _inner_html  # noqa: E402
 
 
-ARCHIVE_TYPES = {"foolfuuka": FoolFuukaArchive}
+_SIZE_MULT = {"B": 1, "KB": 1024, "MB": 1024 ** 2, "GB": 1024 ** 3}
+
+
+class AyaseQuartArchive(Archive):
+    """Ayase Quart (lib/sites/ayase_quart.dart): HTML pages in 4chan markup."""
+    type = "ayase_quart"
+    span_format = "4chan"
+    _FILE = re.compile(r"\(([\d.]+) ([KMG]?B), (\d+)x(\d+)\)")
+
+    def web_url(self, board, thread_id=None, post_id=None):
+        if thread_id is None:
+            return f"https://{self.base_url}/{board}/catalog"
+        return f"https://{self.base_url}/{board}/thread/{thread_id}" + (f"#p{post_id}" if post_id else "")
+
+    def get_boards(self):
+        doc = parse_html(net.get_text(f"https://{self.base_url}/"))
+        out = []
+        ul = doc.select_one("ul.ul3col") or doc
+        for a in ul.select("a"):
+            m = re.search(r"/([^/]+)/ - (.*)", a.inner_text())
+            if m:
+                out.append(Board(name=m.group(1), title=m.group(2).strip(), is_worksafe=False))
+        return out
+
+    def _post(self, el) -> Post:
+        holder = el.parent if el.parent is not None and el.parent.attr("data-num") else el
+        board = holder.attr("data-board")
+        tid = int(holder.attr("data-thread-num") or holder.attr("data-num"))
+        pid = int(holder.attr("data-num"))
+        atts = []
+        for f in el.select(".file"):
+            img = f.select_one(".fileThumb img")
+            info = f.select_one(".fileText span")
+            name = f.select_one(".fileText a")
+            if img is None or not img.attr("data-full_media_src"):
+                continue
+            url = f"https://{self.base_url}{img.attr('data-full_media_src')}"
+            m = self._FILE.search(info.inner_text()) if info else None
+            ext = "." + url.rsplit(".", 1)[-1]
+            atts.append(Attachment(board=board, id=img.attr("id") or url, type=attachment_type(ext), url=url,
+                                   thumbnail_url=f"https://{self.base_url}{img.attr('data-thumb_src')}",
+                                   filename=name.inner_text().strip() if name else url.rsplit("/", 1)[-1],
+                                   ext=ext, md5=f.attr("data-media-hash"),
+                                   width=int(m.group(3)) if m else None, height=int(m.group(4)) if m else None,
+                                   size_in_bytes=round(float(m.group(1)) * _SIZE_MULT.get(m.group(2), 1)) if m else None,
+                                   thread_id=tid))
+        msg = el.select_one(".postMessage")
+        name = el.select_one(".name")
+        cap = el.select_one(".capcode")
+        dt = el.select_one(".dateTime")
+        subj = el.select_one(".subject")
+        n = name.inner_text().strip() if name else ""
+        return Post(board=board, thread_id=tid, id=pid, time=from_epoch(dt.attr("data-utc") if dt else 0),
+                    name="Anonymous" if n in ("", "Anon") else n,
+                    capcode=cap.inner_text().replace("## ", "").strip() if cap else None,
+                    subject=(subj.inner_text().strip() or None) if subj else None,
+                    text=_inner_html(msg) if msg else "", span_format=self.span_format, attachments=atts)
+
+    def get_thread(self, board, thread_id):
+        doc = parse_html(net.get_text(self.web_url(board, thread_id)))
+        posts = [self._post(e) for e in doc.select(".post.reply")]
+        if not posts:
+            raise net.HTTPError(404, self.web_url(board, thread_id))
+        t = Thread(board=board, id=thread_id, time=posts[0].time, posts=posts, title=posts[0].subject,
+                   reply_count=len(posts) - 1, image_count=sum(len(p.attachments) for p in posts[1:]),
+                   attachments=posts[0].attachments, is_archived=True,
+                   is_sticky=doc.select_one(".stickyIcon") is not None,
+                   is_locked=doc.select_one(".closedIcon") is not None)
+        return self.finish_thread(t)
+
+    def search(self, query, page=1):
+        args = {"page": str(page), "hits_per_page": "50", "boards": ",".join(query.boards),
+                "comment": query.text}
+        if query.with_media is True:
+            args["has_file"] = "y"
+        elif query.with_media is False:
+            args["has_no_file"] = "y"
+        if query.only_ops:
+            args["is_op"] = "y"
+        if query.md5:
+            args["media_hash"] = query.md5
+        if query.trip:
+            args["trip"] = query.trip
+        if query.subject:
+            args["title"] = query.subject
+        if query.oldest_first:
+            args["order_by"] = "asc"
+        doc = parse_html(net.get_text(f"https://{self.base_url}/fts?" + urllib.parse.urlencode(args)))
+        top = doc.select_one("#resulttop")
+        m = re.search(r"search hits: ([\d,]+)", top.inner_text() if top else "")
+        count = int(m.group(1).replace(",", "")) if m else 0
+        results = []
+        for el in doc.select(".post.reply"):
+            p = self._post(el)
+            if p.id == p.thread_id:
+                results.append(Thread(board=p.board, id=p.id, time=p.time, posts=[p], title=p.subject,
+                                      attachments=p.attachments))
+            else:
+                results.append(p)
+        return SearchPage(results, page, max(1, -(-count // 50)), count, self)
+
+
+class FuukaArchive(Archive):
+    """Fuuka (lib/sites/fuuka.dart): old Perl archiver, HTML pages."""
+    type = "fuuka"
+    span_format = "fuuka"
+    _THREAD_LINK = re.compile(r"/([a-zA-Z0-9]+)/thread/S?(\d+)(#p(\d+))?$")
+    _ATT_URL = re.compile(r"/data/([A-Za-z0-9]+)/img/\d+/\d+/(\d+)(\..+)$")
+    _ATT_INFO = re.compile(r"File: ([^ ]+) ([KMG]?B), (\d+)x(\d+), (.+)")
+
+    def web_url(self, board, thread_id=None, post_id=None):
+        if thread_id is None:
+            return f"https://{self.base_url}/{board}/"
+        return f"https://{self.base_url}/{board}/thread/{thread_id}" + (f"#p{post_id}" if post_id else "")
+
+    def get_boards(self):
+        return self._boards or []
+
+    def _attachment(self, a, tid):
+        if a is None:
+            return None
+        m = self._ATT_URL.search(a.attr("href"))
+        if not m:
+            return None
+        info = None
+        holder = a.parent or a
+        for sp in holder.select("span"):
+            info = self._ATT_INFO.search(sp.inner_text())
+            if info:
+                break
+        md5 = ""
+        for link in holder.select("a"):
+            if link.inner_text().strip() == "View same":
+                md5 = link.attr("href").rstrip("/").rsplit("/", 1)[-1]
+        thumb = a.select_one(".thumb")
+        fix = (lambda u: "https:" + u if u.startswith("//") else u)
+        ext = m.group(3)
+        return Attachment(board=m.group(1), id=m.group(2), type=attachment_type(ext), ext=ext,
+                          filename=info.group(5) if info else m.group(2) + ext, url=fix(a.attr("href")),
+                          thumbnail_url=fix(thumb.attr("src")) if thumb else "", md5=md5,
+                          width=int(info.group(3)) if info else None, height=int(info.group(4)) if info else None,
+                          size_in_bytes=round(float(info.group(1)) * _SIZE_MULT.get(info.group(2), 1)) if info else None,
+                          thread_id=tid)
+
+    def _post(self, el) -> Post:
+        js = el.select_one(".js")
+        m = self._THREAD_LINK.search(js.attr("href") if js else "")
+        board, tid = m.group(1), int(m.group(2))
+        pid = int(m.group(4)) if m.group(4) else tid
+        text = el.select_one("p")
+        thumb = el.select_one(".thumb")
+        att = self._attachment(thumb.parent if thumb is not None else None, tid)
+        name = el.select_one('span[itemprop="name"]') or el.select_one("span.postername")
+        pt = el.select_one(".posttime")
+        try:
+            time = datetime.fromtimestamp(int(pt.attr("title")) / 1000).astimezone() if pt else from_epoch(0)
+        except ValueError:
+            time = from_epoch(0)
+        return Post(board=board, thread_id=tid, id=pid, time=time,
+                    name=(name.inner_text().strip() if name else "") or "Anonymous",
+                    text=_inner_html(text) if text else "", span_format=self.span_format,
+                    attachments=[att] if att else [])
+
+    def _replies(self, doc):
+        return [e for e in doc.select(".reply") if "subreply" not in e.classes]
+
+    def get_thread(self, board, thread_id):
+        url = f"https://{self.base_url}/{board}/thread/{thread_id}?" + urllib.parse.urlencode(
+            {"board": board, "num": thread_id})
+        doc = parse_html(net.get_text(url))
+        op = doc.select_one(f"#p{thread_id}")
+        if op is None:
+            raise net.HTTPError(404, url)
+        posts = [self._post(op)] + [self._post(e) for e in self._replies(doc)]
+        title = doc.select_one(".filetitle")
+        title = title.inner_text().strip() if title else None
+        t = Thread(board=board, id=thread_id, time=posts[0].time, posts=posts,
+                   title=None if title == "post" else title, reply_count=len(posts) - 1,
+                   image_count=sum(len(p.attachments) for p in posts[1:]), attachments=posts[0].attachments,
+                   is_archived=True)
+        return self.finish_thread(t)
+
+    def search(self, query, page=1):
+        board = query.boards[0] if query.boards else (self.boards()[0].name if self.boards() else "a")
+        args = {"task": "search2", "ghost": "yes", "search_text": query.text, "offset": str((page - 1) * 24)}
+        if query.only_ops:
+            args["search_op"] = "op"
+        for k, v in (("search_subject", query.subject), ("search_username", query.name),
+                     ("search_tripcode", query.trip), ("search_media_hash", query.md5)):
+            if v:
+                args[k] = v
+        if query.oldest_first:
+            args["search_ord"] = "old"
+        doc = parse_html(net.get_text(f"https://{self.base_url}/{board}/?" + urllib.parse.urlencode(args)))
+        results = []
+        for el in self._replies(doc):
+            p = self._post(el)
+            if p.id == p.thread_id:
+                t = el.select_one(".filetitle")
+                results.append(Thread(board=p.board, id=p.id, time=p.time, posts=[p],
+                                      title=t.inner_text().strip() if t else None, attachments=p.attachments))
+            else:
+                results.append(p)
+        more = len(results) >= 24
+        return SearchPage(results, page, page + 1 if more else page, -1, self)
+
+
+ARCHIVE_TYPES = {"foolfuuka": FoolFuukaArchive, "ayase_quart": AyaseQuartArchive, "fuuka": FuukaArchive}
 
 
 def make_archive(data: dict) -> Archive | None:

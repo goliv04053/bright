@@ -41,7 +41,7 @@ class SiteJsChan(Site):
         return f"https://{self.base_url}{self.favicon_path}"
 
     def format_board(self, board):
-        return self.name if board == "" else f"/{board}/"
+        return "Tudo" if board == "" else f"/{board}/"
 
     def web_url(self, board, thread_id=None, post_id=None):
         if thread_id is None:

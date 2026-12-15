@@ -214,6 +214,7 @@ class ThreadPage(Adw.NavigationPage):
             reply.add_css_class("flat")
             reply.connect("clicked", lambda *_: self.composer.toggle())
             bottom.append(reply)
+            self.reply_btn = reply
         bottom.append(self.status)
         self.status.set_hexpand(True)
         media = Gtk.Button(tooltip_text="Mídia da thread (Ctrl+G)")
@@ -296,6 +297,8 @@ class ThreadPage(Adw.NavigationPage):
         self.offline = True
         self._stop_auto()
         self._loaded(thread)
+        if getattr(self, "reply_btn", None) is not None:
+            self.reply_btn.set_visible(False)     # the thread is gone from the site
         self.status.set_label(f"Cópia do arquivo {thread.archive_name} · {thread.reply_count} respostas")
         self.title_widget.set_subtitle(f"{self.site.name} · arquivo {thread.archive_name}")
 

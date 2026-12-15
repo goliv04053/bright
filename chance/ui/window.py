@@ -10,6 +10,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
 from .. import filters, net  # noqa: E402
+from ..models import AttachmentType  # noqa: E402
 from ..sites import UnsupportedSite, make_site  # noqa: E402
 from .catalog import CatalogPage  # noqa: E402
 from .lists import HistoryList, SavedList, WatchedList  # noqa: E402
@@ -19,7 +20,10 @@ from .viewer import MediaViewer  # noqa: E402
 
 class BoardRow(Adw.ActionRow):
     def __init__(self, window, board, favorite: bool):
-        super().__init__(title=f"/{board.name}/", subtitle=board.title, activatable=True)
+        title = window.site.format_board(board.name) if window.site else f"/{board.name}/"
+        super().__init__(title=GLib.markup_escape_text(title),
+                         subtitle=GLib.markup_escape_text(board.title if board.title != title else ""),
+                         activatable=True)
         self.board = board
         self.set_title_lines(1)
         self.set_subtitle_lines(1)
@@ -505,12 +509,17 @@ class ChanceWindow(Adw.ApplicationWindow):
         self.open_thread_by_key(st.site, st.board, st.thread_id, new_tab=new_tab)
 
     def open_attachment(self, attachment, thread=None, page=None, grid=False):
+        if attachment is not None and attachment.type == AttachmentType.URL:
+            Gtk.UriLauncher.new(attachment.url).launch(self, None, None, None)
+            return
         items = [attachment] if attachment is not None else []
         owner = {}
         if thread is not None:
             items = []
             for p in thread.posts:
                 for a in p.attachments:
+                    if a.type == AttachmentType.URL:
+                        continue
                     items.append(a)
                     owner[id(a)] = p.id
             if attachment is not None and attachment not in items:

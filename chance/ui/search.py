@@ -159,7 +159,8 @@ class ArchiveSearchPage(Adw.NavigationPage):
             self.stack.set_visible_child_name("status")
         else:
             self.stack.set_visible_child_name("results")
-        self.info.set_label(f"{res.count} resultados · página {res.page} de {res.max_page} · {res.archive.name}")
+        total = f"{res.count} resultados · " if res.count >= 0 else ""
+        self.info.set_label(f"{total}página {res.page} de {res.max_page} · {res.archive.name}")
         self.prev_btn.set_sensitive(res.page > 1)
         self.next_btn.set_sensitive(res.page < res.max_page)
 

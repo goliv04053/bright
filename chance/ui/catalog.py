@@ -11,6 +11,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 from .. import filters, net  # noqa: E402
+from ..models import AttachmentType  # noqa: E402
 from ..spans import plain_text  # noqa: E402
 from ..util import relative_time  # noqa: E402
 from . import images  # noqa: E402
@@ -64,6 +65,13 @@ class ThreadCard(Gtk.Box):
             self.remove_css_class("chance-filtered")
         op = thread.op
         a = thread.attachments[0] if thread.attachments else None
+        link = ""
+        if a is not None and not a.thumbnail_url:
+            if a.type == AttachmentType.URL:
+                link = f"🔗 {escape(a.filename or a.url)} · "
+            else:
+                link = "🎞 vídeo · " if a.type.is_video else ""
+            a = None
         self.pic.set_visible(a is not None)
         if a is not None:
             images.set_picture(self.pic, a.thumbnail_url)
@@ -88,7 +96,7 @@ class ThreadCard(Gtk.Box):
             new = max(0, thread.reply_count + 1 - state.post_count)
             if new:
                 page += f" · <b>{new} novas</b>"
-        self.meta.set_markup(f"<b>{thread.reply_count}</b> R · <b>{thread.image_count}</b> I{page} · "
+        self.meta.set_markup(f"{link}<b>{thread.reply_count}</b> R · <b>{thread.image_count}</b> I{page} · "
                              f"{escape(relative_time(thread.time))}")
 
 
