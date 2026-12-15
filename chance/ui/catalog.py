@@ -121,6 +121,7 @@ class CatalogPage(Adw.NavigationPage):
         if b is not None and b.title:
             self.title_widget.set_subtitle(f"{b.title} · {site.name}")
         header.set_title_widget(self.title_widget)
+        window.decorate_header(header)
 
         if site.supports_posting:
             new = Gtk.Button(icon_name="document-new-symbolic", tooltip_text="Nova thread (Ctrl+N)")
@@ -130,13 +131,18 @@ class CatalogPage(Adw.NavigationPage):
         header.pack_end(self.search_btn)
         refresh = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Atualizar (F5)")
         refresh.connect("clicked", lambda *_: self.reload())
-        header.pack_end(refresh)
+        header.pack_end(window.wide_only(refresh))
 
         sort_menu = Gio.Menu()
+        sec = Gio.Menu()
+        sec.append("Recarregar", "catalog.reload")
+        sort_menu.append_section(None, sec)
+        sec = Gio.Menu()
         for key, label in SORTS.items():
-            sort_menu.append(label, f"catalog.sort::{key}")
-        header.pack_end(Gtk.MenuButton(icon_name="view-sort-descending-symbolic", menu_model=sort_menu,
-                                       tooltip_text="Ordenar"))
+            sec.append(label, f"catalog.sort::{key}")
+        sort_menu.append_section("Ordenar por", sec)
+        header.pack_end(Gtk.MenuButton(icon_name="view-more-symbolic", menu_model=sort_menu,
+                                       tooltip_text="Menu do catálogo"))
         group = Gio.SimpleActionGroup()
         sort_act = Gio.SimpleAction.new_stateful("sort", GLib.VariantType.new("s"), GLib.Variant("s", self.sort))
         sort_act.connect("activate", self._on_sort)
@@ -302,13 +308,16 @@ class CatalogPage(Adw.NavigationPage):
     def reload(self):
         if not self.threads:
             self.stack.set_visible_child_name("loading")
+        self.window.set_page_loading(self, True)
         net.submit(self.site.get_catalog, self.board, callback=self._loaded, error=self._failed)
 
     def _loaded(self, threads):
+        self.window.set_page_loading(self, False)
         self.threads = threads
         self._refilter()
 
     def _failed(self, exc):
+        self.window.set_page_loading(self, False)
         if self.window.handle_gateway(exc, self.reload, self.site.name):
             return
         self.error.set_description(str(exc))
