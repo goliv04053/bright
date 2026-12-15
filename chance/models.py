@@ -55,15 +55,11 @@ class Attachment:
     def size_label(self) -> str:
         parts = []
         if self.size_in_bytes:
-            size = float(self.size_in_bytes)
-            for unit in ("B", "KB", "MB", "GB"):
-                if size < 1024 or unit == "GB":
-                    parts.append(f"{size:.0f} {unit}" if unit == "B" else f"{size:.1f} {unit}")
-                    break
-                size /= 1024
+            from .util import human_size
+            parts.append(human_size(float(self.size_in_bytes)))
         if self.width and self.height:
             parts.append(f"{self.width}×{self.height}")
-        return ", ".join(parts)
+        return " · ".join(parts)
 
 
 @dataclass

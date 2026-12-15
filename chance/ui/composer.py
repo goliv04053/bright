@@ -24,11 +24,8 @@ IMAGE_EXT = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".avif"}
 
 
 def _human(n: int) -> str:
-    for unit in ("B", "KB", "MB", "GB"):
-        if n < 1024 or unit == "GB":
-            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}"
-        n /= 1024
-    return str(n)
+    from ..util import human_size
+    return human_size(n)
 
 
 class FileChip(Gtk.Box):
@@ -251,7 +248,7 @@ class Composer(Gtk.Box):
             if self.max_files == 1:
                 self.files.clear()
             elif len(self.files) >= self.max_files:
-                msgs.append(f"Este board aceita no máximo {self.max_files} arquivos por post.")
+                msgs.append(f"Este board aceita no máximo {self.max_files} arquivos por post")
                 break
             try:
                 size = Path(p).stat().st_size
@@ -341,7 +338,7 @@ class Composer(Gtk.Box):
             return
         d = self.draft()
         if not d.text.strip() and not d.files:
-            self._error("Escreva alguma coisa ou anexe um arquivo.")
+            self._error("Escreva alguma coisa ou anexe um arquivo")
             return
         self._error(None)
         self._busy(True)

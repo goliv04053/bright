@@ -128,3 +128,7 @@ CHANCE_FIXTURES=/tmp/fx ./chance-dev            # abre o app com esses dados
 O Chance é de Callum Moffat (https://github.com/moffatman/chan). Este porte não oficial para
 GNOME foi feito pelo Claude (Anthropic) em 2026, a pedido do Gabriel, reescrito em Python; a
 lógica dos sites segue a do original.
+
+O ícone é a arte original do Chance (`assets/appicon.png` e `assets/appicon_monochrome.png`
+do repositório do Callum Moffat), convertida para SVG e posta num quadrado arredondado no
+estilo dos ícones do GNOME; a versão simbólica é o contorno do naipe de paus do ícone monocromático.

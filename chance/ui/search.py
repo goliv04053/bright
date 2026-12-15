@@ -98,7 +98,7 @@ class ArchiveSearchPage(Adw.NavigationPage):
 
         self.stack = Gtk.Stack()
         self.status = Adw.StatusPage(icon_name="system-search-symbolic", title="Busca nos arquivos",
-                                     description="Procura posts antigos e threads que já sumiram do site.")
+                                     description="Procura posts antigos e threads que já sumiram do site")
         self.stack.add_named(self.status, "status")
         self.stack.add_named(widgets.spinner(), "loading")
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
@@ -154,7 +154,7 @@ class ArchiveSearchPage(Adw.NavigationPage):
             self.list.append(ResultRow(res.archive, item))
         if not res.results:
             self.status.set_title("Nada encontrado")
-            self.status.set_description("Tente outras palavras ou outro arquivo.")
+            self.status.set_description("Tente outras palavras ou outro arquivo")
             self.stack.set_visible_child_name("status")
         else:
             self.stack.set_visible_child_name("results")

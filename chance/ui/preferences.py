@@ -30,7 +30,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
         page = Adw.PreferencesPage(title="Sites", icon_name="network-server-symbolic")
         self.add(page)
         self.mine = Adw.PreferencesGroup(title="Meus sites",
-                                         description="Os sites que aparecem no seletor da barra lateral.")
+                                         description="Os sites que aparecem no seletor da barra lateral")
         page.add(self.mine)
         self.mine_rows = []
 
@@ -210,7 +210,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
                 n += 1
             others = sum(1 for d in sites.values() if not is_supported(d))
             if others:
-                row.add_row(Adw.ActionRow(title=f"Mais {others} sites de tipos que chegam nas próximas fases"))
+                row.add_row(Adw.ActionRow(title=f"Mais {others} sites de tipos que este porte ainda não abre"))
 
         def fail(exc):
             self._fetched = False
