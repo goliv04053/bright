@@ -3,19 +3,25 @@
 navigation stack of catalog/thread pages (lib/pages/tabs.dart)."""
 from __future__ import annotations
 
+
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gio, GLib, GObject, Gtk  # noqa: E402
 
-from .. import filters, net  # noqa: E402
+from .. import filters, links, net  # noqa: E402
 from ..models import AttachmentType  # noqa: E402
 from ..sites import UnsupportedSite, make_site  # noqa: E402
 from .catalog import CatalogPage  # noqa: E402
 from .lists import HistoryList, SavedList, WatchedList  # noqa: E402
 from .thread import ThreadPage  # noqa: E402
 from .viewer import MediaViewer  # noqa: E402
+
+
+class _WindowState(GObject.Object):
+    """Window-wide flags that page header buttons follow through bindings."""
+    narrow = GObject.Property(type=bool, default=False)
 
 
 class BoardRow(Adw.ActionRow):
@@ -39,18 +45,25 @@ class BoardRow(Adw.ActionRow):
         self.add_suffix(self.star)
 
 
-def _empty_page():
+def _empty_page(window):
     tv = Adw.ToolbarView()
-    tv.add_top_bar(Adw.HeaderBar(show_title=False))
+    header = Adw.HeaderBar(show_title=False)
+    window.decorate_header(header)
+    tv.add_top_bar(header)
     tv.set_content(Adw.StatusPage(icon_name="io.github.goliv04053.Chance", title="Chance",
-                                  description="Escolha um board na barra lateral."))
+                                  description="Escolha um board na barra lateral"))
     return Adw.NavigationPage(title="Nova aba", tag="empty", child=tv)
 
 
 class ChanceWindow(Adw.ApplicationWindow):
     def __init__(self, app, settings, storage):
-        super().__init__(application=app, title="Chance", default_width=1200, default_height=800,
-                         width_request=360, height_request=400)
+        super().__init__(application=app, title="Chance",
+                         default_width=max(360, int(settings["window_width"])),
+                         default_height=max(294, int(settings["window_height"])),
+                         width_request=360, height_request=294)
+        if settings["window_maximized"]:
+            self.maximize()
+        self.connect("close-request", self._save_window_state)
         self.app = app
         self.settings = settings
         self.storage = storage
@@ -63,12 +76,20 @@ class ChanceWindow(Adw.ApplicationWindow):
         self.reload_filters()
 
         self.toasts = Adw.ToastOverlay()
-        self.split = Adw.NavigationSplitView(min_sidebar_width=250, max_sidebar_width=330)
+        # Overlay split view: the sidebar can be hidden (F9) on wide windows and
+        # slides over the content on narrow ones.
+        self.split = Adw.OverlaySplitView(min_sidebar_width=250, max_sidebar_width=330,
+                                          show_sidebar=bool(settings["sidebar_visible"]))
+        self.split.connect("notify::show-sidebar", self._on_sidebar_toggled)
         self.toasts.set_child(self.split)
         self.set_content(self.toasts)
+        self.state = _WindowState()
 
         bp = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 720sp"))
         bp.add_setter(self.split, "collapsed", True)
+        bp.add_setter(self.split, "show-sidebar", False)
+        bp.connect("apply", lambda *_: self._set_narrow(True))
+        bp.connect("unapply", lambda *_: self._set_narrow(False))
         self.add_breakpoint(bp)
 
         # --- sidebar ------------------------------------------------------
@@ -82,6 +103,7 @@ class ChanceWindow(Adw.ApplicationWindow):
         menu = Gio.Menu()
         sec = Gio.Menu()
         sec.append("Nova aba", "win.new-tab")
+        sec.append("Abrir endereço…", "win.open-location")
         menu.append_section(None, sec)
         sec = Gio.Menu()
         sec.append("Preferências", "app.preferences")
@@ -105,38 +127,57 @@ class ChanceWindow(Adw.ApplicationWindow):
         side_tv.set_content(self.side_views)
         switcher = Adw.ViewSwitcherBar(stack=self.side_views, reveal=True)
         side_tv.add_bottom_bar(switcher)
-        self.split.set_sidebar(Adw.NavigationPage(title="Chance", child=side_tv))
+        self.split.set_sidebar(side_tv)
 
         # --- content: tabs -----------------------------------------------
         self.tab_view = Adw.TabView()
         self.tab_view.connect("notify::selected-page", lambda *_: self._on_tab_switched())
         self.tab_view.connect("page-detached", lambda *_: self.save_tabs())
         self.tab_view.connect("close-page", self._on_close_page)
-        tab_bar = Adw.TabBar(view=self.tab_view, autohide=True)
-        new_tab = Gtk.Button(icon_name="tab-new-symbolic", tooltip_text="Nova aba (Ctrl+T)")
+        self.tab_view.connect("setup-menu", self._on_tab_menu)
+        self.tab_view.connect("notify::selected-page", self._on_tab_selected_attention)
+        # Context menu of each tab (HIG: Close is always the last item)
+        self._menu_tab = None
+        self._tab_menu = Gio.Menu()
+        self.tab_view.set_menu_model(self._tab_menu)
+        tab_group = Gio.SimpleActionGroup()
+        for name, cb in (("pin", self._tab_pin), ("duplicate", self._tab_duplicate),
+                         ("reload", self._tab_reload), ("close", self._tab_close)):
+            act = Gio.SimpleAction.new(name, None)
+            act.connect("activate", cb)
+            tab_group.add_action(act)
+        self.tab_actions = tab_group
+        self.insert_action_group("tab", tab_group)
+        self.tab_bar = Adw.TabBar(view=self.tab_view, autohide=True)
+        new_tab = Gtk.Button(icon_name="tab-new-symbolic", tooltip_text="Nova aba")
         new_tab.add_css_class("flat")
         new_tab.connect("clicked", lambda *_: self.new_tab())
-        tab_bar.set_end_action_widget(new_tab)
+        self.tab_bar.set_end_action_widget(new_tab)
         content_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        content_box.append(tab_bar)
+        content_box.append(self.tab_bar)
         self.tab_view.set_vexpand(True)
         content_box.append(self.tab_view)
-        self.split.set_content(Adw.NavigationPage(title="Chance", child=content_box))
+        # Tab grid for narrow windows, opened by the tab button in the header
+        self.tab_overview = Adw.TabOverview(view=self.tab_view, child=content_box, enable_new_tab=True)
+        self.tab_overview.connect("create-tab", lambda *_: self.new_tab())
+        self.split.set_content(self.tab_overview)
 
-        for name, cb, accel in (
-            ("new-tab", lambda *_: self.new_tab(), "<Control>t"),
-            ("close-tab", lambda *_: self._close_current_tab(), "<Control>w"),
-            ("next-tab", lambda *_: self._cycle_tab(1), "<Control>Page_Down"),
-            ("prev-tab", lambda *_: self._cycle_tab(-1), "<Control>Page_Up"),
-            ("show-boards", lambda *_: self.show_side("boards"), "<Alt>1"),
-            ("show-watched", lambda *_: self.show_side("watched"), "<Alt>2"),
-            ("show-saved", lambda *_: self.show_side("saved"), "<Alt>3"),
-            ("show-history", lambda *_: self.show_side("history"), "<Alt>4"),
+        # Tab shortcuts (Ctrl+Tab, Ctrl+Page Up/Down, Ctrl+Home/End, Alt+1…9)
+        # come from Adw.TabView itself.
+        for name, cb, accels in (
+            ("new-tab", lambda *_: self.new_tab(), ["<Control>t"]),
+            ("close-tab", lambda *_: self._close_current_tab(), ["<Control>w"]),
+            ("toggle-sidebar", lambda *_: self.split.set_show_sidebar(not self.split.get_show_sidebar()), ["F9"]),
+            ("open-location", lambda *_: self.ask_location(), ["<Control>l"]),
+            ("show-boards", lambda *_: self.show_side("boards"), ["<Control>1"]),
+            ("show-watched", lambda *_: self.show_side("watched"), ["<Control>2"]),
+            ("show-saved", lambda *_: self.show_side("saved"), ["<Control>3"]),
+            ("show-history", lambda *_: self.show_side("history"), ["<Control>4"]),
         ):
             act = Gio.SimpleAction.new(name, None)
             act.connect("activate", cb)
             self.add_action(act)
-            app.set_accels_for_action(f"win.{name}", [accel])
+            app.set_accels_for_action(f"win.{name}", accels)
 
         storage.connect(self._on_storage_changed)
         self._refresh_lists("all")
@@ -173,7 +214,97 @@ class ChanceWindow(Adw.ApplicationWindow):
 
     def show_side(self, name):
         self.side_views.set_visible_child_name(name)
-        self.split.set_show_content(False)
+        self.split.set_show_sidebar(True)
+
+    def show_content(self):
+        """After picking something in the sidebar: on narrow windows the
+        sidebar covers the content, so get it out of the way."""
+        if self.split.get_collapsed():
+            self.split.set_show_sidebar(False)
+
+    # --- window state, sidebar toggle and tab overview button ------------------
+    def _save_window_state(self, *_):
+        maximized = self.is_maximized()
+        self.settings.data["window_maximized"] = maximized
+        if not maximized:
+            w, h = self.get_default_size()
+            self.settings.data["window_width"] = w
+            self.settings.data["window_height"] = h
+        self.settings.save()
+        return False
+
+    def _on_sidebar_toggled(self, *_):
+        if not self.split.get_collapsed():
+            self.settings["sidebar_visible"] = self.split.get_show_sidebar()
+
+    def decorate_header(self, header: Adw.HeaderBar):
+        """Add the sidebar toggle (start) and, on narrow windows, the tab
+        overview button (end) to a page's header bar."""
+        toggle = Gtk.ToggleButton(icon_name="sidebar-show-symbolic", tooltip_text="Barra lateral")
+        self.split.bind_property("show-sidebar", toggle, "active",
+                                 GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE)
+        header.pack_start(toggle)
+        tabs = Adw.TabButton(view=self.tab_view, action_name="overview.open", tooltip_text="Ver abas")
+        self.state.bind_property("narrow", tabs, "visible", GObject.BindingFlags.SYNC_CREATE)
+        header.pack_end(tabs)
+
+    def wide_only(self, widget):
+        """Hide a secondary header button on narrow windows (it must also be
+        reachable from a menu or a shortcut)."""
+        self.state.bind_property("narrow", widget, "visible",
+                                 GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.INVERT_BOOLEAN)
+        return widget
+
+    def _set_narrow(self, narrow):
+        self.state.narrow = narrow
+        self.tab_bar.set_visible(not narrow)
+
+    # --- open a pasted address (Ctrl+L) ------------------------------------------
+    def ask_location(self):
+        dlg = Adw.AlertDialog(heading="Abrir endereço",
+                              body="Cole o endereço de um board ou de uma thread de um dos seus sites")
+        entry = Gtk.Entry(placeholder_text="https://…", activates_default=True)
+        clip = self.get_clipboard()
+
+        def got_text(cb, res):
+            try:
+                text = cb.read_text_finish(res)
+            except GLib.Error:
+                return
+            if text and "://" in text and not entry.get_text():
+                entry.set_text(text.strip())
+                entry.select_region(0, -1)
+        clip.read_text_async(None, got_text)
+        dlg.set_extra_child(entry)
+        dlg.add_response("cancel", "Cancelar")
+        dlg.add_response("open", "Abrir")
+        dlg.set_response_appearance("open", Adw.ResponseAppearance.SUGGESTED)
+        dlg.set_default_response("open")
+        dlg.set_close_response("cancel")
+        dlg.connect("response", lambda d, r: r == "open" and self.open_location(entry.get_text()))
+        dlg.present(self)
+        entry.grab_focus()
+
+    def open_location(self, url, new_tab=False) -> bool:
+        url = (url or "").strip()
+        if not url:
+            return False
+        sites = [s for s in (self.site_for(k) for k in self._site_keys) if s is not None]
+        target = links.resolve(url, sites)
+        if target is None:
+            if "://" in url or "." in url.split("/")[0]:
+                Gtk.UriLauncher.new(url if "://" in url else "https://" + url).launch(self, None, None, None)
+                self.toast("Esse endereço não é de nenhum dos seus sites; abri no navegador")
+            else:
+                self.toast("Isso não parece um endereço")
+            return False
+        if target.thread_id is not None:
+            self.open_thread(target.site, target.board, target.thread_id, target.post_id, new_tab=new_tab)
+        else:
+            tab = self.new_tab() if new_tab else None
+            (tab.get_child() if tab else self.nav).replace([CatalogPage(self, target.site, target.board)])
+            self.show_content()
+        return True
 
     # --- sites ----------------------------------------------------------------
     def site_for(self, key):
@@ -292,7 +423,7 @@ class ChanceWindow(Adw.ApplicationWindow):
 
     def _on_board_activated(self, _lb, row):
         self.open_board(row.board.name)
-        self.split.set_show_content(True)
+        self.show_content()
 
     def toggle_favorite(self, board):
         self.settings.toggle_favorite(self.site.key, board)
@@ -340,7 +471,7 @@ class ChanceWindow(Adw.ApplicationWindow):
 
     def new_tab(self, select=True) -> Adw.TabPage:
         nav = Adw.NavigationView()
-        nav.add(_empty_page())
+        nav.add(_empty_page(self))
         nav.connect("notify::visible-page", self._on_nav_changed)
         page = self.tab_view.append(nav)
         page.set_title("Nova aba")
@@ -352,11 +483,119 @@ class ChanceWindow(Adw.ApplicationWindow):
         tab = self.tab_view.get_page(nav)
         vis = nav.get_visible_page()
         if tab is not None and vis is not None:
-            tab.set_title(vis.get_title() or "Chance")
-            tab.set_tooltip(vis.get_title() or "")
+            self._sync_tab_title(tab, vis)
+            if not getattr(vis, "_chance_title_hooked", False):
+                vis._chance_title_hooked = True
+                vis.connect("notify::title", lambda p, _ps: self._title_changed(p))
         if tab is not None and tab is self.tab_view.get_selected_page():
             self._sync_sidebar_with(vis)
         self.save_tabs()
+
+    def _sync_tab_title(self, tab, page):
+        title = page.get_title() or "Chance"
+        tab.set_title(title)
+        tab.set_tooltip(GLib.markup_escape_text(title))
+        # pinned tabs show only an icon
+        icon = None
+        if tab.get_pinned():
+            icon = ("view-grid-symbolic" if isinstance(page, CatalogPage) else
+                    "text-x-generic-symbolic" if isinstance(page, ThreadPage) else "tab-new-symbolic")
+        tab.set_icon(Gio.ThemedIcon.new(icon) if icon else None)
+
+    def _title_changed(self, page):
+        tab = self.tab_for(page)
+        if tab is not None and tab.get_child().get_visible_page() is page:
+            self._sync_tab_title(tab, page)
+
+    def tab_for(self, page):
+        """The tab that holds a catalog/thread page, or None."""
+        nav = page.get_ancestor(Adw.NavigationView) if page is not None else None
+        return self.tab_view.get_page(nav) if nav is not None else None
+
+    def set_page_loading(self, page, loading: bool):
+        tab = self.tab_for(page)
+        if tab is not None:
+            tab.set_loading(loading)
+
+    def page_has_news(self, page):
+        """A page in a background tab got new posts: mark the tab."""
+        tab = self.tab_for(page)
+        if tab is not None and tab is not self.tab_view.get_selected_page():
+            tab.set_needs_attention(True)
+
+    def _on_tab_selected_attention(self, *_):
+        tab = self.tab_view.get_selected_page()
+        if tab is not None:
+            tab.set_needs_attention(False)
+
+    # --- tab context menu ---------------------------------------------------------
+    def _on_tab_menu(self, view, tab):
+        self._menu_tab = tab
+        if tab is None:
+            return
+        self._tab_menu.remove_all()
+        sec = Gio.Menu()
+        sec.append("Desafixar" if tab.get_pinned() else "Fixar", "tab.pin")
+        sec.append("Duplicar", "tab.duplicate")
+        sec.append("Recarregar", "tab.reload")
+        self._tab_menu.append_section(None, sec)
+        sec = Gio.Menu()
+        sec.append("Fechar", "tab.close")
+        self._tab_menu.append_section(None, sec)
+
+    def _tab_pin(self, *_):
+        tab = self._menu_tab
+        if tab is not None:
+            self.tab_view.set_page_pinned(tab, not tab.get_pinned())
+            self._sync_tab_title(tab, tab.get_child().get_visible_page())
+            self.save_tabs()
+
+    def _tab_entry(self, tab):
+        nav = tab.get_child()
+        vis = nav.get_visible_page()
+        if isinstance(vis, CatalogPage):
+            return {"site": vis.site.key, "board": vis.board}
+        if isinstance(vis, ThreadPage):
+            prev = nav.get_previous_page(vis)
+            return {"site": vis.site.key, "board": vis.board, "thread": vis.thread_id,
+                    "has_catalog": isinstance(prev, CatalogPage) and prev.board == vis.board}
+        return {}
+
+    def _open_entry(self, tab, entry):
+        site = self.site_for(entry["site"]) if entry.get("site") else None
+        if site is None:
+            return
+        pages = []
+        if entry.get("board") and (entry.get("thread") is None or entry.get("has_catalog")):
+            pages.append(CatalogPage(self, site, entry["board"]))
+        if entry.get("thread"):
+            st = self.storage.get(site.key, entry["board"], entry["thread"])
+            pages.append(ThreadPage(self, site, entry["board"], entry["thread"],
+                                    preview=st.snapshot if st else None))
+        if pages:
+            tab.get_child().replace(pages)
+
+    def _tab_duplicate(self, *_):
+        tab = self._menu_tab
+        if tab is None:
+            return
+        entry = self._tab_entry(tab)
+        new = self.new_tab(select=True)
+        pos = self.tab_view.get_page_position(tab)
+        if not tab.get_pinned():
+            self.tab_view.reorder_page(new, pos + 1)
+        self._open_entry(new, entry)
+
+    def _tab_reload(self, *_):
+        tab = self._menu_tab
+        if tab is not None:
+            vis = tab.get_child().get_visible_page()
+            if hasattr(vis, "reload"):
+                vis.reload()
+
+    def _tab_close(self, *_):
+        if self._menu_tab is not None:
+            self.tab_view.close_page(self._menu_tab)
 
     def _on_tab_switched(self):
         tab = self.tab_view.get_selected_page()
@@ -392,26 +631,15 @@ class ChanceWindow(Adw.ApplicationWindow):
         if page is not None:
             self.tab_view.close_page(page)
 
-    def _cycle_tab(self, d):
-        n = self.tab_view.get_n_pages()
-        if n > 1:
-            i = self.tab_view.get_page_position(self.tab_view.get_selected_page())
-            self.tab_view.set_selected_page(self.tab_view.get_nth_page((i + d) % n))
-
     def save_tabs(self):
         if self._restoring:
             return
         tabs = []
         for i in range(self.tab_view.get_n_pages()):
-            nav = self.tab_view.get_nth_page(i).get_child()
-            vis = nav.get_visible_page()
-            entry = {}
-            if isinstance(vis, CatalogPage):
-                entry = {"site": vis.site.key, "board": vis.board}
-            elif isinstance(vis, ThreadPage):
-                prev = nav.get_previous_page(vis)
-                entry = {"site": vis.site.key, "board": vis.board, "thread": vis.thread_id,
-                         "has_catalog": isinstance(prev, CatalogPage) and prev.board == vis.board}
+            tab = self.tab_view.get_nth_page(i)
+            entry = self._tab_entry(tab)
+            if tab.get_pinned():
+                entry["pinned"] = True
             tabs.append(entry)
         sel = self.tab_view.get_selected_page()
         self.storage.set_value("tabs", {"tabs": tabs,
@@ -424,18 +652,10 @@ class ChanceWindow(Adw.ApplicationWindow):
         try:
             for entry in tabs:
                 tab = self.new_tab(select=True)
-                site = self.site_for(entry["site"]) if entry.get("site") else None
-                if site is None:
-                    continue
-                pages = []
-                if entry.get("board") and (entry.get("thread") is None or entry.get("has_catalog")):
-                    pages.append(CatalogPage(self, site, entry["board"]))
-                if entry.get("thread"):
-                    st = self.storage.get(site.key, entry["board"], entry["thread"])
-                    pages.append(ThreadPage(self, site, entry["board"], entry["thread"],
-                                            preview=st.snapshot if st else None))
-                if pages:
-                    tab.get_child().replace(pages)
+                if entry.get("pinned"):
+                    self.tab_view.set_page_pinned(tab, True)
+                self._open_entry(tab, entry)
+                self._sync_tab_title(tab, tab.get_child().get_visible_page())
             n = self.tab_view.get_n_pages()
             if n:
                 self.tab_view.set_selected_page(self.tab_view.get_nth_page(min(saved.get("selected", 0), n - 1)))
@@ -480,7 +700,7 @@ class ChanceWindow(Adw.ApplicationWindow):
             tab = self.new_tab()
             tab.get_child().replace([ThreadPage(self, site, board, thread_id, highlight=post_id,
                                                 preview=preview)])
-            self.split.set_show_content(True)
+            self.show_content()
             return
         nav = self.nav
         tag = f"thread-{site.key}-{board}-{thread_id}"
@@ -495,7 +715,7 @@ class ChanceWindow(Adw.ApplicationWindow):
                 nav.push(page)
             else:
                 nav.replace([page])
-        self.split.set_show_content(True)
+        self.show_content()
 
     def open_thread_by_key(self, site_key, board, thread_id, post_id=None, new_tab=False):
         site = self.site_for(site_key)

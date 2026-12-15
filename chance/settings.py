@@ -16,6 +16,11 @@ DEFAULTS = {
     "current_board": {},          # site key -> board name
     "favorite_boards": {},        # site key -> [board names]
     "catalog_sort": "bump",
+    # window state (not part of backups)
+    "window_width": 1200,
+    "window_height": 800,
+    "window_maximized": False,
+    "sidebar_visible": True,
     "show_nsfw_boards": True,
     "hide_spoilers": True,
     "filters": "",
@@ -130,7 +135,8 @@ class Settings:
 
 
 # --- backup ------------------------------------------------------------------------
-BACKUP_KEYS = [k for k in DEFAULTS if k not in ("current_board",)]
+BACKUP_KEYS = [k for k in DEFAULTS if k not in ("current_board", "window_width", "window_height",
+                                                "window_maximized", "sidebar_visible")]
 
 
 def export_backup(settings: "Settings") -> str:
@@ -146,7 +152,7 @@ def import_backup(settings: "Settings", text: str) -> int:
         raise ValueError("Este arquivo não é um backup do Chance")
     n = 0
     for k, v in obj["settings"].items():
-        if k in DEFAULTS and isinstance(v, type(DEFAULTS[k])):
+        if k in BACKUP_KEYS and isinstance(v, type(DEFAULTS[k])):
             settings.data[k] = v
             n += 1
     order = [k for k in settings.data["site_order"] if k in settings.data["sites"]]

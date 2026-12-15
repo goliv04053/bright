@@ -137,18 +137,25 @@ class ThreadPage(Adw.NavigationPage):
         header = Adw.HeaderBar()
         self.title_widget = Adw.WindowTitle(title=self.get_title(), subtitle=site.name)
         header.set_title_widget(self.title_widget)
+        window.decorate_header(header)
         refresh = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Atualizar (F5)")
         refresh.connect("clicked", lambda *_: self.reload())
-        header.pack_end(refresh)
+        header.pack_end(window.wide_only(refresh))
         menu = Gio.Menu()
-        menu.append("Abrir no navegador", "thread.open-web")
-        menu.append("Copiar link", "thread.copy-link")
-        menu.append("Ir para o fim", "thread.bottom")
+        sec = Gio.Menu()
+        sec.append("Recarregar", "thread.reload")
+        sec.append("Salvar ou remover dos salvos", "thread.save")
+        menu.append_section(None, sec)
+        sec = Gio.Menu()
+        sec.append("Abrir no navegador", "thread.open-web")
+        sec.append("Copiar link", "thread.copy-link")
+        sec.append("Ir para o fim", "thread.bottom")
+        menu.append_section(None, sec)
         header.pack_end(Gtk.MenuButton(icon_name="view-more-symbolic", menu_model=menu,
                                        tooltip_text="Mais opções"))
         self.save_btn = Gtk.ToggleButton(icon_name="non-starred-symbolic", tooltip_text="Salvar thread (Ctrl+D)")
         self._save_handler = self.save_btn.connect("toggled", self._on_save_toggled)
-        header.pack_end(self.save_btn)
+        header.pack_end(window.wide_only(self.save_btn))
         self.watch_btn = Gtk.ToggleButton(icon_name="alarm-symbolic", tooltip_text="Vigiar thread (avisa respostas novas)")
         self._watch_handler = self.watch_btn.connect("toggled", self._on_watch_toggled)
         header.pack_end(self.watch_btn)
@@ -171,7 +178,7 @@ class ThreadPage(Adw.NavigationPage):
                                          Gtk.NamedAction.new("thread.reload")))
         sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>r"),
                                          Gtk.NamedAction.new("thread.reload")))
-        sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>g"),
+        sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Shift><Control>m"),
                                          Gtk.NamedAction.new("thread.media")))
         sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>d"),
                                          Gtk.NamedAction.new("thread.save")))
@@ -217,7 +224,7 @@ class ThreadPage(Adw.NavigationPage):
             self.reply_btn = reply
         bottom.append(self.status)
         self.status.set_hexpand(True)
-        media = Gtk.Button(tooltip_text="Mídia da thread (Ctrl+G)")
+        media = Gtk.Button(tooltip_text="Mídia da thread (Shift+Ctrl+M)")
         media.set_child(Adw.ButtonContent(icon_name="view-grid-symbolic", label="Mídia"))
         media.add_css_class("flat")
         media.connect("clicked", lambda *_: self._media())
@@ -260,6 +267,7 @@ class ThreadPage(Adw.NavigationPage):
         if self.thread is None:
             self.stack.set_visible_child_name("loading")
         self.status.set_label("Atualizando…")
+        self.window.set_page_loading(self, True)
         if self.thread is not None and self.thread.archive_name:
             net.submit(self.site.get_archived_thread, self.board, self.thread_id,
                        callback=self._loaded_archive, error=self._failed)
@@ -268,6 +276,7 @@ class ThreadPage(Adw.NavigationPage):
                    callback=self._loaded, error=self._failed)
 
     def _loaded(self, thread: Thread):
+        self.window.set_page_loading(self, False)
         old = len(self.thread.posts) if (self.thread and self.full_loaded) else 0
         first = not self.full_loaded
         self.full_loaded = True
@@ -279,6 +288,8 @@ class ThreadPage(Adw.NavigationPage):
                 self.first_new_id = new[0].id
         self._fill(thread)
         new = len(thread.posts) - old
+        if old and new > 0:
+            self.window.page_has_news(self)
         self.status.set_label(f"{thread.reply_count} respostas · {thread.image_count} imagens"
                               + (f" · {new} novas" if old and new > 0 else ""))
         target = self.highlight if first and self.highlight else (self.first_new_id if first else None)
@@ -332,15 +343,30 @@ class ThreadPage(Adw.NavigationPage):
 
     def _fill(self, thread: Thread):
         self._compute_filters(thread)
-        if thread.title:
-            self.title_widget.set_title(thread.title)
-            self.set_title(thread.title)
+        title = thread.title or self._op_excerpt(thread)
+        if title:
+            self.title_widget.set_title(title)
+            self.set_title(title)
         n = self.store.get_n_items()
         items = [Boxed(p) for p in thread.posts]
         self.store.splice(0, n, items)
         self.stack.set_visible_child_name("posts")
 
+    def _op_excerpt(self, thread):
+        """Threads without a subject are named by the start of the OP's text
+        (the most useful part first, as the tab title gets cut)."""
+        if not thread.posts:
+            return ""
+        try:
+            from ..spans import plain_text
+            text = plain_text(self.site.spans(thread.op))
+        except Exception:
+            return ""
+        text = " ".join(text.split())
+        return text[:60].rstrip() + ("…" if len(text) > 60 else "")
+
     def _failed(self, exc):
+        self.window.set_page_loading(self, False)
         if self.window.handle_gateway(exc, self.reload, self.site.name):
             return
         if isinstance(exc, net.HTTPError) and exc.status == 404 and not getattr(self, "_archive_tried", False) \

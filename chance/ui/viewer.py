@@ -325,6 +325,14 @@ class MediaViewer(Adw.Window):
             self.save()
         elif ctrl and keyval == Gdk.KEY_c:
             self.copy_image()
+        elif ctrl and keyval in (Gdk.KEY_w, Gdk.KEY_W):
+            self.close()
+        elif ctrl and keyval in (Gdk.KEY_plus, Gdk.KEY_equal, Gdk.KEY_KP_Add):
+            self.image.zoom_step(1)
+        elif ctrl and keyval in (Gdk.KEY_minus, Gdk.KEY_KP_Subtract):
+            self.image.zoom_step(-1)
+        elif ctrl and keyval in (Gdk.KEY_0, Gdk.KEY_KP_0):
+            self.image.fit()
         elif ctrl:
             return False
         elif keyval in (Gdk.KEY_Left, Gdk.KEY_Page_Up, Gdk.KEY_BackSpace):
