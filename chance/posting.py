@@ -6,6 +6,7 @@ from __future__ import annotations
 import mimetypes
 import secrets
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -162,7 +163,6 @@ def post_form(url: str, fields: dict, files: dict, headers: dict | None = None,
             return FormResponse(200, url, resp.read_text(), False)
         raise net.HTTPError(404, url)
     if urlencoded:
-        import urllib.parse
         body = urllib.parse.urlencode([(k, x) for k, v in fields.items() if v is not None
                                        for x in (v if isinstance(v, (list, tuple)) else [v])]).encode()
         ctype = "application/x-www-form-urlencoded"

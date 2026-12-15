@@ -13,9 +13,14 @@ for cand in python3 python3.14 python3.13 python3.12 python3.11 python3.10; do
 done
 
 if [ -z "$PY" ]; then
-    MSG="O Chance precisa do Python 3 com GTK 4 e libadwaita 1.5 ou mais novo.
-No Fedora: sudo dnf install python3-gobject gtk4 libadwaita
-No Ubuntu/Debian: sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1"
+    case "${LANGUAGE:-${LC_ALL:-${LC_MESSAGES:-$LANG}}}" in
+        pt*) MSG="O Chance precisa do Python 3 com GTK 4 e libadwaita 1.5 ou mais nova." ;;
+        es*) MSG="Chance necesita Python 3 con GTK 4 y libadwaita 1.5 o más reciente." ;;
+        *) MSG="Chance needs Python 3 with GTK 4 and libadwaita 1.5 or newer." ;;
+    esac
+    MSG="$MSG
+Fedora: sudo dnf install python3-gobject gtk4 libadwaita
+Ubuntu/Debian: sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1"
     echo "$MSG" >&2
     if command -v zenity >/dev/null 2>&1; then
         zenity --error --title=Chance --text="$MSG" 2>/dev/null

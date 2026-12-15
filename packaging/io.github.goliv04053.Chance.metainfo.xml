@@ -16,6 +16,22 @@
     <p xml:lang="es">Chance navega por imageboards (4chan, vichan, lainchan, LynxChan, jschan, 2ch, futaba y más), Reddit, Hacker News, foros y archivos con una interfaz nativa de GNOME. Port no oficial en GTK 4 y libadwaita del Chance de Callum Moffat, hecho por Claude (Anthropic).</p>
   </description>
   <url type="homepage">https://github.com/moffatman/chan</url>
+  <url type="vcs-browser">https://github.com/goliv04053/chance-gtk</url>
+  <url type="bugtracker">https://github.com/goliv04053/chance-gtk/issues</url>
+  <url type="translate">https://github.com/goliv04053/chance-gtk/blob/main/TRANSLATING.md</url>
+  <url type="contribute">https://github.com/goliv04053/chance-gtk/blob/main/CONTRIBUTING.md</url>
+  <branding>
+    <color type="primary" scheme_preference="light">#9fd6a2</color>
+    <color type="primary" scheme_preference="dark">#2d5a31</color>
+  </branding>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>touch</control>
+  </supports>
   <launchable type="desktop-id">io.github.goliv04053.Chance.desktop</launchable>
   <content_rating type="oars-1.1">
     <content_attribute id="violence-realistic">moderate</content_attribute>
