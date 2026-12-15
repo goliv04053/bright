@@ -25,7 +25,36 @@ DEFAULTS = {
     "gallery_muted": False,
     "post_name": "",
     "watch_on_post": True,         # watch a thread automatically after posting in it
+    # --- appearance (phase 6) ---
+    "theme": "system",             # key of themes.THEMES, "custom", or "system" (Adwaita)
+    "color_scheme": "default",     # for the system theme: default (follow GNOME), light, dark
+    "custom_theme": {"dark": False, "background": "#ffffff", "bar": "#f9f9f9",
+                     "text": "#000000", "accent": "#e01b24"},
+    "text_scale": 100,             # percent, posts and catalog cards
+    "thumb_size": 120,             # px, post thumbnails (OP gets 1.5x)
+    "card_width": 190,             # px, catalog cards
+    "absolute_time": False,        # 15/12/2026 10:20 instead of "há 5 min"
+    "show_ids": True,
+    "show_flags": True,
+    "hide_default_names": False,   # hide "Anonymous" and the like
+    "video_loop": True,
+    "download_dir": "",            # "" = ask every time (starts in ~/Downloads)
+    "history_days": 0,             # 0 = keep forever
 }
+
+_current: "Settings | None" = None
+
+
+def current() -> "Settings | None":
+    """The settings of the running app (None in tests that never made one)."""
+    return _current
+
+
+def get(key, default=None):
+    s = _current
+    if s is None:
+        return DEFAULTS.get(key, default)
+    return s.data.get(key, DEFAULTS.get(key, default))
 
 
 def config_dir() -> Path:
@@ -55,6 +84,8 @@ class Settings:
         order = [k for k in self.data["site_order"] if k in self.data["sites"]]
         order += [k for k in self.data["sites"] if k not in order]
         self.data["site_order"] = order
+        global _current
+        _current = self
 
     def __getitem__(self, key):
         return self.data[key]
@@ -96,3 +127,30 @@ class Settings:
             on = True
         self.save()
         return on
+
+
+# --- backup ------------------------------------------------------------------------
+BACKUP_KEYS = [k for k in DEFAULTS if k not in ("current_board",)]
+
+
+def export_backup(settings: "Settings") -> str:
+    """Settings, sites, favourites and filters as JSON (no history or cookies)."""
+    data = {k: settings.data[k] for k in BACKUP_KEYS if k in settings.data}
+    return json.dumps({"chance-gtk-backup": 1, "settings": data}, indent=1, ensure_ascii=False)
+
+
+def import_backup(settings: "Settings", text: str) -> int:
+    """Merge a backup into the settings. Returns how many keys were restored."""
+    obj = json.loads(text)
+    if not isinstance(obj, dict) or "settings" not in obj or not isinstance(obj["settings"], dict):
+        raise ValueError("Este arquivo não é um backup do Chance")
+    n = 0
+    for k, v in obj["settings"].items():
+        if k in DEFAULTS and isinstance(v, type(DEFAULTS[k])):
+            settings.data[k] = v
+            n += 1
+    order = [k for k in settings.data["site_order"] if k in settings.data["sites"]]
+    order += [k for k in settings.data["sites"] if k not in order]
+    settings.data["site_order"] = order
+    settings.save()
+    return n

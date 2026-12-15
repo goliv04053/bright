@@ -3,7 +3,6 @@
 (lib/pages/saved.dart, lib/pages/history.dart)."""
 from __future__ import annotations
 
-import time
 from datetime import datetime, timezone
 from html import escape
 

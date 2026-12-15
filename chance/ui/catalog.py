@@ -13,7 +13,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 from .. import filters, net  # noqa: E402
 from ..models import AttachmentType  # noqa: E402
 from ..spans import plain_text  # noqa: E402
-from ..util import relative_time  # noqa: E402
+from ..util import post_time  # noqa: E402
 from . import images  # noqa: E402
 from .thread import Boxed  # noqa: E402
 
@@ -32,9 +32,12 @@ class ThreadCard(Gtk.Box):
         self.add_css_class("card")
         self.add_css_class("chance-card")
         self.set_overflow(Gtk.Overflow.HIDDEN)
-        self.set_size_request(190, -1)
+        from .. import settings as prefs
+        width = int(prefs.get("card_width") or 190)
+        self.set_size_request(width, -1)
         self.overlay = Gtk.Overlay()
-        self.pic = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, can_shrink=True, height_request=150)
+        self.pic = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, can_shrink=True,
+                               height_request=round(width * 150 / 190))
         self.pic.add_css_class("chance-card-pic")
         self.overlay.set_child(self.pic)
         self.badges = Gtk.Label(halign=Gtk.Align.START, valign=Gtk.Align.START, margin_start=6, margin_top=6)
@@ -97,7 +100,7 @@ class ThreadCard(Gtk.Box):
             if new:
                 page += f" · <b>{new} novas</b>"
         self.meta.set_markup(f"{link}<b>{thread.reply_count}</b> R · <b>{thread.image_count}</b> I{page} · "
-                             f"{escape(relative_time(thread.time))}")
+                             f"{escape(post_time(thread.time))}")
 
 
 class CatalogPage(Adw.NavigationPage):
