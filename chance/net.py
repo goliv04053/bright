@@ -91,18 +91,51 @@ def get_text(url: str, **kw) -> str:
     return get_bytes(url, **kw).decode("utf-8", "replace")
 
 
-def cached_bytes(url: str, headers: dict | None = None) -> bytes:
-    """Fetch with an on-disk cache (for images, which never change)."""
-    key = hashlib.sha1(url.encode()).hexdigest()
-    path = cache_dir() / "media" / key[:2] / key
-    if path.is_file():
-        return path.read_bytes()
-    data = get_bytes(url, headers=headers)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".part")
-    tmp.write_bytes(data)
-    tmp.replace(path)
-    return data
+def download(url: str, dest: Path, headers: dict | None = None, progress=None,
+             chunk: int = 256 * 1024) -> Path:
+    """Stream url into dest (atomically). progress(done, total_or_0) is called
+    from the worker thread."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + f".{threading.get_ident()}.part")
+    fx = _fixture_path(url)
+    if fx is not None:
+        if not fx.is_file():
+            raise HTTPError(404, url)
+        data = fx.read_bytes()
+        tmp.write_bytes(data)
+        if progress:
+            progress(len(data), len(data))
+        tmp.replace(dest)
+        return dest
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
+    try:
+        with _opener.open(req, timeout=60) as resp, open(tmp, "wb") as out:
+            total = int(resp.headers.get("Content-Length") or 0)
+            done = 0
+            while True:
+                block = resp.read(chunk)
+                if not block:
+                    break
+                out.write(block)
+                done += len(block)
+                if progress:
+                    progress(done, total)
+    except urllib.error.HTTPError as e:
+        tmp.unlink(missing_ok=True)
+        raise HTTPError(e.code, url) from None
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+    tmp.replace(dest)
+    return dest
+
+
+def cached_bytes(url: str, headers: dict | None = None, progress=None) -> bytes:
+    """Fetch with an on-disk cache (for media, which never changes)."""
+    path = cached_path(url)
+    if not path.is_file():
+        download(url, path, headers=headers, progress=progress)
+    return path.read_bytes()
 
 
 def cached_path(url: str) -> Path:

@@ -230,13 +230,30 @@ class ChanceWindow(Adw.ApplicationWindow):
         self.nav.push(ThreadPage(self, site, board, thread_id, highlight=post_id, preview=preview))
         self.split.set_show_content(True)
 
-    def open_attachment(self, attachment, thread=None):
-        items = [attachment]
+    def open_attachment(self, attachment, thread=None, page=None, grid=False):
+        items = [attachment] if attachment is not None else []
+        owner = {}
         if thread is not None:
-            items = [a for p in thread.posts for a in p.attachments]
-            if attachment not in items:
+            items = []
+            for p in thread.posts:
+                for a in p.attachments:
+                    items.append(a)
+                    owner[id(a)] = p.id
+            if attachment is not None and attachment not in items:
                 items = [attachment]
-        MediaViewer(self, items, items.index(attachment)).present()
+        if not items:
+            self.toast("Esta thread não tem mídia")
+            return
+
+        def goto(a):
+            if page is not None and id(a) in owner:
+                page.scroll_to_post(owner[id(a)])
+
+        index = items.index(attachment) if attachment is not None else 0
+        viewer = MediaViewer(self, items, index, on_goto_post=goto if page is not None else None)
+        if grid:
+            viewer.grid_btn.set_active(True)
+        viewer.present()
 
     def on_thread_seen(self, site, thread):
         """Hook for history / watcher (phase 3)."""

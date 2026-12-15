@@ -96,23 +96,45 @@ def main():
 
         def open_4():
             page = w.nav.get_visible_page()
-            t = page.store.get_item(2).value
-            w.open_thread(w.site, "g", t.id, preview=t)
+            # pick the thread with the most images so the gallery has something to show
+            best = max((page.store.get_item(i).value for i in range(page.store.get_n_items())),
+                       key=lambda t: t.image_count)
+            w.open_thread(w.site, "g", best.id, preview=best)
         step(100, open_4)
         step(2500, lambda: shot(w, "06-4chan-thread"))
 
         def viewer():
             page = w.nav.get_visible_page()
             a = page.thread.posts[0].attachments[0]
-            w.open_attachment(a, page.thread)
+            w.open_attachment(a, page.thread, page=page)
         step(100, viewer)
 
-        def shot_viewer():
-            for win in Gtk.Window.list_toplevels():
-                if win.__class__.__name__ == "MediaViewer":
-                    shot(win, "07-viewer")
-                    win.close()
-        step(2000, shot_viewer)
+        def viewer_win():
+            return next(x for x in Gtk.Window.list_toplevels() if x.__class__.__name__ == "MediaViewer")
+
+        step(2000, lambda: shot(viewer_win(), "07-viewer"))
+        step(100, lambda: viewer_win().image.set_scale(2.0))
+        step(800, lambda: shot(viewer_win(), "07b-viewer-zoom"))
+        step(100, lambda: viewer_win().rotate())
+        step(800, lambda: shot(viewer_win(), "07c-viewer-rotated"))
+        step(100, lambda: viewer_win().grid_btn.set_active(True))
+        step(1200, lambda: shot(viewer_win(), "07d-viewer-grid"))
+
+        def to_video():
+            v = viewer_win()
+            idx = next((i for i, a in enumerate(v.attachments) if a.type.is_video), None)
+            if idx is None:
+                print("sem vídeo nesta thread", flush=True)
+                return
+            v.go_to(idx)
+        step(100, to_video)
+        step(2500, lambda: shot(viewer_win(), "07e-viewer-video"))
+        step(100, lambda: viewer_win().goto_post())
+        def check_goto():
+            page = w.nav.get_visible_page()
+            print("highlight", page.highlight, "scroll", page.scroller.get_vadjustment().get_value(), flush=True)
+            shot(w, "07f-goto-post")
+        step(800, check_goto)
 
         def narrow():
             w.set_default_size(420, 820)

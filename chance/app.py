@@ -31,6 +31,8 @@ CSS = """
 .chance-nsfw { color: @error_color; font-size: 0.75em; font-weight: bold; }
 .chance-quote-popover > contents { padding: 0; }
 .chance-viewer-stage { background: black; }
+.chance-strip-item { padding: 2px; border-radius: 6px; border: 2px solid transparent; }
+.chance-strip-current { border-color: @accent_color; }
 """
 
 

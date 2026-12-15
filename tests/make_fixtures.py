@@ -7,6 +7,8 @@ Then:  CHANCE_FIXTURES=OUTDIR python3 -m chance
 """
 import json
 import random
+import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -39,6 +41,27 @@ def image(rel, w, h, label, color):
     d.text((w // 2 - len(label) * 3, h // 2 - 5), label, fill="black")
     fmt = "PNG" if rel.endswith(".png") else "JPEG"
     im.save(p, fmt)
+
+
+_WEBM = None
+
+
+def webm(rel):
+    """A 2-second test video (needs ffmpeg; otherwise the file is left out)."""
+    global _WEBM
+    if _WEBM is None:
+        _WEBM = b""
+        if shutil.which("ffmpeg"):
+            tmp = out / "_sample.webm"
+            out.mkdir(parents=True, exist_ok=True)
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                            "testsrc=duration=2:size=320x240:rate=15", "-c:v", "libvpx", "-b:v", "200k",
+                            str(tmp)], check=False)
+            if tmp.is_file():
+                _WEBM = tmp.read_bytes()
+                tmp.unlink()
+    if _WEBM:
+        put(rel, _WEBM)
 
 
 SUBJECTS = ["Linux no desktop", "Qual seu editor favorito?", "Fotos de gatos", "GNOME 50 saiu",
@@ -142,6 +165,8 @@ for board, _, _ in c_boards:
                           "tn_w": w // 5, "tn_h": h // 5, "fsize": rnd.randrange(10_000, 3_000_000), "md5": "x"})
                 if ext == ".jpg":
                     image(f"i.4cdn.org/{board}/{tim}.jpg", w // 2, h // 2, f"/{board}/ {pno}", rnd.choice(COLORS))
+                else:
+                    webm(f"i.4cdn.org/{board}/{tim}.webm")
                 image(f"i.4cdn.org/{board}/{tim}s.jpg", w // 5, h // 5, f"{pno}", rnd.choice(COLORS))
             if i == 0:
                 p["sub"] = SUBJECTS[(t + 3) % len(SUBJECTS)]
