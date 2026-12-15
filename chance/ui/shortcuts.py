@@ -34,11 +34,21 @@ SECTIONS = [
         ("<Control>4", "Histórico"),
     ]),
     ("Catálogo", [
-        ("<Control>f", "Buscar no catálogo"),
+        ("<Control>f", "Buscar no catálogo (ou só começar a digitar)"),
         ("<Control>r F5", "Recarregar"),
         ("<Control>n", "Nova thread"),
+        ("<Shift>F10 Menu", "Menu do cartão"),
+    ]),
+    ("Texto", [
+        ("<Control>plus", "Aumentar o texto"),
+        ("<Control>minus", "Diminuir o texto"),
+        ("<Control>0", "Tamanho normal do texto"),
     ]),
     ("Thread", [
+        ("<Control>f", "Buscar na thread"),
+        ("<Control>g", "Próximo resultado"),
+        ("<Shift><Control>g", "Resultado anterior"),
+        ("<Shift>F10 Menu", "Menu do post"),
         ("<Control>e", "Responder"),
         ("<Control>Return", "Enviar o post"),
         ("Escape", "Fechar a caixa de resposta"),
@@ -74,7 +84,7 @@ def build_xml() -> str:
                       f"{rows}</object></child>")
     return ('<interface><object class="GtkShortcutsWindow" id="win"><property name="modal">1</property>'
             '<child><object class="GtkShortcutsSection"><property name="section-name">main</property>'
-            '<property name="max-height">14</property>' + "".join(groups) + "</object></child></object></interface>")
+            '<property name="max-height">16</property>' + "".join(groups) + "</object></child></object></interface>")
 
 
 def _show_adw(parent) -> bool:

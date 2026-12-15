@@ -13,7 +13,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 from .. import errors, filters, net  # noqa: E402
 from ..models import AttachmentType  # noqa: E402
 from ..spans import plain_text  # noqa: E402
-from ..util import post_time  # noqa: E402
+from ..util import fold, post_time  # noqa: E402
 from . import images, widgets  # noqa: E402
 from .thread import Boxed  # noqa: E402
 
@@ -24,6 +24,16 @@ SORTS = {
     "newest": "Mais novas",
     "oldest": "Mais antigas",
 }
+
+
+# catalogue card badges: key, symbolic icon (None = short text), spoken name
+BADGES = (
+    ("sticky", "view-pin-symbolic", "Fixada"),
+    ("locked", "changes-prevent-symbolic", "Trancada"),
+    ("watched", "alarm-symbolic", "Vigiada"),
+    ("saved", "starred-symbolic", "Salva"),
+    ("filtered", None, "Destacada por um filtro"),
+)
 
 
 class ThreadCard(Gtk.Box):
@@ -40,8 +50,19 @@ class ThreadCard(Gtk.Box):
                                height_request=round(width * 150 / 190))
         self.pic.add_css_class("chance-card-pic")
         self.overlay.set_child(self.pic)
-        self.badges = Gtk.Label(halign=Gtk.Align.START, valign=Gtk.Align.START, margin_start=6, margin_top=6)
+        self.badges = Gtk.Box(spacing=4, halign=Gtk.Align.START, valign=Gtk.Align.START,
+                              margin_start=6, margin_top=6)
         self.badges.add_css_class("chance-badge")
+        self.badge_items = {}
+        for key, icon, text in BADGES:
+            if icon:
+                w = Gtk.Image(icon_name=icon, pixel_size=12, tooltip_text=text)
+            else:
+                w = Gtk.Label(label=text.split()[0].lower())
+            w.update_property([Gtk.AccessibleProperty.LABEL], [text])
+            w.set_visible(False)
+            self.badges.append(w)
+            self.badge_items[key] = w
         self.overlay.add_overlay(self.badges)
         self.append(self.overlay)
         inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=8, margin_end=8,
@@ -52,12 +73,16 @@ class ThreadCard(Gtk.Box):
         self.text = Gtk.Label(xalign=0, yalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, lines=5,
                               ellipsize=Pango.EllipsizeMode.END, vexpand=True)
         self.text.add_css_class("caption")
-        self.meta = Gtk.Label(xalign=0)
+        self.meta = Gtk.Label(xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END)
         self.meta.add_css_class("caption")
-        self.meta.add_css_class("dim-label")
+        self.meta_icon = Gtk.Image(pixel_size=12, visible=False)
+        meta_row = Gtk.Box(spacing=4)
+        meta_row.add_css_class("dim-label")
+        meta_row.append(self.meta_icon)
+        meta_row.append(self.meta)
         inner.append(self.title)
         inner.append(self.text)
-        inner.append(self.meta)
+        inner.append(meta_row)
         self.append(inner)
 
     def bind(self, site, thread, fres=None, state=None):
@@ -69,12 +94,18 @@ class ThreadCard(Gtk.Box):
         op = thread.op
         a = thread.attachments[0] if thread.attachments else None
         link = ""
+        icon = None
         if a is not None and not a.thumbnail_url:
             if a.type == AttachmentType.URL:
-                link = f"🔗 {escape(a.filename or a.url)} · "
-            else:
-                link = "🎞 vídeo · " if a.type.is_video else ""
+                icon = "insert-link-symbolic"
+                link = f"{escape(a.filename or a.url)} · "
+            elif a.type.is_video:
+                icon = "video-x-generic-symbolic"
+                link = "vídeo · "
             a = None
+        self.meta_icon.set_visible(icon is not None)
+        if icon:
+            self.meta_icon.set_from_icon_name(icon)
         self.pic.set_visible(a is not None)
         if a is not None:
             images.set_picture(self.pic, a.thumbnail_url)
@@ -83,17 +114,16 @@ class ThreadCard(Gtk.Box):
         txt = plain_text(site.spans(op)).strip()
         self.text.set_label(txt)
         self.text.set_visible(bool(txt))
-        b = []
-        if thread.is_sticky:
-            b.append("📌")
-        if thread.is_locked:
-            b.append("🔒")
-        if state is not None and state.watched:
-            b.append("👁")
-        if state is not None and state.saved_at:
-            b.append("★")
-        self.badges.set_label(" ".join(b))
-        self.badges.set_visible(bool(b))
+        on = {
+            "sticky": thread.is_sticky,
+            "locked": thread.is_locked,
+            "watched": bool(state is not None and state.watched),
+            "saved": bool(state is not None and state.saved_at),
+            "filtered": fres is not None and fres.highlight is not None,
+        }
+        for key, w in self.badge_items.items():
+            w.set_visible(on[key])
+        self.badges.set_visible(any(on.values()))
         page = f" · pág. {thread.current_page}" if thread.current_page else ""
         if state is not None and state.post_count and state.opened_at:
             new = max(0, thread.reply_count + 1 - state.post_count)
@@ -101,6 +131,12 @@ class ThreadCard(Gtk.Box):
                 page += f" · <b>{new} novas</b>"
         self.meta.set_markup(f"{link}<b>{thread.reply_count}</b> R · <b>{thread.image_count}</b> I{page} · "
                              f"{escape(post_time(thread.time))}")
+        self.meta.set_tooltip_text(f"{thread.reply_count} respostas, {thread.image_count} imagens")
+        name = thread.title or " ".join(txt.split())[:80] or f"Thread {thread.id}"
+        extra = [text for key, _icon, text in BADGES if on[key]]
+        self.accessible_text = ", ".join([name, f"{thread.reply_count} respostas",
+                                          f"{thread.image_count} imagens"] + extra)
+        self.update_property([Gtk.AccessibleProperty.LABEL], [self.accessible_text])
 
 
 class CatalogPage(Adw.NavigationPage):
@@ -163,6 +199,7 @@ class CatalogPage(Adw.NavigationPage):
             sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string(trig),
                                              Gtk.NamedAction.new(act)))
         self.add_controller(sc)
+        widgets.add_text_zoom(self, window.app)
         tv.add_top_bar(header)
         self.gate_banner = window.page_banners(tv, lambda: self.reload())
 
@@ -178,6 +215,8 @@ class CatalogPage(Adw.NavigationPage):
         clamp = Adw.Clamp(maximum_size=560, child=sbox)
         self.search_bar.set_child(clamp)
         self.search_bar.connect_entry(self.search_entry)
+        # type anywhere in the catalogue to start searching
+        self.search_bar.set_key_capture_widget(self)
         self.search_btn.bind_property("active", self.search_bar, "search-mode-enabled",
                                       gi.repository.GObject.BindingFlags.BIDIRECTIONAL)
         self.search_entry.connect("search-changed", lambda *_: self._refilter())
@@ -197,6 +236,12 @@ class CatalogPage(Adw.NavigationPage):
         self.grid = Gtk.GridView(model=Gtk.NoSelection(model=self.store), factory=factory,
                                  max_columns=12, min_columns=1, single_click_activate=True)
         self.grid.add_css_class("chance-catalog")
+        self.grid.update_property([Gtk.AccessibleProperty.LABEL], ["Threads do catálogo"])
+        menu_keys = Gtk.ShortcutController()
+        for trig in ("<Shift>F10", "Menu"):
+            menu_keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string(trig),
+                                                    Gtk.CallbackAction.new(self._menu_key)))
+        self.grid.add_controller(menu_keys)
         self.grid.connect("activate", self._on_activate)
         sw = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
         sw.set_child(self.grid)
@@ -231,7 +276,10 @@ class CatalogPage(Adw.NavigationPage):
     def _bind_card(self, _f, item):
         t = item.get_item().value
         st = self.window.storage.get(self.site.key, self.board, t.id)
-        item.get_child().bind(self.site, t, self.filter_results.get(t.id), st)
+        card = item.get_child()
+        card.bind(self.site, t, self.filter_results.get(t.id), st)
+        if hasattr(item, "set_accessible_label"):
+            item.set_accessible_label(card.accessible_text)
 
     def _card_pressed(self, gesture, _n, x, y, card):
         button = gesture.get_current_button()
@@ -241,6 +289,14 @@ class CatalogPage(Adw.NavigationPage):
         elif button == 3:
             gesture.set_state(Gtk.EventSequenceState.CLAIMED)
             self._card_menu(card, x, y)
+
+    def _menu_key(self, *_):
+        cell = self.grid.get_focus_child()
+        card = cell.get_first_child() if cell is not None else None
+        if isinstance(card, ThreadCard) and getattr(card, "thread", None) is not None:
+            self._card_menu(card, card.get_width() / 2, 24)
+            return True
+        return False
 
     def _card_menu(self, card, x, y):
         t = card.thread
@@ -328,7 +384,7 @@ class CatalogPage(Adw.NavigationPage):
         self._refilter()
 
     def _refilter(self):
-        q = self.search_entry.get_text().strip().lower()
+        q = fold(self.search_entry.get_text().strip())
         hidden = self.window.storage.hidden_threads(self.site.key, self.board)
         fl = self.window.filters
         self.filter_results = {}
@@ -342,8 +398,8 @@ class CatalogPage(Adw.NavigationPage):
             items.append(t)
         self.hidden_count = len(self.threads) - len(items)
         if q:
-            items = [t for t in items if q in (t.title or "").lower()
-                     or q in plain_text(self.site.spans(t.op)).lower()]
+            items = [t for t in items if q in fold(t.title)
+                     or q in fold(plain_text(self.site.spans(t.op)))]
         key = {
             "replies": lambda t: -t.reply_count,
             "images": lambda t: -t.image_count,

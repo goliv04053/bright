@@ -87,8 +87,9 @@ def css(theme: Theme | None) -> str:
 def apply(app, settings_data: dict) -> Theme | None:
     """Set the colour scheme and the theme CSS on the running app."""
     from gi.repository import Adw
-    theme = theme_for(settings_data)
     sm = Adw.StyleManager.get_default()
+    # high contrast wins over the app's own colours
+    theme = None if sm.get_high_contrast() else theme_for(settings_data)
     if theme is not None:
         sm.set_color_scheme(Adw.ColorScheme.FORCE_DARK if theme.dark else Adw.ColorScheme.FORCE_LIGHT)
     else:
