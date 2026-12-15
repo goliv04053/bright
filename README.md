@@ -1,3 +1,5 @@
+![Chance](docs/banner.png)
+
 # Chance for GNOME
 
 **English** · [Português (Brasil)](README.pt-BR.md)
