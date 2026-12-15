@@ -4,8 +4,16 @@ from __future__ import annotations
 
 from html import unescape
 
+import json
+import re
+import time
+from difflib import SequenceMatcher
+
 from .. import net
 from ..models import Attachment, AttachmentType, Board, Flag, Post, Thread
+from ..posting import (CaptchaNeeded, DraftPost, PostFailed, PostReceipt, TextQuestion, WebPostingRequired,
+                       post_form, random_password)
+from ..spans import find_all, parse_html, plain_text
 from .base import Site, attachment_type, from_epoch
 
 
@@ -24,6 +32,8 @@ class SiteLainchan(Site):
         self.files_per_post = data.get("filesPerPost")
         self.max_upload = data.get("maxUploadSizeBytes")
         self.favicon_path = data.get("faviconPath", "/favicon.ico")
+        self.sys_url = data.get("sysUrl") or self.base_url
+        self.turnstile_key = data.get("turnstileSiteKey")
 
     @property
     def root(self) -> str:
@@ -159,3 +169,139 @@ class SiteLainchan(Site):
             is_sticky=first.get("sticky") == 1, is_locked=first.get("locked") == 1,
         )
         return self.finish_thread(t)
+
+    # --- posting (submitPost in lainchan.dart) -------------------------------
+    supports_posting = True
+
+    def post_url(self) -> str:
+        return f"https://{self.sys_url}{self.base_path}/post.php"
+
+    def submit_post(self, draft: DraftPost, answers: dict | None = None) -> PostReceipt:
+        answers = answers or {}
+        if self.turnstile_key:
+            raise WebPostingRequired("Este site usa Cloudflare Turnstile")
+        referer = self.web_url(draft.board, draft.thread_id) if draft.thread_id else \
+            f"{self.root}/{draft.board}/index.html"
+        page = net.get_text(referer)
+        doc = parse_html(page)
+        forms = find_all(doc, lambda n: n.tag == "form" and n.attrs.get("name") == "post")
+        form = forms[0] if forms else doc
+        fields = {}
+        for n in find_all(form, lambda n: (n.tag == "input" and n.attrs.get("type", "text") in
+                                           ("text", "submit", "hidden")) or n.tag == "textarea"):
+            name = n.attrs.get("name")
+            if name:
+                fields[name] = n.attrs.get("value", "") if n.tag == "input" else n.inner_text()
+        if find_all(form, lambda n: "data-sitekey" in n.attrs or
+                    any(c in n.classes for c in ("g-recaptcha", "h-captcha", "cf-turnstile"))):
+            raise WebPostingRequired("O site pede um captcha que só funciona no navegador")
+        spam = find_all(form, lambda n: n.tag == "input" and n.attrs.get("name") == "simple_spam")
+        if spam:
+            if "simple_spam" not in answers:
+                question = self._simple_spam_question(form) or "Responda à pergunta anti-spam"
+                raise CaptchaNeeded(TextQuestion(question, "simple_spam"))
+            fields["simple_spam"] = answers["simple_spam"]
+        last_known = None
+        if draft.thread_id:
+            ids = [int(m) for m in re.findall(r'id="(?:reply|op)_(\d+)"', page)]
+            last_known = max(ids) if ids else None
+        password = random_password()
+        fields.update(body=draft.text, password=password)
+        if draft.thread_id:
+            fields["thread"] = str(draft.thread_id)
+        if draft.subject:
+            fields["subject"] = draft.subject
+        if draft.name:
+            fields["name"] = draft.name
+        if draft.options:
+            fields["email"] = draft.options
+        files = {}
+        if len(draft.files) == 1:
+            files["file"] = draft.files[0]
+            if draft.files[0].spoiler:
+                fields["spoiler"] = "on"
+        else:
+            for i, f in enumerate(draft.files):
+                key = "file" if i == 0 else f"file{i + 1}"
+                files[key] = f
+                if f.spoiler:
+                    fields[f"{key}-spoilered"] = "true"
+        if "doPost" in (form.attrs.get("onsubmit") or ""):
+            fields["json_response"] = "1"
+        started = time.time() - 5
+        resp = post_form(self.post_url(), fields, files, headers={
+            "Origin": f"https://{self.base_url}", "Referer": referer})
+        return self._parse_post_response(draft, resp, password, started, last_known)
+
+    @staticmethod
+    def _simple_spam_question(form) -> str | None:
+        for n in find_all(form, lambda n: n.tag == "tr"):
+            if find_all(n, lambda m: m.tag == "input" and m.attrs.get("name") == "simple_spam"):
+                th = find_all(n, lambda m: m.tag == "th")
+                if th:
+                    return th[0].inner_text().strip()
+        return None
+
+    def _parse_post_response(self, draft, resp, password, started, last_known) -> PostReceipt:
+        if resp.redirected:
+            digits = re.findall(r"\d+", re.sub(r"^https?://[^/]+", "", resp.url))
+            if digits:
+                pid = int(digits[-1])
+                if draft.thread_id is None or pid > draft.thread_id:
+                    return PostReceipt(draft.board, draft.thread_id or pid, pid, password)
+        try:
+            data = json.loads(resp.body)
+        except ValueError:
+            data = None
+        if isinstance(data, dict):
+            if data.get("error"):
+                raise PostFailed(str(data["error"]))
+            if data.get("id") is not None:
+                pid = int(data["id"])
+                return PostReceipt(draft.board, draft.thread_id or pid, pid, password)
+        doc = parse_html(resp.body)
+        ban = find_all(doc, lambda n: "ban" in n.classes)
+        if ban:
+            raise PostFailed("Banido: " + ban[0].inner_text().strip())
+        h2 = find_all(doc, lambda n: n.tag == "h2")
+        title = find_all(doc, lambda n: n.tag == "title")
+        if resp.status >= 400 or (title and title[0].inner_text().strip() == "Error" and h2):
+            raise PostFailed(h2[0].inner_text().strip() if h2 else f"Erro HTTP {resp.status}")
+        if find_all(doc, lambda n: "data-sitekey" in n.attrs):
+            raise WebPostingRequired("O site pediu um captcha adicional")
+        pid = self._find_new_post_id(draft, started, last_known)
+        return PostReceipt(draft.board, draft.thread_id or pid, pid, password)
+
+    def _find_new_post_id(self, draft, started, last_known, tries=20, delay=2.0) -> int:
+        def similar(a, b):
+            return SequenceMatcher(None, a.strip(), b.strip()).ratio() > 0.9
+
+        time.sleep(0.5)
+        for _ in range(tries):
+            if draft.thread_id is None:
+                for t in self.get_catalog(draft.board):
+                    if (t.title or "") == (draft.subject or "") and t.time.timestamp() >= started and \
+                            similar(plain_text(self.spans(t.op)), draft.text):
+                        return t.id
+            else:
+                for p in self.get_thread(draft.board, draft.thread_id).posts:
+                    newer = p.id > last_known if last_known else p.time.timestamp() >= started
+                    if newer and similar(plain_text(self.spans(p)), draft.text):
+                        return p.id
+            time.sleep(delay)
+        raise PostFailed("O post foi enviado, mas não achei o número dele na thread")
+
+    def delete_post(self, board, thread_id, post_id, password, file_only=False):
+        """vichan's delete form (the "Apagar" box at the bottom of every page)."""
+        fields = {"board": board, f"delete_{post_id}": "on", "password": password, "delete": "Delete",
+                  "reason": ""}
+        if file_only:
+            fields["file"] = "on"
+        resp = post_form(self.post_url(), fields, {}, headers={
+            "Origin": f"https://{self.base_url}", "Referer": self.web_url(board, thread_id)})
+        doc = parse_html(resp.body)
+        title = find_all(doc, lambda n: n.tag == "title")
+        h2 = find_all(doc, lambda n: n.tag == "h2")
+        if resp.status >= 400 or (title and title[0].inner_text().strip() == "Error" and h2):
+            raise PostFailed(h2[0].inner_text().strip() if h2 else f"Erro HTTP {resp.status}")
+        return True

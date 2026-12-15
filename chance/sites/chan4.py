@@ -121,3 +121,26 @@ class Site4Chan(Site):
             is_archived=first.get("archived") == 1,
         )
         return self.finish_thread(t)
+
+    # --- posting -------------------------------------------------------------
+    # 4chan's own captcha (with its hCaptcha/Cloudflare checks and e-mail
+    # verification) changes often, so posting happens on 4chan's page inside
+    # the app, with the reply already filled in.
+    supports_posting = True
+
+    def web_post_url(self, draft):
+        if draft.thread_id:
+            return self.web_url(draft.board, draft.thread_id)
+        return f"https://{self.base_url}/{draft.board}/"
+
+    def web_form_fields(self, draft):
+        return {"name": draft.name, "email": draft.options, "sub": draft.subject, "com": draft.text}
+
+    def web_post_success(self, url, html):
+        import re
+        # after posting, 4chan shows "Post successful!" with <!-- thread:NNN,no:MMM -->
+        m = re.search(r"<!-- thread:(\d+),no:(\d+) -->", html)
+        if m:
+            t, p = int(m.group(1)), int(m.group(2))
+            return (t or p), p
+        return super().web_post_success(url, html)

@@ -40,6 +40,9 @@ CSS = """
 .chance-new-marker { color: @accent_color; font-weight: bold; font-size: 0.85em; }
 .chance-strip-item { padding: 2px; border-radius: 6px; border: 2px solid transparent; }
 .chance-strip-current { border-color: @accent_color; }
+.chance-composer-revealer { background: @headerbar_bg_color; border-top: 1px solid alpha(currentColor, .15); }
+.chance-composer-text { background: transparent; min-height: 72px; }
+.chance-file-chip { padding: 4px; }
 """
 
 
