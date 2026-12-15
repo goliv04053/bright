@@ -1,36 +1,38 @@
-# Chance para GNOME
+# Chance for GNOME
 
-Navegue em imageboards, fóruns, Reddit e Hacker News com um app nativo do GNOME.
+**English** · [Português (Brasil)](README.pt-BR.md)
 
-![Catálogo de um board em grade](docs/screenshots/catalogo.png)
+Browse imageboards, forums, Reddit and Hacker News with a native GNOME app.
 
-Esta é uma versão não oficial, em GTK 4 + Libadwaita e Python, do
-[Chance](https://github.com/moffatman/chan), o navegador de imageboards feito em Flutter por
-Callum Moffat. A lógica dos sites segue a do original. Licença GPL-3.0, a mesma do Chance.
+![A board catalog shown as a grid](docs/screenshots/en/catalog.png)
 
-Versão atual: **1.2.0** (o que mudou em cada versão: [CHANGELOG.md](CHANGELOG.md)).
+This is an unofficial GTK 4 + Libadwaita version, written in Python, of
+[Chance](https://github.com/moffatman/chan), the imageboard browser made in Flutter by
+Callum Moffat. The site logic follows the original. Licensed under GPL-3.0, like Chance.
 
-## Instalar (AppImage)
+Current version: **1.2.1** (what changed in each version: [CHANGELOG.md](CHANGELOG.md)).
 
-1. Pegue o `Chance-x86_64.AppImage`.
-2. No Fedora, instale as dependências (o GNOME já traz quase tudo):
+## Install (AppImage)
+
+1. Get `Chance-x86_64.AppImage`.
+2. On Fedora, install the dependencies (GNOME already ships most of them):
 
    ```sh
    sudo dnf install python3-gobject gtk4 libadwaita gstreamer1-plugins-good webkitgtk6.0
    ```
 
-3. Torne o arquivo executável e abra:
+3. Make the file executable and open it:
 
    ```sh
    chmod +x Chance-x86_64.AppImage
    ./Chance-x86_64.AppImage
    ```
 
-O AppImage usa o Python, o GTK 4 e a Libadwaita (1.5 ou mais nova) do próprio sistema. O
-`webkitgtk6.0` é opcional: sem ele, quando um site exige um captcha de navegador, o app abre a
-página no navegador e copia a sua resposta para você colar lá.
+The AppImage uses the system's own Python, GTK 4 and Libadwaita (1.5 or newer).
+`webkitgtk6.0` is optional: without it, when a site requires a browser captcha, the app opens the
+page in your browser and copies your reply so you can paste it there.
 
-## Rodar do código
+## Run from source
 
 ```sh
 sudo dnf install python3-gobject gtk4 libadwaita gstreamer1-plugins-good webkitgtk6.0
@@ -39,164 +41,167 @@ cd chance-gtk
 ./chance-dev
 ```
 
-Para gerar o AppImage, para rodar os testes e para mexer no código, veja
-[CONTRIBUTING.md](CONTRIBUTING.md).
+To build the AppImage, run the tests or work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## O que o app faz
+## What the app does
 
 ### Sites
 
-- **testchan** (servidor de teste do Chance) e **4chan** já vêm prontos. Em Preferências > Sites
-  dá para adicionar qualquer site da lista oficial do Chance, ou um site à mão.
-- Funcionam os 19 tipos de site do Chance:
-  - imageboards vichan e variantes (lainchan, lainchan.org, wizchan, frenschan, erischan, soyjak,
-    8kun), 4chan, jschan, LynxChan, 8chan, 2ch, Futaba (2chan.net) e Karachan;
-  - **Reddit** e **Hacker News**, com comentários em árvore e pontos;
-  - fóruns **XenForo** e **JForum** (abre a primeira e a última página; as do meio têm link
-    para o site).
-- **Arquivos**: quando uma thread some do site, o app busca a cópia num arquivo (FoolFuuka, Fuuka
-  ou Ayase Quart; o 4chan já vem com desuarchive, archived.moe, 4plebs, b4k e palanq). Uma faixa
-  no topo avisa de onde veio a cópia. A busca do catálogo tem **Buscar nos arquivos**, com
-  filtros de board, só threads, mídia e ordem.
-- Se um site pede verificação de navegador (Cloudflare, DDoS-Guard etc.), uma faixa avisa e o
-  botão **Verificar** abre a página numa janela. Depois que você passa por ela, os cookies
-  voltam para o app.
+- **testchan** (Chance's test server) and **4chan** are set up out of the box. In
+  Preferences > Sites you can add any site from Chance's official list, or one by hand.
+- All 19 of Chance's site types work:
+  - vichan imageboards and their variants (lainchan, lainchan.org, wizchan, frenschan, erischan,
+    soyjak, 8kun), 4chan, jschan, LynxChan, 8chan, 2ch, Futaba (2chan.net) and Karachan;
+  - **Reddit** and **Hacker News**, with threaded comments and scores;
+  - **XenForo** and **JForum** forums (the first and last pages are loaded; the pages in between
+    link to the site).
+- **Archives**: when a thread is gone from the site, the app looks for a copy in an archive
+  (FoolFuuka, Fuuka or Ayase Quart; 4chan comes with desuarchive, archived.moe, 4plebs, b4k and
+  palanq). A banner at the top says where the copy came from. The catalog search has **Search the
+  Archives**, with filters for board, threads only, media and order.
+- When a site asks for a browser check (Cloudflare, DDoS-Guard, etc.), a banner says so and the
+  **Verify** button opens the page in a window. Once you pass it, the cookies go back to the app.
 
-### Ler
+### Reading
 
-![Thread com imagens, IDs e respostas](docs/screenshots/thread.png)
+![A thread with images, poster IDs and replies](docs/screenshots/en/thread.png)
 
-- Barra lateral com os boards do site, filtro e favoritos.
-- **Catálogo** em grade ou em lista (menu do catálogo > Mostrar como), com miniatura, assunto,
-  trecho, respostas, imagens e página. Busca com Ctrl+F (ou só começar a digitar) e ordenação
-  por bump, respostas, imagens, mais novas e mais antigas.
-- **Thread** com nomes, IDs coloridos, bandeiras, horário relativo, imagens ao lado do texto,
-  greentext, spoilers, código, links, citações com (OP) e lista de respostas. Clicar numa citação
-  mostra o post citado num balão; uma citação para outra thread abre essa thread.
-- **Busca dentro da thread**: Ctrl+F, Ctrl+G vai ao próximo resultado e Shift+Ctrl+G ao anterior.
-- Atualização automática da thread aberta (a cada 60 s, por padrão). Ao voltar numa thread, ela
-  abre no primeiro post novo, marcado com "● novos".
-- Links sem imagem (Reddit, HN) aparecem como cartão com o domínio e abrem no navegador.
+- Sidebar with the site's boards, a filter and favorites.
+- **Catalog** as a grid or a list (catalog menu > Show As), with thumbnail, subject, excerpt,
+  replies, images and page. Search with Ctrl+F (or just start typing) and sort by bump order,
+  replies, images, newest and oldest.
+- **Thread** with names, colored poster IDs, flags, relative times, images next to the text,
+  greentext, spoilers, code, links, quotes marked (OP) and the list of replies. Clicking a quote
+  shows the quoted post in a popover; a quote to another thread opens that thread.
+- **Search in the thread**: Ctrl+F, then Ctrl+G for the next result and Shift+Ctrl+G for the
+  previous one.
+- The open thread refreshes by itself (every 60 s by default). When you come back to a thread, it
+  opens at the first new post, marked "● new".
+- Links without an image (Reddit, HN) show as a card with the domain and open in the browser.
 
-### Galeria e mídia
+### Gallery and media
 
-- Zoom (Ctrl+roda, pinça, + e −, 1 = tamanho real, 0 = ajustar, clique duplo), arrastar para
-  mover, girar (R), faixa de miniaturas (T) e grade com toda a mídia (G na galeria, Shift+Ctrl+M
-  na thread).
-- Vídeos WEBM e MP4 e áudio pelo GStreamer, com o som lembrado (M); tela cheia (F).
-- Salvar (Ctrl+S), salvar todas numa pasta com barra de progresso e botão de parar, copiar a
-  imagem (Ctrl+C), copiar o link, busca reversa (Google Lens, Yandex, SauceNAO, IQDB, TinEye) e
-  "Ir para o post".
+- Zoom (Ctrl+scroll, pinch, + and −, 1 = actual size, 0 = fit, double click), drag to move,
+  rotate (R), thumbnail strip (T) and a grid with all the media (G in the gallery, Shift+Ctrl+M in
+  the thread).
+- WEBM and MP4 videos and audio through GStreamer, with the sound setting remembered (M);
+  fullscreen (F).
+- Save (Ctrl+S), save all into a folder with a progress bar and a stop button, copy the image
+  (Ctrl+C), copy the link, reverse search (Google Lens, Yandex, SauceNAO, IQDB, TinEye) and
+  "Go to the Post".
 
-### Abas, listas e filtros
+### Tabs, lists and filters
 
-- **Abas**: Ctrl+T, Ctrl+W, Ctrl+PgUp e Ctrl+PgDn, Alt+1 a Alt+9; clique do meio abre em nova
-  aba. Menu da aba com Fixar, Duplicar, Recarregar e Fechar; em janela estreita, um botão mostra
-  a visão geral das abas.
-  As abas voltam como estavam ao abrir o app.
-- Barra lateral com **Boards**, **Vigiadas**, **Salvos** e **Histórico** (Ctrl+1 a Ctrl+4), com
-  busca e menu em cada linha.
-- **Vigiar threads** (botão do despertador): o app confere a cada N minutos, mostra quantos posts
-  novos há e manda uma notificação do GNOME. Clicar na notificação abre a thread.
-- **Salvar threads** (estrela, Ctrl+D) com cópia local que continua legível depois que a thread
-  some do site; **salvar posts** pelo menu do post.
-- Menu do post (botão direito, toque longo, Shift+F10 ou tecla Menu): copiar texto ou link,
-  salvar, esconder, filtrar ou destacar o ID, a trip ou a imagem (md5).
-- Menu do card no catálogo: nova aba, vigiar, salvar, esconder thread, abrir no navegador.
-- **Filtros por regex** no formato do Chance e do 4chan X, em Preferências > Filtros, para
-  esconder, destacar ou pôr no topo.
-- Esconder, tirar dos salvos ou limpar o histórico mostram **Desfazer** em vez de pedir
-  confirmação.
+- **Tabs**: Ctrl+T, Ctrl+W, Ctrl+PgUp and Ctrl+PgDn, Alt+1 to Alt+9; middle click opens in a new
+  tab. The tab menu has Pin, Duplicate, Reload and Close; on narrow windows, a button shows the
+  tab overview. Tabs come back as they were when the app opens.
+- Sidebar with **Boards**, **Watched**, **Saved** and **History** (Ctrl+1 to Ctrl+4), with search
+  and a menu on each row.
+- **Watch threads** (alarm button): the app checks every N minutes, shows how many posts are new
+  and sends a GNOME notification. Clicking the notification opens the thread.
+- **Save threads** (star, Ctrl+D) with a local copy that stays readable after the thread is gone
+  from the site; **save posts** from the post menu.
+- Post menu (right click, long press, Shift+F10 or the Menu key): copy text or link, save, hide,
+  filter or highlight the ID, the trip or the image (md5).
+- Card menu in the catalog: new tab, watch, save, hide thread, open in the browser.
+- **Regex filters** in the Chance and 4chan X format, in Preferences > Filters, to hide,
+  highlight or pin to the top.
+- Hiding, removing from saved or clearing the history shows **Undo** instead of asking for
+  confirmation.
 
-### Postar
+### Posting
 
-- **Caixa de resposta** embaixo da thread (Responder ou Ctrl+E) e **nova thread** no catálogo
-  (Ctrl+N). Ctrl+Enter envia e Esc fecha.
-- Clicar no "Nº" de um post cita ele (>>123); com um trecho selecionado, cita o trecho também.
-- Nome, opções (sage…) e assunto; **anexos** pelo botão ou arrastando arquivos, com spoiler e
-  aviso de tamanho máximo. **Rascunhos** guardados por thread.
-- Sites vichan e lainchan postam direto pelo app, com a pergunta anti-spam numa janelinha. jschan e
-  LynxChan postam direto com o captcha de grade ou de imagem dentro do app.
-- Quando o site pede captcha de navegador (4chan, hCaptcha, reCAPTCHA, Turnstile), abre a
-  **página do próprio site dentro do app** (WebKitGTK) já com a resposta preenchida. Você resolve o
-  captcha, envia, e o app reconhece o post e fecha a janela. 2ch e Karachan postam pela página do
-  site. Reddit, Hacker News, fóruns e Futaba são só leitura, como no Chance.
-- Seus posts ficam marcados **(Você)**, e as citações a eles também. A thread em que você posta
-  passa a ser vigiada, e a notificação avisa quando alguém **responde você**.
-- Apagar o próprio post (ou só o arquivo) pelo menu do post, nos sites vichan e lainchan.
+- **Reply box** under the thread (Reply or Ctrl+E) and **new thread** in the catalog (Ctrl+N).
+  Ctrl+Enter sends and Esc closes.
+- Clicking a post's "No." quotes it (>>123); with some text selected, it quotes that text too.
+- Name, options (sage…) and subject; **attachments** from the button or by dragging files, with
+  spoiler and a maximum size warning. **Drafts** are kept per thread.
+- vichan and lainchan sites post directly from the app, with the anti-spam question in a small
+  dialog. jschan and LynxChan post directly with the grid or image captcha inside the app.
+- When the site asks for a browser captcha (4chan, hCaptcha, reCAPTCHA, Turnstile), the **site's
+  own page opens inside the app** (WebKitGTK) with your reply already filled in. You solve the
+  captcha and send, and the app recognizes the post and closes the window. 2ch and Karachan post
+  through the site's page. Reddit, Hacker News, forums and Futaba are read-only, as in Chance.
+- Your posts are marked **(You)**, and so are quotes of them. A thread you post in becomes
+  watched, and the notification tells you when someone **replies to you**.
+- Delete your own post (or just its file) from the post menu, on vichan and lainchan sites.
 
-### Preferências
+### Preferences
 
-- **Aparência**: idioma; temas do Chance (Chance claro e escuro, Yotsuba, Yotsuba B, Tomorrow,
-  Photon), Adwaita seguindo o sistema (ou forçado claro ou escuro) ou um **tema próprio**; tamanho
-  do texto; tamanho das miniaturas e dos cards; data absoluta ou relativa; mostrar ou esconder
-  IDs, bandeiras e nomes padrão ("Anonymous").
-- **Comportamento**: sites +18, atualização da thread, vigia, vídeos em loop, som, pasta fixa para
-  salvar, nome padrão ao postar, vigiar ao postar.
-- **Dados**: espaço do cache e botão de limpar, por quanto tempo guardar o histórico, apagar o
-  histórico, **backup** das configurações (sites, favoritos, filtros) em JSON e atalhos para as
-  pastas do app.
+- **Appearance**: language; Chance's themes (Chance Light and Dark, Yotsuba, Yotsuba B, Tomorrow,
+  Photon), Adwaita following the system (or forced light or dark) or a **custom theme**; text
+  size; thumbnail and card sizes; absolute or relative dates; show or hide poster IDs, flags and
+  default names ("Anonymous").
+- **Behavior**: 18+ boards, thread refresh, the thread watcher, looping videos, sound, a fixed
+  folder for saving, default name when posting, watching threads you post in.
+- **Data**: cache size and a button to clear it, how long to keep history, deleting history,
+  **backup** of the settings (sites, favorites, filters) as JSON, and shortcuts to the app's
+  folders.
 
-### Jeito GNOME
+### The GNOME way
 
-O app segue o guia de interface do GNOME (HIG):
+The app follows the GNOME Human Interface Guidelines (HIG):
 
-- **Idiomas**: inglês (os textos-base, como no Chance original), português do Brasil e espanhol.
-  Segue o idioma do sistema; em Preferências > Aparência > Idioma dá para escolher outro (vale ao
-  abrir o app de novo). Datas e tamanhos de arquivo seguem o idioma ("797,2 KB" em português e
-  espanhol, "797.2 KB" em inglês). Para traduzir para outro idioma: [TRANSLATING.md](TRANSLATING.md).
-- Erros em linguagem simples, com o texto técnico no botão **Detalhes**; faixa de "Sem conexão"
-  quando a rede cai; faixas para thread arquivada, apagada ou vinda de arquivo.
-- Janela de **atalhos de teclado** (Ctrl+?), F9 mostra ou esconde a barra lateral, F10 abre o
-  menu principal, Ctrl+L abre um endereço colado e Ctrl+, abre as Preferências.
-- **Zoom do texto** com Ctrl++, Ctrl+− e Ctrl+0 (ou Ctrl+roda).
-- Nomes para o leitor de tela nos cards, nas miniaturas e nos selos; cores fixas e sem tema
-  colorido no modo de alto contraste.
-- O app lembra o tamanho da janela e se ela estava maximizada. Em janela estreita, vira uma tela
-  por vez, como no celular.
+- **Languages**: English (the source texts, as in the original Chance), Brazilian Portuguese and
+  Spanish. It follows the system language; Preferences > Appearance > Language picks another one
+  (it applies the next time the app opens). Dates and file sizes follow the language ("797.2 KB"
+  in English, "797,2 KB" in Portuguese and Spanish). To translate into another language, see
+  [TRANSLATING.md](TRANSLATING.md).
+- Errors in plain words, with the technical text behind the **Details** button; a "No internet
+  connection" banner when the network drops; banners for archived, deleted or archive-copied
+  threads.
+- **Keyboard shortcuts** window (Ctrl+?), F9 shows or hides the sidebar, F10 opens the main menu,
+  Ctrl+L opens a pasted address and Ctrl+, opens Preferences.
+- **Text zoom** with Ctrl++, Ctrl+− and Ctrl+0 (or Ctrl+scroll).
+- Screen reader names on cards, thumbnails and badges; fixed colors and no colored theme in high
+  contrast mode.
+- The app remembers the window size and whether it was maximized. On narrow windows it shows one
+  screen at a time, like on a phone.
 
-## Perguntas frequentes
+## Frequently asked questions
 
-### Por que o app abre num site de teste?
+### Why does the app open on a test site?
 
-Como no Chance, o app começa no **testchan**, o servidor de teste do Chance. Em
-Preferências > Sites dá para adicionar os sites da lista oficial do Chance, ou um site à mão,
-e trocar de site pelo seletor no topo da barra lateral.
+As in Chance, the app starts on **testchan**, Chance's test server. In Preferences > Sites you can
+add sites from Chance's official list, or one by hand, and switch sites with the selector at the
+top of the sidebar.
 
-### Por que alguns sites abrem a página deles para eu postar?
+### Why do some sites open their own page for posting?
 
-Alguns sites (4chan, sites com hCaptcha, reCAPTCHA ou Cloudflare Turnstile) só aceitam o captcha
-resolvido num navegador. Com o pacote `webkitgtk6.0` instalado, a página do site abre dentro do
-app já com a sua resposta preenchida. Sem ele, abre no navegador e o app copia a resposta para
-você colar.
+Some sites (4chan, sites with hCaptcha, reCAPTCHA or Cloudflare Turnstile) only accept a captcha
+solved in a browser. With the `webkitgtk6.0` package installed, the site's page opens inside the
+app with your reply already filled in. Without it, it opens in your browser and the app copies the
+reply for you to paste.
 
-### Uma thread sumiu do site. Perdi?
+### A thread is gone from the site. Is it lost?
 
-Se você salvou a thread (estrela ou Ctrl+D), a cópia local continua legível. Se não salvou, o
-app procura a thread nos arquivos do site e mostra a cópia com uma faixa dizendo de onde ela veio.
+If you saved the thread (star or Ctrl+D), the local copy stays readable. If you didn't, the app
+looks for the thread in the site's archives and shows the copy with a banner saying where it came
+from.
 
-### Como vou rápido para o fim da thread?
+### How do I jump to the end of a thread?
 
-Pelo menu da thread (⋮) > Ir para o fim. Ao voltar numa thread, ela já abre no primeiro post novo.
+From the thread menu (⋮) > Go to the End. When you come back to a thread, it already opens at the
+first new post.
 
-### Onde ficam os meus dados?
+### Where is my data?
 
-- Configurações: `~/.config/chance-gtk/settings.json` (Preferências > Dados exporta um backup).
-- Histórico, salvos, vigiadas e rascunhos: `~/.local/share/chance-gtk`.
-- Cache de imagens e vídeos: `~/.cache/chance-gtk` (Preferências > Dados > Limpar).
+- Settings: `~/.config/chance-gtk/settings.json` (Preferences > Data exports a backup).
+- History, saved items, watched threads and drafts: `~/.local/share/chance-gtk`.
+- Image and video cache: `~/.cache/chance-gtk` (Preferences > Data > Clear).
 
-### Achei um erro. Onde aviso?
+### I found a bug. Where do I report it?
 
-Este é um porte não oficial: avise nas
-[issues deste repositório](https://github.com/goliv04053/chance-gtk/issues), não no Chance
-original. Diga a versão (janela Sobre), o site e o que aconteceu; o botão **Detalhes** das
-mensagens de erro mostra o texto técnico, que ajuda a achar a causa.
+This is an unofficial port: report it in
+[this repository's issues](https://github.com/goliv04053/chance-gtk/issues), not to the original
+Chance. Say the version (About window), the site and what happened; the **Details** button on
+error messages shows the technical text, which helps find the cause.
 
-## Créditos
+## Credits
 
-O Chance é de Callum Moffat (https://github.com/moffatman/chan). Este porte não oficial para
-GNOME foi feito pelo Claude (Anthropic) em 2026, a pedido do Gabriel, reescrito em Python.
+Chance is by Callum Moffat (https://github.com/moffatman/chan). This unofficial GNOME port was
+made by Claude (Anthropic) in 2026, at Gabriel's request, rewritten in Python.
 
-O ícone é a arte original do Chance (`assets/appicon.png` e `assets/appicon_monochrome.png`
-do repositório do Callum Moffat), convertida para SVG e posta num quadrado arredondado no
-estilo dos ícones do GNOME; a versão simbólica é o contorno do naipe de paus do ícone monocromático.
+The icon is Chance's original artwork (`assets/appicon.png` and `assets/appicon_monochrome.png`
+from Callum Moffat's repository), converted to SVG and placed on a rounded square in the style of
+GNOME icons; the symbolic version is the outline of the club from the monochrome icon.
