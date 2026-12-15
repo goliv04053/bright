@@ -81,7 +81,11 @@ class ThreadWatcher:
             if thread.is_archived:
                 self.storage.mark_dead(w.site, w.board, w.thread_id)
             if unseen > w.unseen:
-                news.append((site, thread, unseen - w.unseen))
+                you = self.storage.you_ids(w.site, w.board, w.thread_id)
+                seen_before = sorted(p.id for p in thread.posts if p.id > last)[:w.unseen]
+                fresh = [p for p in thread.posts if p.id > last and p.id not in seen_before]
+                to_you = sum(1 for p in fresh if you & set(p.quotes))
+                news.append((site, thread, unseen - w.unseen, to_you))
             if unseen != w.unseen or len(thread.posts) != w.post_count:
                 self.storage.set_unseen(w.site, w.board, w.thread_id, unseen, len(thread.posts))
         if news and self.settings.data.get("watch_notifications", True):
@@ -90,15 +94,20 @@ class ThreadWatcher:
             self.on_update()
 
     def _notify(self, news):
-        total = sum(n for _, _, n in news)
+        total = sum(n for _, _, n, _ in news)
+        you = sum(y for *_, y in news)
         if len(news) == 1:
-            site, thread, n = news[0]
+            site, thread, n, y = news[0]
             title = f"{n} nova{'s' if n > 1 else ''} em {site.format_board(thread.board)}"
+            if y:
+                title = (f"{y} resposta{'s' if y > 1 else ''} para você em {site.format_board(thread.board)}")
             body = thread.title or f"Thread {thread.id}"
             target = GLib.Variant("(ssx)", (site.key, thread.board, thread.id))
         else:
             title = f"{total} posts novos em {len(news)} threads vigiadas"
-            body = ", ".join((t.title or str(t.id)) for _, t, _ in news[:3])
+            if you:
+                title += f" ({you} para você)"
+            body = ", ".join((t.title or str(t.id)) for _, t, _, _ in news[:3])
             target = GLib.Variant("(ssx)", ("", "", 0))
         n = Gio.Notification.new(title)
         n.set_body(body)

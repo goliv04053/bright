@@ -42,6 +42,16 @@ CREATE TABLE IF NOT EXISTS hidden_post (
     PRIMARY KEY (site, board, post_id)
 );
 CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS you_post (
+    site TEXT NOT NULL, board TEXT NOT NULL, thread_id INTEGER NOT NULL, post_id INTEGER NOT NULL,
+    password TEXT, posted_at REAL,
+    PRIMARY KEY (site, board, post_id)
+);
+CREATE TABLE IF NOT EXISTS draft (
+    site TEXT NOT NULL, board TEXT NOT NULL, thread_id INTEGER NOT NULL,  -- 0 = new thread
+    data TEXT, updated_at REAL,
+    PRIMARY KEY (site, board, thread_id)
+);
 """
 
 
@@ -241,4 +251,43 @@ class Storage:
 
     def set_value(self, key, value):
         self.db.execute("INSERT OR REPLACE INTO kv VALUES (?, ?)", (key, json.dumps(value)))
+        self.db.commit()
+
+    # --- your own posts ("(You)") ---------------------------------------
+    def add_you(self, site, receipt):
+        self.db.execute("INSERT OR REPLACE INTO you_post VALUES (?, ?, ?, ?, ?, ?)",
+                        (site, receipt.board, receipt.thread_id, receipt.post_id, receipt.password, time.time()))
+        self._changed("you")
+
+    def you_ids(self, site, board, thread_id) -> set[int]:
+        rows = self.db.execute("SELECT post_id FROM you_post WHERE site=? AND board=? AND thread_id=?",
+                               (site, board, thread_id))
+        return {r[0] for r in rows}
+
+    def you_password(self, site, board, post_id) -> str:
+        row = self.db.execute("SELECT password FROM you_post WHERE site=? AND board=? AND post_id=?",
+                              (site, board, post_id)).fetchone()
+        return row[0] if row and row[0] else ""
+
+    def you_threads(self) -> list[tuple[str, str, int]]:
+        return [tuple(r) for r in self.db.execute("SELECT DISTINCT site, board, thread_id FROM you_post")]
+
+    # --- drafts ------------------------------------------------------------
+    def save_draft(self, site, draft):
+        key = (site, draft.board, draft.thread_id or 0)
+        if not (draft.text.strip() or draft.subject.strip() or draft.files):
+            self.db.execute("DELETE FROM draft WHERE site=? AND board=? AND thread_id=?", key)
+        else:
+            self.db.execute("INSERT OR REPLACE INTO draft VALUES (?, ?, ?, ?, ?)",
+                            (*key, json.dumps(draft.to_dict()), time.time()))
+        self.db.commit()
+
+    def load_draft(self, site, board, thread_id):
+        from .posting import DraftPost
+        row = self.db.execute("SELECT data FROM draft WHERE site=? AND board=? AND thread_id=?",
+                              (site, board, thread_id or 0)).fetchone()
+        return DraftPost.from_dict(json.loads(row[0])) if row else None
+
+    def clear_draft(self, site, board, thread_id):
+        self.db.execute("DELETE FROM draft WHERE site=? AND board=? AND thread_id=?", (site, board, thread_id or 0))
         self.db.commit()

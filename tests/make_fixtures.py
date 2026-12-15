@@ -83,6 +83,30 @@ put("boards.chance.surf/boards.json", {"boards": [
     {"board": b, "title": t, "ws_board": ws, "webm_audio": 1} for b, t, ws in lain_boards]})
 
 
+def put_text(rel, text):
+    p = out / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+
+
+def lain_form_page(board, thread_id, posts):
+    """The bits of a vichan page that posting reads: the post form and post ids."""
+    spam = ('<tr><th>Quanto é 2 + 3?</th><td><input type="text" name="simple_spam"></td></tr>'
+            if board == "meta" else "")
+    hidden = f'<input type="hidden" name="thread" value="{thread_id}">' if thread_id else ""
+    ids = "".join(f'<div class="post {"op" if i == 0 else "reply"}" id="{"op" if i == 0 else "reply"}_{p["no"]}">'
+                  f'</div>' for i, p in enumerate(posts))
+    return (f'<html><head><title>/{board}/</title></head><body>'
+            f'<form name="post" onsubmit="return doPost(this)" enctype="multipart/form-data" '
+            f'action="/post.php" method="post">{hidden}<input type="hidden" name="board" value="{board}">'
+            f'<table><tr><th>Nome</th><td><input type="text" name="name"></td></tr>'
+            f'<tr><th>E-mail</th><td><input type="text" name="email">'
+            f'<input type="submit" name="post" value="{"Responder" if thread_id else "Nova thread"}"></td></tr>'
+            f'<tr><th>Comentário</th><td><textarea name="body" rows="5"></textarea></td></tr>{spam}'
+            f'<tr><th>Arquivo</th><td><input type="file" name="file"></td></tr></table>'
+            f'<input type="hidden" name="hash" value="f1x7ur3"></form>{ids}</body></html>')
+
+
 def lain_post(no, board, thread, i, with_image, quotes=()):
     com = rnd.choice(BODIES)
     q = "".join(f'<a onclick="highlightReply(\'{x}\', event);" href="/{board}/res/{thread}.html#{x}">&gt;&gt;{x}</a><br>'
@@ -120,11 +144,16 @@ for board, _, _ in lain_boards:
             quotes = rnd.sample(prev, k=min(len(prev), rnd.choice([0, 0, 1, 1, 2])))
             posts.append(lain_post(no, board, tid, i, rnd.random() < 0.3, quotes))
         put(f"boards.chance.surf/{board}/res/{tid}.json", {"posts": posts})
+        put_text(f"boards.chance.surf/{board}/res/{tid}.html", lain_form_page(board, tid, posts))
         cat = dict(op)
         cat["replies"] = nrep
         cat["images"] = sum(1 for p in posts[1:] if "tim" in p)
         pages[t // 6]["threads"].append(cat)
     put(f"boards.chance.surf/{board}/catalog.json", pages)
+    put_text(f"boards.chance.surf/{board}/index.html", lain_form_page(board, None, []))
+# post.php answers like vichan does with json_response=1
+put_text("boards.chance.surf/post.php.response", json.dumps({"id": 990001,
+                                                            "redirect": "/b/res/101.html#990001"}))
 
 # --- 4chan -------------------------------------------------------------------
 c_boards = [("g", "Technology", 1), ("v", "Video Games", 1), ("w", "Anime/Wallpapers", 1), ("b", "Random", 0)]
