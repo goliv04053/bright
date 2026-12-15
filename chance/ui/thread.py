@@ -8,7 +8,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from .. import filters, net  # noqa: E402
 from ..models import Thread  # noqa: E402
@@ -53,7 +53,7 @@ class ThreadContext:
                 self.page.window.open_thread(self.site, board, thread_id, post_id)
             return
         if uri.startswith("post:"):
-            self.page.copy_post_link(int(uri[5:]))
+            self.page.quote_post(int(uri[5:]), widget)
             return
         Gtk.UriLauncher.new(uri).launch(self.page.window, None, None, None)
 
@@ -71,6 +71,10 @@ class ThreadContext:
         if r is not None and (r.hide or r.collapse):
             return r.reason
         return None
+
+    @property
+    def you_ids(self):
+        return self.page.you_ids
 
     def filter_result(self, post):
         return self.page.filter_results.get(post.id)
@@ -142,19 +146,19 @@ class ThreadPage(Adw.NavigationPage):
         menu.append("Ir para o fim", "thread.bottom")
         header.pack_end(Gtk.MenuButton(icon_name="view-more-symbolic", menu_model=menu,
                                        tooltip_text="Mais opções"))
-        media = Gtk.Button(icon_name="view-grid-symbolic", tooltip_text="Mídia da thread (Ctrl+G)")
-        media.connect("clicked", lambda *_: self._media())
-        header.pack_end(media)
         self.save_btn = Gtk.ToggleButton(icon_name="non-starred-symbolic", tooltip_text="Salvar thread (Ctrl+D)")
         self._save_handler = self.save_btn.connect("toggled", self._on_save_toggled)
         header.pack_end(self.save_btn)
         self.watch_btn = Gtk.ToggleButton(icon_name="alarm-symbolic", tooltip_text="Vigiar thread (avisa respostas novas)")
         self._watch_handler = self.watch_btn.connect("toggled", self._on_watch_toggled)
         header.pack_end(self.watch_btn)
+        self.composer = None
         tv.add_top_bar(header)
+        self.you_ids = window.storage.you_ids(site.key, board, thread_id)
 
         group = Gio.SimpleActionGroup()
-        for name, cb in (("open-web", self._open_web), ("copy-link", self._copy_link),
+        for name, cb in (("reply", lambda *_: self.composer and self.composer.toggle()),
+                         ("open-web", self._open_web), ("copy-link", self._copy_link),
                          ("bottom", self._bottom), ("reload", lambda *_: self.reload()),
                          ("media", lambda *_: self._media()),
                          ("save", lambda *_: self.save_btn.set_active(not self.save_btn.get_active()))):
@@ -171,6 +175,8 @@ class ThreadPage(Adw.NavigationPage):
                                          Gtk.NamedAction.new("thread.media")))
         sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>d"),
                                          Gtk.NamedAction.new("thread.save")))
+        sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>e"),
+                                         Gtk.NamedAction.new("thread.reply")))
         self.add_controller(sc)
 
         self.stack = Gtk.Stack()
@@ -200,9 +206,27 @@ class ThreadPage(Adw.NavigationPage):
         self.status = Gtk.Label(xalign=1)
         self.status.add_css_class("caption")
         self.status.add_css_class("dim-label")
-        bottom = Gtk.Box(margin_start=12, margin_end=12, margin_top=4, margin_bottom=4)
+        self.status.set_ellipsize(Pango.EllipsizeMode.END)
+        bottom = Gtk.Box(margin_start=12, margin_end=12, margin_top=4, margin_bottom=4, spacing=8)
+        if site.supports_posting:
+            reply = Gtk.Button(tooltip_text="Responder (Ctrl+E)")
+            reply.set_child(Adw.ButtonContent(icon_name="mail-reply-sender-symbolic", label="Responder"))
+            reply.add_css_class("flat")
+            reply.connect("clicked", lambda *_: self.composer.toggle())
+            bottom.append(reply)
         bottom.append(self.status)
         self.status.set_hexpand(True)
+        media = Gtk.Button(tooltip_text="Mídia da thread (Ctrl+G)")
+        media.set_child(Adw.ButtonContent(icon_name="view-grid-symbolic", label="Mídia"))
+        media.add_css_class("flat")
+        media.connect("clicked", lambda *_: self._media())
+        bottom.append(media)
+        if site.supports_posting:
+            from .composer import Composer
+            self.composer = Composer(window, site, board, thread_id, self._posted)
+            tv.add_bottom_bar(self.composer.revealer)
+            if self.composer.has_draft():
+                self.composer.revealer.set_reveal_child(True)
         tv.add_bottom_bar(bottom)
 
         tv.set_content(self.stack)
@@ -253,6 +277,8 @@ class ThreadPage(Adw.NavigationPage):
         self.status.set_label(f"{thread.reply_count} respostas · {thread.image_count} imagens"
                               + (f" · {new} novas" if old and new > 0 else ""))
         target = self.highlight if first and self.highlight else (self.first_new_id if first else None)
+        if getattr(self, "pending_scroll", None) and thread.post_by_id(self.pending_scroll) is not None:
+            target, self.pending_scroll = self.pending_scroll, None
         if target:
             for i, p in enumerate(thread.posts):
                 if p.id == target:
@@ -350,6 +376,11 @@ class ThreadPage(Adw.NavigationPage):
     def on_storage_changed(self, what):
         if what in ("watch", "saved"):
             self._sync_toggles()
+        elif what == "you":
+            new = self.window.storage.you_ids(self.site.key, self.board, self.thread_id)
+            if new != self.you_ids:
+                self.you_ids = new
+                self.apply_filters()
         elif what == "hidden":
             new = self.window.storage.hidden_posts(self.site.key, self.board, self.thread_id)
             if new != self.hidden_posts:
@@ -380,6 +411,16 @@ class ThreadPage(Adw.NavigationPage):
         storage = self.window.storage
         menu = Gio.Menu()
         sec = Gio.Menu()
+        if self.composer is not None:
+            sec.append("Responder", "post.reply")
+            sel = self._selected_text(widget)
+            if sel:
+                sec.append("Citar o trecho selecionado", "post.quote-sel")
+        if post.id in self.you_ids and hasattr(self.site, "delete_post"):
+            sec.append("Apagar meu post", "post.delete")
+        if sec.get_n_items():
+            menu.append_section(None, sec)
+        sec = Gio.Menu()
         sec.append("Copiar texto", "post.copy-text")
         sec.append("Copiar link", "post.copy-link")
         sec.append("Abrir no navegador", "post.open-web")
@@ -407,6 +448,9 @@ class ThreadPage(Adw.NavigationPage):
             a.connect("activate", lambda *_: cb())
             group.add_action(a)
 
+        add("reply", lambda: self.composer.insert_quote(post.id))
+        add("quote-sel", lambda: self.composer.insert_quote(post.id, self._selected_text(widget)))
+        add("delete", lambda: self._delete_post(post))
         add("copy-text", lambda: self._clip(plain_text(self.site.spans(post)), "Texto copiado"))
         add("copy-link", lambda: self.copy_post_link(post.id))
         add("open-web", lambda: Gtk.UriLauncher.new(self.site.web_url(post.board, post.thread_id, post.id))
@@ -447,6 +491,56 @@ class ThreadPage(Adw.NavigationPage):
         pop.set_has_arrow(False)
         pop.connect("closed", lambda p: GLib.idle_add(p.unparent))
         pop.popup()
+
+    # --- posting ---------------------------------------------------------
+    @staticmethod
+    def _selected_text(widget):
+        body = getattr(widget, "body", None)
+        if body is None:
+            return None
+        ok, start, end = body.get_selection_bounds()
+        if not ok or start == end:
+            return None
+        return body.get_text()[start:end]
+
+    def quote_post(self, post_id, widget=None):
+        """Clicking "Nº" quotes the post in the reply box, like Chance."""
+        if self.composer is None:
+            self.copy_post_link(post_id)
+            return
+        w = widget
+        while w is not None and not hasattr(w, "body"):
+            w = w.get_parent()
+        self.composer.insert_quote(post_id, self._selected_text(w) if w else None)
+
+    def _posted(self, receipt):
+        self.you_ids.add(receipt.post_id)
+        self.highlight = receipt.post_id
+        self.window.toast("Post enviado")
+        if self.window.settings.data.get("watch_on_post", True) and self.thread is not None:
+            st = self.window.storage.get(self.site.key, self.board, self.thread_id)
+            if not (st and st.watched):
+                self.window.storage.set_watched(self.site, self.thread, True)
+        self.pending_scroll = receipt.post_id
+        self.reload()
+
+    def _delete_post(self, post):
+        dlg = Adw.AlertDialog(heading="Apagar seu post?", body=f"O post Nº {post.id} será apagado do site.")
+        dlg.add_response("cancel", "Cancelar")
+        if post.attachments:
+            dlg.add_response("file", "Só o arquivo")
+        dlg.add_response("delete", "Apagar")
+        dlg.set_response_appearance("delete", Adw.ResponseAppearance.DESTRUCTIVE)
+
+        def done(_d, resp):
+            if resp not in ("delete", "file"):
+                return
+            pw = self.window.storage.you_password(self.site.key, post.board, post.id)
+            net.submit(self.site.delete_post, post.board, post.thread_id, post.id, pw, resp == "file",
+                       callback=lambda _r: (self.window.toast("Post apagado"), self.reload()),
+                       error=lambda e: self.window.toast(f"Não deu para apagar: {e}"))
+        dlg.connect("response", done)
+        dlg.present(self.window)
 
     # --- actions ---------------------------------------------------------
     def _open_web(self, *_):

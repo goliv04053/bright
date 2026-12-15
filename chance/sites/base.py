@@ -61,6 +61,33 @@ class Site:
     def get_thread(self, board: str, thread_id: int) -> Thread:
         raise NotImplementedError
 
+    # --- posting -----------------------------------------------------------
+    supports_posting = False
+
+    def submit_post(self, draft, answers=None):
+        """Post natively. Raises posting.WebPostingRequired when only the site's
+        own page can do it, posting.CaptchaNeeded for captchas the app can show."""
+        from ..posting import WebPostingRequired
+        raise WebPostingRequired("Postar neste site ainda é feito pela página do site")
+
+    def web_post_url(self, draft) -> str:
+        return self.web_url(draft.board, draft.thread_id)
+
+    def web_form_fields(self, draft) -> dict:
+        """Form field name -> value to pre-fill on the site's own page."""
+        return {"name": draft.name, "email": draft.options, "subject": draft.subject, "body": draft.text}
+
+    def web_post_success(self, url: str, html: str):
+        """Return (thread_id, post_id) if this page is the result of a successful post."""
+        import re
+        m = re.search(r"/(?:res|thread)/(\d+)(?:\.html)?#q?p?(\d+)", url)
+        if m:
+            return int(m.group(1)), int(m.group(2))
+        m = re.search(r'http-equiv="refresh"[^>]*content="[^"]*?/(?:res|thread)/(\d+)[^"#]*#p?(\d+)', html)
+        if m:
+            return int(m.group(1)), int(m.group(2))
+        return None
+
     # --- helpers ---------------------------------------------------------
     def spans(self, post: Post):
         cache = getattr(post, "_spans", None)

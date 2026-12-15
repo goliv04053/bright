@@ -23,6 +23,8 @@ DEFAULTS = {
     "watch_notifications": True,
     "thread_autoupdate_seconds": 60,
     "gallery_muted": False,
+    "post_name": "",
+    "watch_on_post": True,         # watch a thread automatically after posting in it
 }
 
 

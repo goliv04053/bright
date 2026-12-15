@@ -111,6 +111,10 @@ class CatalogPage(Adw.NavigationPage):
             self.title_widget.set_subtitle(f"{b.title} · {site.name}")
         header.set_title_widget(self.title_widget)
 
+        if site.supports_posting:
+            new = Gtk.Button(icon_name="document-new-symbolic", tooltip_text="Nova thread (Ctrl+N)")
+            new.connect("clicked", lambda *_: self.composer.toggle())
+            header.pack_start(new)
         self.search_btn = Gtk.ToggleButton(icon_name="system-search-symbolic", tooltip_text="Buscar (Ctrl+F)")
         header.pack_end(self.search_btn)
         refresh = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Atualizar (F5)")
@@ -132,10 +136,13 @@ class CatalogPage(Adw.NavigationPage):
         search_act = Gio.SimpleAction.new("search", None)
         search_act.connect("activate", lambda *_: self.search_btn.set_active(True))
         group.add_action(search_act)
+        new_act = Gio.SimpleAction.new("new-thread", None)
+        new_act.connect("activate", lambda *_: self.composer and self.composer.toggle())
+        group.add_action(new_act)
         self.insert_action_group("catalog", group)
         sc = Gtk.ShortcutController()
         for trig, act in (("F5", "catalog.reload"), ("<Control>r", "catalog.reload"),
-                          ("<Control>f", "catalog.search")):
+                          ("<Control>f", "catalog.search"), ("<Control>n", "catalog.new-thread")):
             sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string(trig),
                                              Gtk.NamedAction.new(act)))
         self.add_controller(sc)
@@ -176,8 +183,20 @@ class CatalogPage(Adw.NavigationPage):
         sw.set_child(self.grid)
         self.stack.add_named(sw, "grid")
         tv.set_content(self.stack)
+        self.composer = None
+        if site.supports_posting:
+            from .composer import Composer
+            self.composer = Composer(window, site, board, None, self._posted)
+            tv.add_bottom_bar(self.composer.revealer)
+            if self.composer.has_draft():
+                self.composer.revealer.set_reveal_child(True)
         self.set_child(tv)
         self.reload()
+
+    def _posted(self, receipt):
+        self.window.toast("Thread criada")
+        self.reload()
+        self.window.open_thread(self.site, receipt.board, receipt.thread_id)
 
     def _setup_card(self, _f, item):
         card = ThreadCard()
