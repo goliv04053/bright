@@ -13,6 +13,7 @@ from gi.repository import Adw, Gio, GLib, GObject, Gtk  # noqa: E402
 from .. import filters, links, net  # noqa: E402
 from ..models import AttachmentType  # noqa: E402
 from ..sites import UnsupportedSite, make_site  # noqa: E402
+from ..util import fold  # noqa: E402
 from .catalog import CatalogPage  # noqa: E402
 from .lists import HistoryList, SavedList, WatchedList  # noqa: E402
 from .thread import ThreadPage  # noqa: E402
@@ -195,7 +196,7 @@ class ChanceWindow(Adw.ApplicationWindow):
         side_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.board_search = Gtk.SearchEntry(placeholder_text="Filtrar boards", margin_start=8, margin_end=8,
                                             margin_top=4, margin_bottom=8)
-        self.board_search.connect("search-changed", lambda *_: self.board_list.invalidate_filter())
+        self.board_search.connect("search-changed", lambda *_: self._board_search_changed())
         side_box.append(self.board_search)
         self.board_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
         self.board_list.add_css_class("navigation-sidebar")
@@ -207,6 +208,10 @@ class ChanceWindow(Adw.ApplicationWindow):
         sw.set_child(self.board_list)
         self.side_stack.add_named(sw, "list")
         self.side_stack.add_named(widgets.spinner(24), "loading")
+        none = Adw.StatusPage(icon_name="edit-find-symbolic", title="Nenhum board encontrado",
+                              description="Tente outro nome")
+        none.add_css_class("compact")
+        self.side_stack.add_named(none, "no-results")
         self.side_error = Adw.StatusPage(icon_name="network-error-symbolic", title="Sem boards")
         self.side_error.add_css_class("compact")
         retry = Gtk.Button(label="Tentar de novo", halign=Gtk.Align.CENTER)
@@ -404,12 +409,26 @@ class ChanceWindow(Adw.ApplicationWindow):
             row._section = "all"
             self.board_list.append(row)
         self.side_stack.set_visible_child_name("list")
+        self._board_search_changed()
+
+    def _board_search_changed(self):
+        self.board_list.invalidate_filter()
+        if self.side_stack.get_visible_child_name() not in ("list", "no-results"):
+            return
+        row = self.board_list.get_first_child()
+        found = False
+        while row is not None:
+            if isinstance(row, Gtk.ListBoxRow) and self._filter_board(row):
+                found = True
+                break
+            row = row.get_next_sibling()
+        self.side_stack.set_visible_child_name("list" if found else "no-results")
 
     def _filter_board(self, row):
-        q = self.board_search.get_text().strip().lower().strip("/")
+        q = fold(self.board_search.get_text().strip()).strip("/")
         if not q:
             return True
-        return q in row.board.name.lower() or q in (row.board.title or "").lower()
+        return q in fold(row.board.name) or q in fold(row.board.title)
 
     def _board_header(self, row, before):
         sec = getattr(row, "_section", "all")

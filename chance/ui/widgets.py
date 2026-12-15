@@ -6,7 +6,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
 
 from .. import errors  # noqa: E402
 
@@ -83,3 +83,26 @@ def error_page(title: str, retry_cb, parent_getter) -> Adw.StatusPage:
         page.details.exc = exc
     page.show_error = show_error
     return page
+
+
+def add_text_zoom(widget, app):
+    """Ctrl++ / Ctrl+− / Ctrl+0 and Ctrl+scroll change the text size of posts
+    and catalogue cards (the same setting as in Preferences)."""
+    sc = Gtk.ShortcutController()
+    for trig, step in (("<Control>plus", 10), ("<Control>equal", 10), ("<Control>KP_Add", 10),
+                       ("<Control>minus", -10), ("<Control>KP_Subtract", -10),
+                       ("<Control>0", 0), ("<Control>KP_0", 0)):
+        sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string(trig),
+                                         Gtk.CallbackAction.new(lambda *_a, s=step: (app.change_text_scale(s), True)[1])))
+    widget.add_controller(sc)
+    scroll = Gtk.EventControllerScroll(flags=Gtk.EventControllerScrollFlags.VERTICAL
+                                       | Gtk.EventControllerScrollFlags.DISCRETE)
+    scroll.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+
+    def on_scroll(ctl, _dx, dy):
+        if not ctl.get_current_event_state() & Gdk.ModifierType.CONTROL_MASK or not dy:
+            return False
+        app.change_text_scale(-10 if dy > 0 else 10)
+        return True
+    scroll.connect("scroll", on_scroll)
+    widget.add_controller(scroll)

@@ -12,7 +12,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk, Pango  # noqa: E402
 
-from ..util import relative_time  # noqa: E402
+from ..util import fold, relative_time  # noqa: E402
 from . import images  # noqa: E402
 
 
@@ -64,7 +64,7 @@ class SideList(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window = window
         self.search = Gtk.SearchEntry(placeholder_text="Buscar", margin_start=8, margin_end=8, margin_bottom=6)
-        self.search.connect("search-changed", lambda *_: self.listbox.invalidate_filter())
+        self.search.connect("search-changed", lambda *_: self._search_changed())
         self.append(self.search)
         self.stack = Gtk.Stack(vexpand=True)
         self.listbox = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
@@ -77,18 +77,40 @@ class SideList(Gtk.Box):
         empty = Adw.StatusPage(icon_name=empty_icon, title=empty_title, description=empty_desc)
         empty.add_css_class("compact")
         self.stack.add_named(empty, "empty")
+        none = Adw.StatusPage(icon_name="edit-find-symbolic", title="Nenhum resultado",
+                              description="Tente outras palavras")
+        none.add_css_class("compact")
+        self.stack.add_named(none, "no-results")
         self.append(self.stack)
         self.footer = Gtk.Box(margin_start=8, margin_end=8, margin_top=4, margin_bottom=6)
         self.append(self.footer)
 
     def _filter(self, row):
-        q = self.search.get_text().strip().lower()
+        q = fold(self.search.get_text().strip())
         if not q:
             return True
         st = getattr(row, "st", None)
         text = getattr(row, "search_text", None) or \
             " ".join(filter(None, [st.title, st.excerpt, st.board, st.site, str(st.thread_id)]))
-        return q in text.lower()
+        return q in fold(text)
+
+    def _search_changed(self):
+        self.listbox.invalidate_filter()
+        self._sync_stack()
+
+    def _sync_stack(self):
+        rows = []
+        child = self.listbox.get_first_child()
+        while child is not None:
+            if isinstance(child, Gtk.ListBoxRow):
+                rows.append(child)
+            child = child.get_next_sibling()
+        if not rows:
+            self.stack.set_visible_child_name("empty")
+        elif any(self._filter(r) for r in rows):
+            self.stack.set_visible_child_name("list")
+        else:
+            self.stack.set_visible_child_name("no-results")
 
     def _activated(self, _lb, row):
         if hasattr(row, "on_activate"):
@@ -100,7 +122,7 @@ class SideList(Gtk.Box):
         self.listbox.remove_all()
         for r in rows:
             self.listbox.append(r)
-        self.stack.set_visible_child_name("list" if rows else "empty")
+        self._sync_stack()
 
     def board_label(self, key, board):
         site = self.window.site_for(key)
