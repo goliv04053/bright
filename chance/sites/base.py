@@ -61,6 +61,38 @@ class Site:
     def get_thread(self, board: str, thread_id: int) -> Thread:
         raise NotImplementedError
 
+    # --- archives ------------------------------------------------------------
+    is_archive = False
+
+    @property
+    def archives(self):
+        if not hasattr(self, "_archives"):
+            from .archives import make_archive
+            out = []
+            for d in (self.data.get("archives") or []) + (self.data.get("archives3") or []):
+                try:
+                    a = make_archive(d)
+                except Exception:  # noqa: BLE001
+                    a = None
+                if a is not None:
+                    out.append(a)
+            self._archives = out
+        return self._archives
+
+    def archives_for(self, board):
+        return [a for a in self.archives if a.has_board(board)]
+
+    def get_archived_thread(self, board, thread_id):
+        """Copy of a dead thread from the first archive that has it."""
+        from .. import net
+        last = None
+        for a in self.archives_for(board):
+            try:
+                return a.get_thread(board, thread_id)
+            except Exception as e:  # noqa: BLE001
+                last = e
+        raise last or net.HTTPError(404, self.web_url(board, thread_id))
+
     # --- posting -----------------------------------------------------------
     supports_posting = False
 

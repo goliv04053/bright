@@ -26,6 +26,34 @@ def available() -> bool:
     return WebKit is not None
 
 
+def make_view():
+    from .. import net
+    view = WebKit.WebView(network_session=network_session())
+    view.get_settings().set_user_agent(net.USER_AGENT)   # cf_clearance is tied to the user agent
+    return view
+
+
+def copy_cookies(view, uri, done=None):
+    """Copy the browser's cookies for uri into the app's own cookie jar."""
+    from .. import net
+    mgr = view.get_network_session().get_cookie_manager()
+
+    def got(m, res):
+        try:
+            cookies = m.get_cookies_finish(res)
+        except GLib.Error:
+            cookies = []
+        rows = []
+        for c in cookies:
+            exp = c.get_expires()
+            rows.append((c.get_domain(), c.get_path(), c.get_name(), c.get_value(), c.get_secure(),
+                         int(exp.to_unix()) if exp is not None else None))
+        net.import_cookies(rows)
+        if done:
+            done(len(rows))
+    mgr.get_cookies(uri, None, got)
+
+
 def network_session():
     """One persistent session, so logins and Cloudflare clearance survive restarts."""
     global _session
@@ -84,7 +112,7 @@ class WebPostWindow(Adw.Window):
         banner.set_title(msg)
         tv.add_top_bar(banner)
 
-        self.view = WebKit.WebView(network_session=network_session())
+        self.view = make_view()
         self.view.connect("load-changed", self._on_load)
         self.view.connect("notify::title", lambda v, _p: self.wtitle.set_subtitle(v.get_title() or site.name))
         tv.set_content(self.view)
@@ -112,8 +140,63 @@ class WebPostWindow(Adw.Window):
         if found and not self.done:
             self.done = True
             thread_id, post_id = found
+            copy_cookies(view, uri)
             self.on_success(thread_id, post_id)
             GLib.timeout_add(400, lambda: (self.close(), False)[1])
             return
         fields = {k: v for k, v in self.site.web_form_fields(self.draft).items() if v}
         view.evaluate_javascript(FILL_JS % json.dumps(fields), -1, None, None, None, None, None)
+
+
+class GatewayWindow(Adw.Window):
+    """Opens a site's browser check (Cloudflare, POWBlock, disclaimer…) so the
+    user can pass it; then hands the cookies to the app and calls on_done()."""
+
+    def __init__(self, parent, url: str, site_name: str, on_done):
+        super().__init__(transient_for=parent, modal=True, default_width=900, default_height=720,
+                         title="Verificação do site")
+        self.url = url
+        self.on_done = on_done
+        self.finished = False
+        tv = Adw.ToolbarView()
+        header = Adw.HeaderBar()
+        self.wtitle = Adw.WindowTitle(title="Verificação do site", subtitle=site_name)
+        header.set_title_widget(self.wtitle)
+        ok = Gtk.Button(label="Pronto")
+        ok.add_css_class("suggested-action")
+        ok.connect("clicked", lambda *_: self._finish())
+        header.pack_end(ok)
+        tv.add_top_bar(header)
+        banner = Adw.Banner(revealed=True, title="Passe pela verificação do site; quando a página normal "
+                                                 "aparecer, a janela fecha sozinha (ou clique em Pronto).")
+        tv.add_top_bar(banner)
+        self.view = make_view()
+        self.view.connect("load-changed", self._on_load)
+        tv.set_content(self.view)
+        self.set_content(tv)
+        self.view.load_uri(url)
+
+    def _on_load(self, view, event):
+        if event != WebKit.LoadEvent.FINISHED:
+            return
+        view.evaluate_javascript("document.title + '\\n' + document.documentElement.outerHTML.slice(0, 20000)",
+                                 -1, None, None, None, self._check, None)
+
+    def _check(self, view, res, _d):
+        from .. import net
+        try:
+            text = view.evaluate_javascript_finish(res).to_string()
+        except GLib.Error:
+            return
+        if not net.looks_like_gateway(text.encode()):
+            GLib.timeout_add(600, lambda: (self._finish(), False)[1])
+
+    def _finish(self):
+        if self.finished:
+            return
+        self.finished = True
+
+        def done(_n):
+            self.close()
+            self.on_done()
+        copy_cookies(self.view, self.url, done)

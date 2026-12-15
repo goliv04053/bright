@@ -153,78 +153,6 @@ class PreferencesDialog(Adw.PreferencesDialog):
 
     def _remove(self, key):
         self.settings.remove_site(key)
-        # --- behaviour --------------------------------------------------
-        g2 = Adw.PreferencesGroup(title="Threads")
-        view.add(g2)
-        auto = Adw.SpinRow.new_with_range(0, 600, 10)
-        auto.set_title("Atualizar a thread aberta a cada (segundos)")
-        auto.set_subtitle("0 desliga")
-        auto.set_value(self.settings["thread_autoupdate_seconds"])
-        auto.connect("notify::value", lambda r, _p: self.settings.__setitem__(
-            "thread_autoupdate_seconds", int(r.get_value())))
-        g2.add(auto)
-        g3 = Adw.PreferencesGroup(title="Vigia de threads")
-        view.add(g3)
-        interval = Adw.SpinRow.new_with_range(1, 120, 1)
-        interval.set_title("Verificar threads vigiadas a cada (minutos)")
-        interval.set_value(self.settings["watch_interval_minutes"])
-        interval.connect("notify::value", self._on_interval)
-        g3.add(interval)
-        notif = Adw.SwitchRow(title="Mostrar notificação quando houver posts novos",
-                              active=self.settings["watch_notifications"])
-        notif.connect("notify::active", lambda r, _p: self.settings.__setitem__("watch_notifications",
-                                                                                 r.get_active()))
-        g3.add(notif)
-
-        # --- filters ----------------------------------------------------
-        fpage = Adw.PreferencesPage(title="Filtros", icon_name="view-conceal-symbolic")
-        self.add(fpage)
-        fg = Adw.PreferencesGroup(
-            title="Filtros",
-            description="Uma regra por linha, no formato do Chance e do 4chan X: "
-                        "<tt>nome/regex/flags;opções</tt>. Sem opções, o que casar fica escondido.")
-        fpage.add(fg)
-        self.filter_view = Gtk.TextView(monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=8,
-                                        bottom_margin=8, left_margin=8, right_margin=8)
-        self.filter_view.get_buffer().set_text(self.settings["filters"])
-        self.filter_view.add_css_class("card")
-        fsw = Gtk.ScrolledWindow(min_content_height=220, hscrollbar_policy=Gtk.PolicyType.NEVER)
-        fsw.set_child(self.filter_view)
-        fsw.add_css_class("card")
-        fg.add(fsw)
-        self.filter_status = Gtk.Label(xalign=0, wrap=True, margin_top=6)
-        self.filter_status.add_css_class("caption")
-        fg.add(self.filter_status)
-        apply_btn = Gtk.Button(label="Aplicar filtros", halign=Gtk.Align.END, margin_top=6)
-        apply_btn.add_css_class("suggested-action")
-        apply_btn.add_css_class("pill")
-        apply_btn.connect("clicked", self._apply_filters)
-        fg.add(apply_btn)
-        self._show_filter_status()
-        help_g = Adw.PreferencesGroup(title="Exemplos")
-        fpage.add(help_g)
-        for code, desc in (
-            ("/spoiler/i", "esconde posts e threads com “spoiler” (sem diferenciar maiúsculas)"),
-            ("Linux/\\blinux\\b/i;highlight", "destaca em vez de esconder"),
-            ("/gato/i;boards:g,v;top", "põe no topo do catálogo de /g/ e /v/ as threads com “gato”"),
-            ("/^$/;type:text;file:only", "posts só com imagem e sem texto"),
-            ("/.*/;minReplyCount:300;thread", "threads com 300 respostas ou mais"),
-            ("Nome/^Fulano$/;type:name;hideReplies", "esconde o Fulano e as respostas a ele"),
-            ("#/desligado/", "linha começando com # fica desligada"),
-        ):
-            row = Adw.ActionRow(title=GLib.markup_escape_text(code), subtitle=desc)
-            row.add_css_class("monospace")
-            row.set_title_selectable(True)
-            help_g.add(row)
-        opts = Adw.ActionRow(
-            title="Opções",
-            subtitle="highlight[:cor], top, show, collapse, hideThumbnails, hideReplies, type:campos "
-                     "(subject, name, filename, text, posterID, trip, md5, flag, capcode, email, postID, "
-                     "dimensions), boards:a,b ou site/board, exclude:, site:, file:only|no, thread, reply, "
-                     "minReplyCount:n, maxReplyCount:n, minReplied:n, repliesToOP:only|no")
-        opts.set_subtitle_selectable(True)
-        help_g.add(opts)
-
         self._fill_mine()
         self.window.reload_sites()
 
@@ -235,78 +163,6 @@ class PreferencesDialog(Adw.PreferencesDialog):
             key = f"{base}-{i}"
             i += 1
         self.settings.add_site(key, data)
-        # --- behaviour --------------------------------------------------
-        g2 = Adw.PreferencesGroup(title="Threads")
-        view.add(g2)
-        auto = Adw.SpinRow.new_with_range(0, 600, 10)
-        auto.set_title("Atualizar a thread aberta a cada (segundos)")
-        auto.set_subtitle("0 desliga")
-        auto.set_value(self.settings["thread_autoupdate_seconds"])
-        auto.connect("notify::value", lambda r, _p: self.settings.__setitem__(
-            "thread_autoupdate_seconds", int(r.get_value())))
-        g2.add(auto)
-        g3 = Adw.PreferencesGroup(title="Vigia de threads")
-        view.add(g3)
-        interval = Adw.SpinRow.new_with_range(1, 120, 1)
-        interval.set_title("Verificar threads vigiadas a cada (minutos)")
-        interval.set_value(self.settings["watch_interval_minutes"])
-        interval.connect("notify::value", self._on_interval)
-        g3.add(interval)
-        notif = Adw.SwitchRow(title="Mostrar notificação quando houver posts novos",
-                              active=self.settings["watch_notifications"])
-        notif.connect("notify::active", lambda r, _p: self.settings.__setitem__("watch_notifications",
-                                                                                 r.get_active()))
-        g3.add(notif)
-
-        # --- filters ----------------------------------------------------
-        fpage = Adw.PreferencesPage(title="Filtros", icon_name="view-conceal-symbolic")
-        self.add(fpage)
-        fg = Adw.PreferencesGroup(
-            title="Filtros",
-            description="Uma regra por linha, no formato do Chance e do 4chan X: "
-                        "<tt>nome/regex/flags;opções</tt>. Sem opções, o que casar fica escondido.")
-        fpage.add(fg)
-        self.filter_view = Gtk.TextView(monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=8,
-                                        bottom_margin=8, left_margin=8, right_margin=8)
-        self.filter_view.get_buffer().set_text(self.settings["filters"])
-        self.filter_view.add_css_class("card")
-        fsw = Gtk.ScrolledWindow(min_content_height=220, hscrollbar_policy=Gtk.PolicyType.NEVER)
-        fsw.set_child(self.filter_view)
-        fsw.add_css_class("card")
-        fg.add(fsw)
-        self.filter_status = Gtk.Label(xalign=0, wrap=True, margin_top=6)
-        self.filter_status.add_css_class("caption")
-        fg.add(self.filter_status)
-        apply_btn = Gtk.Button(label="Aplicar filtros", halign=Gtk.Align.END, margin_top=6)
-        apply_btn.add_css_class("suggested-action")
-        apply_btn.add_css_class("pill")
-        apply_btn.connect("clicked", self._apply_filters)
-        fg.add(apply_btn)
-        self._show_filter_status()
-        help_g = Adw.PreferencesGroup(title="Exemplos")
-        fpage.add(help_g)
-        for code, desc in (
-            ("/spoiler/i", "esconde posts e threads com “spoiler” (sem diferenciar maiúsculas)"),
-            ("Linux/\\blinux\\b/i;highlight", "destaca em vez de esconder"),
-            ("/gato/i;boards:g,v;top", "põe no topo do catálogo de /g/ e /v/ as threads com “gato”"),
-            ("/^$/;type:text;file:only", "posts só com imagem e sem texto"),
-            ("/.*/;minReplyCount:300;thread", "threads com 300 respostas ou mais"),
-            ("Nome/^Fulano$/;type:name;hideReplies", "esconde o Fulano e as respostas a ele"),
-            ("#/desligado/", "linha começando com # fica desligada"),
-        ):
-            row = Adw.ActionRow(title=GLib.markup_escape_text(code), subtitle=desc)
-            row.add_css_class("monospace")
-            row.set_title_selectable(True)
-            help_g.add(row)
-        opts = Adw.ActionRow(
-            title="Opções",
-            subtitle="highlight[:cor], top, show, collapse, hideThumbnails, hideReplies, type:campos "
-                     "(subject, name, filename, text, posterID, trip, md5, flag, capcode, email, postID, "
-                     "dimensions), boards:a,b ou site/board, exclude:, site:, file:only|no, thread, reply, "
-                     "minReplyCount:n, maxReplyCount:n, minReplied:n, repliesToOP:only|no")
-        opts.set_subtitle_selectable(True)
-        help_g.add(opts)
-
         self._fill_mine()
         self.window.reload_sites()
         self.add_toast(Adw.Toast(title=f"{data.get('name', key)} adicionado"))
@@ -320,10 +176,9 @@ class PreferencesDialog(Adw.PreferencesDialog):
         typ = self.m_type.get_selected_item().get_string()
         name = self.m_name.get_text().strip() or host
         data = {"type": typ, "name": name}
-        if typ == "lainchan":
-            data["baseUrl"] = host
-            if path:
-                data["basePath"] = "/" + path
+        data["baseUrl"] = host
+        if path:
+            data["basePath"] = "/" + path
         self._add(re.sub(r"\W+", "", name.lower()) or "site", data)
         self.m_url.set_text("")
         self.m_name.set_text("")
