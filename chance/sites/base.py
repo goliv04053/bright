@@ -7,6 +7,7 @@ from html import unescape
 
 from ..models import AttachmentType, Board, Post, Thread
 from ..spans import make_spans, quoted_ids
+from ..i18n import _
 
 
 def from_epoch(seconds) -> datetime:
@@ -100,7 +101,7 @@ class Site:
         """Post natively. Raises posting.WebPostingRequired when only the site's
         own page can do it, posting.CaptchaNeeded for captchas the app can show."""
         from ..posting import WebPostingRequired
-        raise WebPostingRequired("Postar neste site ainda é feito pela página do site")
+        raise WebPostingRequired(_("Posting on this site is done through the site's page for now"))
 
     def web_post_url(self, draft) -> str:
         return self.web_url(draft.board, draft.thread_id)

@@ -19,6 +19,7 @@ from .. import net  # noqa: E402
 from ..posting import (CaptchaNeeded, DraftFile, DraftPost, GridCaptcha, ImageCaptcha,  # noqa: E402
                        PostFailed, TextQuestion, WebPostingRequired)
 from . import webpost  # noqa: E402
+from ..i18n import _, ngettext  # noqa: E402
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".avif"}
 
@@ -57,11 +58,11 @@ class FileChip(Gtk.Box):
         info.append(lbl)
         self.append(info)
         spoil = Gtk.ToggleButton(icon_name="view-conceal-symbolic", active=f.spoiler, valign=Gtk.Align.CENTER,
-                                 tooltip_text="Marcar como spoiler")
+                                 tooltip_text=_("Mark as spoiler"))
         spoil.add_css_class("flat")
         spoil.connect("toggled", lambda b: (setattr(f, "spoiler", b.get_active()), composer._changed()))
         self.append(spoil)
-        rm = Gtk.Button(icon_name="window-close-symbolic", valign=Gtk.Align.CENTER, tooltip_text="Remover")
+        rm = Gtk.Button(icon_name="window-close-symbolic", valign=Gtk.Align.CENTER, tooltip_text=_("Remove"))
         rm.add_css_class("flat")
         rm.add_css_class("circular")
         rm.connect("clicked", lambda *_: composer.remove_file(f))
@@ -96,10 +97,10 @@ class Composer(Gtk.Box):
 
         # --- name / options / subject ---------------------------------------
         self.options_box = Gtk.Box(spacing=6, visible=thread_id is None)
-        self.name = Gtk.Entry(placeholder_text="Nome (Anônimo)", hexpand=True, width_chars=6)
+        self.name = Gtk.Entry(placeholder_text=_("Name (Anonymous)"), hexpand=True, width_chars=6)
         self.name.set_text(window.settings.data.get("post_name", ""))
-        self.opts = Gtk.Entry(placeholder_text="Opções (sage…)", hexpand=True, width_chars=6)
-        self.subject = Gtk.Entry(placeholder_text="Assunto", hexpand=True, width_chars=6,
+        self.opts = Gtk.Entry(placeholder_text=_("Options (sage…)"), hexpand=True, width_chars=6)
+        self.subject = Gtk.Entry(placeholder_text=_("Subject"), hexpand=True, width_chars=6,
                                  visible=thread_id is None)
         for e in (self.name, self.opts, self.subject):
             self.options_box.append(e)
@@ -111,7 +112,7 @@ class Composer(Gtk.Box):
                                  top_margin=8, bottom_margin=8, left_margin=8, right_margin=8)
         self.text.add_css_class("chance-composer-text")
         self.text.get_buffer().connect("changed", lambda *_: self._changed())
-        self.text.update_property([Gtk.AccessibleProperty.LABEL], ["Texto do post"])
+        self.text.update_property([Gtk.AccessibleProperty.LABEL], [_("Post text")])
         sw = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True,
                                 min_content_height=72, max_content_height=260)
         sw.set_child(self.text)
@@ -126,12 +127,12 @@ class Composer(Gtk.Box):
 
         # --- bottom row ----------------------------------------------------------
         row = Gtk.Box(spacing=6)
-        attach = Gtk.Button(icon_name="mail-attachment-symbolic", tooltip_text="Anexar arquivo")
+        attach = Gtk.Button(icon_name="mail-attachment-symbolic", tooltip_text=_("Attach a file"))
         attach.add_css_class("flat")
         attach.connect("clicked", lambda *_: self.pick_files())
         row.append(attach)
         self.more = Gtk.ToggleButton(icon_name="document-properties-symbolic",
-                                     tooltip_text="Nome e opções", active=thread_id is None)
+                                     tooltip_text=_("Name and options"), active=thread_id is None)
         self.more.add_css_class("flat")
         self.more.bind_property("active", self.options_box, "visible",
                                 GObject.BindingFlags.SYNC_CREATE)
@@ -142,12 +143,12 @@ class Composer(Gtk.Box):
         row.append(self.count)
         self.spinner = Gtk.Spinner()
         row.append(self.spinner)
-        close = Gtk.Button(icon_name="go-down-symbolic", tooltip_text="Fechar (Esc). O rascunho fica guardado")
+        close = Gtk.Button(icon_name="go-down-symbolic", tooltip_text=_("Close (Esc). The draft is kept"))
         close.add_css_class("flat")
         close.connect("clicked", lambda *_: self.hide())
         row.append(close)
-        self.send_btn = Gtk.Button(label="Responder" if thread_id else "Criar thread",
-                                   tooltip_text="Enviar (Ctrl+Enter)")
+        self.send_btn = Gtk.Button(label=_("Reply") if thread_id else _("Create Thread"),
+                                   tooltip_text=_("Send (Ctrl+Enter)"))
         self.send_btn.add_css_class("suggested-action")
         self.send_btn.connect("clicked", lambda *_: self.send())
         row.append(self.send_btn)
@@ -210,8 +211,8 @@ class Composer(Gtk.Box):
 
     # --- files -----------------------------------------------------------------
     def pick_files(self):
-        dlg = Gtk.FileDialog(title="Anexar arquivo", modal=True)
-        flt = Gtk.FileFilter(name="Imagens e vídeos")
+        dlg = Gtk.FileDialog(title=_("Attach a file"), modal=True)
+        flt = Gtk.FileFilter(name=_("Images and videos"))
         for m in ("image/*", "video/webm", "video/mp4", "audio/mpeg", "application/pdf"):
             flt.add_mime_type(m)
         filters = Gio.ListStore(item_type=Gtk.FileFilter)
@@ -248,14 +249,14 @@ class Composer(Gtk.Box):
             if self.max_files == 1:
                 self.files.clear()
             elif len(self.files) >= self.max_files:
-                msgs.append(f"Este board aceita no máximo {self.max_files} arquivos por post")
+                msgs.append(ngettext("This board takes at most {n} file per post", "This board takes at most {n} files per post", self.max_files).format(n=self.max_files))
                 break
             try:
                 size = Path(p).stat().st_size
             except OSError:
                 continue
             if self.max_size and size > self.max_size:
-                msgs.append(f"{Path(p).name} tem {_human(size)}; o limite é {_human(self.max_size)}.")
+                msgs.append(_("{file} is {size}; the limit is {limit}").format(file=Path(p).name, size=_human(size), limit=_human(self.max_size)))
                 continue
             self.files.append(DraftFile(p))
         self._rebuild_files()
@@ -317,9 +318,9 @@ class Composer(Gtk.Box):
 
     def _update_count(self):
         n = len(self.get_text())
-        parts = [f"{n} caracteres"] if n else []
+        parts = [ngettext("{n} character", "{n} characters", n).format(n=n)] if n else []
         if self.files:
-            parts.append(f"{len(self.files)} anexo{'s' if len(self.files) > 1 else ''}")
+            parts.append(ngettext("{n} attachment", "{n} attachments", len(self.files)).format(n=len(self.files)))
         self.count.set_label(" · ".join(parts))
 
     # --- sending -------------------------------------------------------------------
@@ -338,7 +339,7 @@ class Composer(Gtk.Box):
             return
         d = self.draft()
         if not d.text.strip() and not d.files:
-            self._error("Escreva alguma coisa ou anexe um arquivo")
+            self._error(_("Write something or attach a file"))
             return
         self._error(None)
         self._busy(True)
@@ -374,15 +375,15 @@ class Composer(Gtk.Box):
             self._error(str(exc))
         else:
             from ..errors import describe
-            self._error(f"Não foi possível enviar: {describe(exc)}")
+            self._error(_("Could not send: {error}").format(error=describe(exc)))
 
     def _ask_question(self, q: TextQuestion, answers):
-        dlg = Adw.AlertDialog(heading="Pergunta anti-spam", body=q.question)
+        dlg = Adw.AlertDialog(heading=_("Anti-spam question"), body=q.question)
         entry = Gtk.Entry(activates_default=True)
         dlg.set_extra_child(entry)
-        dlg.add_response("cancel", "Cancelar")
+        dlg.add_response("cancel", _("Cancel"))
         dlg.set_close_response("cancel")
-        dlg.add_response("send", "Enviar")
+        dlg.add_response("send", _("Send"))
         dlg.set_response_appearance("send", Adw.ResponseAppearance.SUGGESTED)
         dlg.set_default_response("send")
 
@@ -396,7 +397,7 @@ class Composer(Gtk.Box):
     def _ask_image(self, req, answers):
         """Text-in-image captcha, or jschan's grid (click the matching cells)."""
         grid_mode = isinstance(req, GridCaptcha)
-        dlg = Adw.AlertDialog(heading="Captcha", body=req.question)
+        dlg = Adw.AlertDialog(heading=_("Captcha"), body=req.question)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         stack = Gtk.Stack(height_request=280 if grid_mode else 90)
         stack.add_named(Gtk.Spinner(spinning=True, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER), "wait")
@@ -409,7 +410,7 @@ class Composer(Gtk.Box):
             for i in range(req.size * req.size):
                 b = Gtk.ToggleButton()
                 b.add_css_class("chance-captcha-cell")
-                b.set_tooltip_text(f"Quadrado {i + 1}")
+                b.set_tooltip_text(_("Square {n}").format(n=i + 1))
                 grid.attach(b, i % req.size, i // req.size, 1, 1)
                 cells.append(b)
             overlay.add_overlay(grid)
@@ -423,14 +424,14 @@ class Composer(Gtk.Box):
         row = Gtk.Box(spacing=6, halign=Gtk.Align.FILL)
         entry = Gtk.Entry(activates_default=True, hexpand=True, visible=not grid_mode)
         row.append(entry)
-        again = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Outro captcha",
+        again = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text=_("Another Captcha"),
                            hexpand=grid_mode, halign=Gtk.Align.END if grid_mode else Gtk.Align.FILL)
         row.append(again)
         box.append(row)
         dlg.set_extra_child(box)
-        dlg.add_response("cancel", "Cancelar")
+        dlg.add_response("cancel", _("Cancel"))
         dlg.set_close_response("cancel")
-        dlg.add_response("send", "Enviar")
+        dlg.add_response("send", _("Send"))
         dlg.set_response_appearance("send", Adw.ResponseAppearance.SUGGESTED)
         dlg.set_default_response("send")
         extra = {}
@@ -443,12 +444,12 @@ class Composer(Gtk.Box):
                 pic.set_paintable(Gdk.Texture.new_from_bytes(GLib.Bytes.new(data)))
                 stack.set_visible_child_name("image")
             except GLib.Error as e:
-                err.set_label(f"Imagem inválida: {e.message}")
+                err.set_label(_("Invalid image: {error}").format(error=e.message))
                 stack.set_visible_child_name("error")
             entry.grab_focus()
 
         def failed(e):
-            err.set_label(f"Não consegui pegar o captcha: {e}")
+            err.set_label(_("Could not get the captcha: {error}").format(error=e))
             stack.set_visible_child_name("error")
 
         def load(*_):
@@ -479,8 +480,9 @@ class Composer(Gtk.Box):
         if not webpost.available():
             Gdk.Display.get_default().get_clipboard().set(draft.text)
             Gtk.UriLauncher.new(self.site.web_post_url(draft)).launch(self.window, None, None, None)
-            self._error(f"{reason}. Abri a página no navegador e copiei sua resposta; cole lá. "
-                        "(Instale o pacote webkitgtk6.0 para postar sem sair do app.)")
+            self._error(_("{reason}. The page was opened in the browser and your reply was copied; paste it "
+                          "there. (Install the webkitgtk6.0 package to post without leaving the app.)").format(
+                              reason=reason))
             return
 
         def ok(thread_id, post_id):

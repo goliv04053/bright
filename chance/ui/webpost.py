@@ -12,6 +12,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk  # noqa: E402
+from ..i18n import _  # noqa: E402
 
 try:
     gi.require_version("WebKit", "6.0")
@@ -94,7 +95,7 @@ FILL_JS = """
 class WebPostWindow(Adw.Window):
     def __init__(self, parent, site, draft, reason: str, on_success):
         super().__init__(transient_for=parent, modal=True, default_width=900, default_height=760,
-                         title="Postar pela página do site")
+                         title=_("Post Through the Site's Page"))
         self.site = site
         self.draft = draft
         self.on_success = on_success
@@ -102,13 +103,14 @@ class WebPostWindow(Adw.Window):
 
         tv = Adw.ToolbarView()
         header = Adw.HeaderBar()
-        self.wtitle = Adw.WindowTitle(title="Postar pela página do site", subtitle=site.name)
+        self.wtitle = Adw.WindowTitle(title=_("Post Through the Site's Page"), subtitle=site.name)
         header.set_title_widget(self.wtitle)
         tv.add_top_bar(header)
         banner = Adw.Banner(revealed=True)
-        msg = f"{reason}. Sua resposta já foi preenchida: resolva o captcha e envie pelo botão do site."
+        msg = _("{reason}. Your reply is already filled in: solve the captcha and send it with the site's button.").format(
+            reason=reason)
         if draft.files:
-            msg += " Anexe o arquivo de novo no formulário do site."
+            msg += " " + _("Attach the file again in the site's form.")
         banner.set_title(msg)
         tv.add_top_bar(banner)
 
@@ -154,21 +156,21 @@ class GatewayWindow(Adw.Window):
 
     def __init__(self, parent, url: str, site_name: str, on_done):
         super().__init__(transient_for=parent, modal=True, default_width=900, default_height=720,
-                         title="Verificação do site")
+                         title=_("Site Check"))
         self.url = url
         self.on_done = on_done
         self.finished = False
         tv = Adw.ToolbarView()
         header = Adw.HeaderBar()
-        self.wtitle = Adw.WindowTitle(title="Verificação do site", subtitle=site_name)
+        self.wtitle = Adw.WindowTitle(title=_("Site Check"), subtitle=site_name)
         header.set_title_widget(self.wtitle)
-        ok = Gtk.Button(label="Pronto")
+        ok = Gtk.Button(label=_("Done"))
         ok.add_css_class("suggested-action")
         ok.connect("clicked", lambda *_: self._finish())
         header.pack_end(ok)
         tv.add_top_bar(header)
-        banner = Adw.Banner(revealed=True, title="Passe pela verificação do site; quando a página normal "
-                                                 "aparecer, a janela fecha sozinha (ou clique em Pronto).")
+        banner = Adw.Banner(revealed=True, title=_("Pass the site's check; when the normal page shows up, "
+                                                   "the window closes by itself (or click Done)."))
         tv.add_top_bar(banner)
         self.view = make_view()
         self.view.connect("load-changed", self._on_load)

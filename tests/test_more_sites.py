@@ -15,6 +15,7 @@ subprocess.run([sys.executable, os.path.join(ROOT, "tests", "make_more_fixtures.
                capture_output=True)
 
 from chance import net  # noqa: E402
+from langs import InLanguage  # noqa: E402
 from chance.posting import CaptchaNeeded, DraftFile, DraftPost, GridCaptcha, ImageCaptcha  # noqa: E402
 from chance.sites import TYPES, make_site  # noqa: E402
 from chance.sites.archives import SearchQuery, make_archive  # noqa: E402
@@ -62,7 +63,7 @@ class VichanFamilyTests(unittest.TestCase):
         self.assertEqual(k.attachment_url("v", "ab.png"), "https://media.128ducks.com/file_store/ab.png")
 
 
-class JsChanTests(unittest.TestCase):
+class JsChanTests(InLanguage, unittest.TestCase):
     def setUp(self):
         self.site = make_site("js", {"type": "jschan", "name": "JS", "baseUrl": "jschan.example",
                                      "faviconPath": "/favicon.ico"})

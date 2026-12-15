@@ -104,6 +104,11 @@ sem ele, quando um site exige o captcha dele o app abre a página no navegador e
     exportar e importar, e atalhos para abrir as pastas do app.
   - Janela de **atalhos de teclado** (Ctrl+?) e janela **Sobre** com os créditos.
 - Layout adaptável: em janela estreita vira uma tela por vez, como no celular.
+- **Idiomas**: a interface está em inglês (os textos-base, como no Chance original), português
+  do Brasil e espanhol. Segue o idioma do sistema; em Preferências > Aparência > Idioma dá para
+  escolher outro (vale ao abrir o app de novo). Datas e tamanhos de arquivo seguem o idioma
+  ("797,2 KB" em português e espanhol, "797.2 KB" em inglês). Para testar um idioma sem mudar
+  nada: `CHANCE_LANG=es ./chance-dev`. Como traduzir para outro idioma: [TRANSLATING.md](TRANSLATING.md).
 
 ## Fases
 
@@ -113,6 +118,7 @@ sem ele, quando um site exige o captcha dele o app abre a página no navegador e
 4. Postar: responder e criar threads, upload, captchas (WebKitGTK), cookies e Cloudflare ✔
 5. Demais tipos de site (todos os 19 do Chance) e arquivos ✔
 6. Configurações, temas, atalhos e AppImage ✔
+7. Melhorias do guia de interface do GNOME (HIG) e idiomas (inglês, português e espanhol) ✔
 
 ## Testes
 
@@ -121,6 +127,7 @@ python3 -m unittest discover -s tests          # motores de site e formatação
 python3 tests/make_fixtures.py /tmp/fx          # dados de exemplo offline
 python3 tests/make_more_fixtures.py /tmp/fx     # dados dos sites da fase 5
 CHANCE_FIXTURES=/tmp/fx ./chance-dev            # abre o app com esses dados
+python3 tools/i18n.py update                    # depois de mudar textos: atualiza os .po
 ```
 
 ## Créditos
