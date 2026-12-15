@@ -9,6 +9,8 @@ Ao lançar uma versão, atualize também `VERSION` em `chance/__init__.py` e a l
 
 ## [Não lançado]
 
+## [1.2.1] - 2026-12-15
+
 ### Corrigido
 - Postar com o formulário normal (vichan, lainchan, jschan, LynxChan) falhava antes de enviar, com
   `UnboundLocalError`; os testes não pegavam porque usam respostas gravadas. Agora há um teste com
@@ -64,7 +66,8 @@ Primeira versão: o porte completo do Chance para GNOME.
 - Os 19 tipos de site do Chance e os arquivos FoolFuuka, Fuuka e Ayase Quart.
 - Preferências, temas do Chance, janela de atalhos, janela Sobre e o AppImage.
 
-[Não lançado]: https://github.com/goliv04053/chance-gtk/compare/9e30866...main
+[Não lançado]: https://github.com/goliv04053/chance-gtk/compare/95eb9d9...main
+[1.2.1]: https://github.com/goliv04053/chance-gtk/compare/9e30866...95eb9d9
 [1.2.0]: https://github.com/goliv04053/chance-gtk/compare/5327664...9e30866
 [1.1.0]: https://github.com/goliv04053/chance-gtk/compare/f3c48c3...5327664
 [1.0.0]: https://github.com/goliv04053/chance-gtk/tree/f3c48c3
