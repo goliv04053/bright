@@ -9,13 +9,14 @@ Flutter por Callum Moffat. Licença GPL-3.0, a mesma do original.
 No Fedora:
 
 ```sh
-sudo dnf install python3-gobject gtk4 libadwaita gstreamer1-plugins-good
+sudo dnf install python3-gobject gtk4 libadwaita gstreamer1-plugins-good webkitgtk6.0
 git clone https://github.com/goliv04053/chance-gtk
 cd chance-gtk
 ./chance-dev
 ```
 
-O AppImage vem no final do porte, depois de todas as fases.
+O AppImage vem no final do porte, depois de todas as fases. O `webkitgtk6.0` é opcional:
+sem ele, quando um site exige o captcha dele o app abre a página no navegador e copia a resposta.
 
 ## O que já funciona
 
@@ -49,6 +50,22 @@ O AppImage vem no final do porte, depois de todas as fases.
   - Menu do card no catálogo: nova aba, vigiar, salvar, esconder thread, abrir no navegador.
   - **Filtros por regex** no formato do Chance/4chan X, editáveis em Preferências > Filtros, para
     esconder, destacar ou pôr no topo.
+- Postar (fase 4):
+  - **Caixa de resposta** embaixo da thread (botão Responder ou Ctrl+E) e **nova thread** no
+    catálogo (botão no cabeçalho ou Ctrl+N); Ctrl+Enter envia, Esc fecha.
+  - Clicar no "Nº" de um post cita ele (>>123); com um trecho selecionado, cita o trecho também.
+  - Nome, opções (sage…) e assunto; **anexos** pelo botão, arrastando arquivos ou vários de uma vez
+    quando o board aceita, com marcação de spoiler e aviso de tamanho máximo.
+  - **Rascunhos** guardados enquanto você digita, por thread, e recuperados ao voltar.
+  - Sites vichan/lainchan postam direto pelo app (lendo o formulário real do site, com os campos
+    ocultos); a pergunta anti-spam simples aparece numa janelinha.
+  - Quando o site pede captcha de navegador (4chan, hCaptcha, reCAPTCHA, Turnstile, Cloudflare),
+    abre a **página do próprio site dentro do app** (WebKitGTK) já com a resposta preenchida;
+    você resolve o captcha, envia, e o app reconhece o post e fecha a janela. Cookies e logins
+    dessa página ficam guardados.
+  - Seus posts ficam marcados **(Você)**, e citações a eles também; a thread em que você posta passa a
+    ser vigiada, e a notificação avisa quando alguém **responde você**.
+  - Apagar o próprio post (ou só o arquivo) pelo menu do post, nos sites vichan/lainchan.
 - Layout adaptável: em janela estreita vira uma tela por vez, como no celular.
 - Tema claro e escuro do sistema.
 
@@ -57,7 +74,7 @@ O AppImage vem no final do porte, depois de todas as fases.
 1. Leitura: sites, boards, catálogo, thread, citações ✔
 2. Mídia: galeria completa, vídeos, salvar em lote ✔
 3. Local: abas, histórico, coleção salva, vigia de threads com notificações, filtros por regex ✔
-4. Postar: responder e criar threads, upload, captchas (WebKitGTK), cookies e Cloudflare
+4. Postar: responder e criar threads, upload, captchas (WebKitGTK), cookies e Cloudflare ✔
 5. Demais tipos de site (lynxchan, jschan, foolfuuka, Reddit, Hacker News, 2ch, futaba…) e arquivos
 6. Configurações, temas e tradução; AppImage
 

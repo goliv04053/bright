@@ -300,7 +300,7 @@ def to_markup(spans, palette: Palette | None = None, *, op_id: int | None = None
                 if op_id is not None and s.post_id == op_id:
                     extra += " (OP)"
                 if s.post_id in you_ids:
-                    extra += " (You)"
+                    extra += " (Você)"
                 href = f"quote:{s.board}/{s.thread_id or 0}/{s.post_id}"
                 out.append(f'<a href="{escape(href)}"><span foreground="{p.quotelink}" '
                            f'underline="none">{label}{extra}</span></a>')
@@ -347,3 +347,15 @@ def strip_html(text: str | None) -> str:
     if not text:
         return ""
     return unescape(re.sub(r"<[^>]+>", "", text))
+
+
+def find_all(node: Node, pred) -> list[Node]:
+    """Depth-first search of a parsed HTML tree."""
+    out = []
+    stack = [node]
+    while stack:
+        n = stack.pop()
+        if n.tag is not None and n.tag != "root" and pred(n):
+            out.append(n)
+        stack.extend(reversed(n.children))
+    return out

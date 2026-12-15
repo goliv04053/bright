@@ -163,6 +163,8 @@ class PostWidget(Gtk.Box):
                      f'<span foreground="#e01b24"><b>{name} ## {escape(post.capcode)}</b></span>')
         if post.trip:
             parts.append(f'<span foreground="#2ec27e">{escape(post.trip)}</span>')
+        if post.id in (getattr(ctx, "you_ids", None) or ()):
+            parts.append('<span foreground="#3584e4"><b>(Você)</b></span>')
         if post.poster_id:
             c = poster_id_color(post.poster_id)
             parts.append(f'<span background="{c}" foreground="white"> {escape(post.poster_id)} </span>')
@@ -204,7 +206,8 @@ class PostWidget(Gtk.Box):
         self.content.set_orientation(Gtk.Orientation.VERTICAL if len(post.attachments) > 1
                                      else Gtk.Orientation.HORIZONTAL)
 
-        markup = to_markup(ctx.site.spans(post), pal, op_id=op_id, thread_id=post.thread_id)
+        you = getattr(ctx, "you_ids", None) or set()
+        markup = to_markup(ctx.site.spans(post), pal, op_id=op_id, you_ids=you, thread_id=post.thread_id)
         try:
             self.body.set_markup(markup)
         except Exception:  # noqa: BLE001 - never lose a post because of bad markup
