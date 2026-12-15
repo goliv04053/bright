@@ -10,7 +10,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, GObject, Gtk  # noqa: E402
 
-from .. import filters, links, net  # noqa: E402
+from .. import errors, filters, links, net  # noqa: E402
 from ..models import AttachmentType  # noqa: E402
 from ..sites import UnsupportedSite, make_site  # noqa: E402
 from ..util import fold  # noqa: E402
@@ -194,7 +194,7 @@ class ChanceWindow(Adw.ApplicationWindow):
     # --- sidebar: boards ------------------------------------------------------
     def _make_board_panel(self):
         side_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self.board_search = Gtk.SearchEntry(placeholder_text="Filtrar boards", margin_start=8, margin_end=8,
+        self.board_search = Gtk.SearchEntry(placeholder_text="Filtrar boards…", margin_start=8, margin_end=8,
                                             margin_top=4, margin_bottom=8)
         self.board_search.connect("search-changed", lambda *_: self._board_search_changed())
         side_box.append(self.board_search)
@@ -858,6 +858,35 @@ class ChanceWindow(Adw.ApplicationWindow):
         self.storage._upsert(site_key, board, thread_id, watched=0)
         self.storage._changed("watch")
         self.undo_toast("Parou de vigiar a thread", lambda: self.storage.restore_state(st, "watch"))
+
+    def _with_thread(self, site_key, board, thread_id, fn):
+        site = self.site_for(site_key)
+        if site is None:
+            self.toast("Esse site não está mais configurado")
+            return
+        net.submit(site.get_thread, board, thread_id, callback=lambda t: fn(site, t),
+                   error=lambda e: self.toast(errors.describe(e)))
+
+    def toggle_watch(self, site_key, board, thread_id):
+        st = self.storage.get(site_key, board, thread_id)
+        if st is not None and st.watched:
+            self.unwatch(site_key, board, thread_id)
+            return
+        self._with_thread(site_key, board, thread_id, lambda site, t: (
+            self.storage.set_watched(site, t, True), self.toast("Vigiando a thread")))
+
+    def toggle_save(self, site_key, board, thread_id):
+        st = self.storage.get(site_key, board, thread_id)
+        if st is not None and st.saved_at:
+            self.unsave(site_key, board, thread_id)
+            return
+        self._with_thread(site_key, board, thread_id, lambda site, t: (
+            self.storage.set_saved(site, t, True), self.toast("Thread salva")))
+
+    def open_state_in_browser(self, st):
+        site = self.site_for(st.site)
+        if site is not None:
+            Gtk.UriLauncher.new(site.web_url(st.board, st.thread_id)).launch(self, None, None, None)
 
     def unsave(self, site_key, board, thread_id):
         st = self.storage.get(site_key, board, thread_id)

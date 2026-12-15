@@ -42,3 +42,14 @@ def fold(text: str | None) -> str:
         return ""
     norm = unicodedata.normalize("NFKD", text)
     return "".join(c for c in norm if not unicodedata.combining(c)).casefold()
+
+
+def human_size(n: float) -> str:
+    """File size the Brazilian way: decimal comma and a narrow no-break space
+    before the unit ("797,2 KB")."""
+    for unit in ("B", "KB", "MB", "GB"):
+        if n < 1024 or unit == "GB":
+            num = f"{n:.0f}" if unit == "B" else f"{n:.1f}".replace(".", ",")
+            return f"{num}\u202f{unit}"
+        n /= 1024
+    return str(n)

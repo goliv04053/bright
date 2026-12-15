@@ -37,17 +37,36 @@ BADGES = (
 
 
 class ThreadCard(Gtk.Box):
-    def __init__(self):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        self.add_css_class("card")
+    """A catalogue thread: a card in the grid, or a row (row=True) in the
+    list view, which shows a small square thumbnail and more text per line."""
+
+    def __init__(self, row: bool = False):
+        super().__init__(orientation=Gtk.Orientation.HORIZONTAL if row else Gtk.Orientation.VERTICAL,
+                         spacing=12 if row else 4)
+        self.row = row
         self.add_css_class("chance-card")
-        self.set_overflow(Gtk.Overflow.HIDDEN)
-        from .. import settings as prefs
-        width = int(prefs.get("card_width") or 190)
-        self.set_size_request(width, -1)
+        if row:
+            self.add_css_class("chance-card-row")
+            for side in ("top", "bottom"):
+                getattr(self, f"set_margin_{side}")(6)
+            self.set_margin_start(12)
+            self.set_margin_end(12)
+        else:
+            self.add_css_class("card")
+            self.set_overflow(Gtk.Overflow.HIDDEN)
+            from .. import settings as prefs
+            width = int(prefs.get("card_width") or 190)
+            self.set_size_request(width, -1)
         self.overlay = Gtk.Overlay()
-        self.pic = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, can_shrink=True,
-                               height_request=round(width * 150 / 190))
+        if row:
+            self.pic = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, can_shrink=True, valign=Gtk.Align.START)
+            self.pic.set_size_request(80, 80)
+            self.overlay.set_valign(Gtk.Align.START)
+            self.overlay.set_overflow(Gtk.Overflow.HIDDEN)
+            self.overlay.add_css_class("chance-row-thumb")
+        else:
+            self.pic = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, can_shrink=True,
+                                   height_request=round(width * 150 / 190))
         self.pic.add_css_class("chance-card-pic")
         self.overlay.set_child(self.pic)
         self.badges = Gtk.Box(spacing=4, halign=Gtk.Align.START, valign=Gtk.Align.START,
@@ -64,14 +83,25 @@ class ThreadCard(Gtk.Box):
             self.badges.append(w)
             self.badge_items[key] = w
         self.overlay.add_overlay(self.badges)
-        self.append(self.overlay)
-        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=8, margin_end=8,
-                        margin_bottom=8)
-        self.title = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, lines=2,
-                               ellipsize=Pango.EllipsizeMode.END)
+        if row:
+            # a fixed 80×80 square whatever the image's own size
+            box = Adw.Clamp(maximum_size=80, tightening_threshold=80, valign=Gtk.Align.START,
+                            child=Adw.Clamp(maximum_size=80, tightening_threshold=80,
+                                            orientation=Gtk.Orientation.VERTICAL, child=self.overlay))
+            box.set_size_request(80, 80)
+            self.append(box)
+        else:
+            self.append(self.overlay)
+        if row:
+            inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True)
+        else:
+            inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_start=8, margin_end=8,
+                            margin_bottom=8)
+        self.title = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR,
+                               lines=1 if row else 2, ellipsize=Pango.EllipsizeMode.END)
         self.title.add_css_class("heading")
-        self.text = Gtk.Label(xalign=0, yalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, lines=5,
-                              ellipsize=Pango.EllipsizeMode.END, vexpand=True)
+        self.text = Gtk.Label(xalign=0, yalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR,
+                              lines=3 if row else 5, ellipsize=Pango.EllipsizeMode.END, vexpand=not row)
         self.text.add_css_class("caption")
         self.meta = Gtk.Label(xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END)
         self.meta.add_css_class("caption")
@@ -106,9 +136,15 @@ class ThreadCard(Gtk.Box):
         self.meta_icon.set_visible(icon is not None)
         if icon:
             self.meta_icon.set_from_icon_name(icon)
-        self.pic.set_visible(a is not None)
+        # rows keep the square so titles line up; it stays empty without media
+        self.overlay.set_visible(a is not None or self.row or any(
+            (thread.is_sticky, thread.is_locked, state is not None and (state.watched or state.saved_at))))
+        self.pic.set_visible(a is not None or self.row)
         if a is not None:
             images.set_picture(self.pic, a.thumbnail_url)
+        else:
+            self.pic._want_url = None
+            self.pic.set_paintable(None)
         self.title.set_visible(bool(thread.title))
         self.title.set_label(thread.title or "")
         txt = plain_text(site.spans(op)).strip()
@@ -177,12 +213,21 @@ class CatalogPage(Adw.NavigationPage):
         for key, label in SORTS.items():
             sec.append(label, f"catalog.sort::{key}")
         sort_menu.append_section("Ordenar por", sec)
+        sec = Gio.Menu()
+        sec.append("Grade", "catalog.view::grid")
+        sec.append("Lista", "catalog.view::list")
+        sort_menu.append_section("Mostrar como", sec)
         header.pack_end(Gtk.MenuButton(icon_name="view-more-symbolic", menu_model=sort_menu,
                                        tooltip_text="Menu do catálogo"))
         group = Gio.SimpleActionGroup()
         sort_act = Gio.SimpleAction.new_stateful("sort", GLib.VariantType.new("s"), GLib.Variant("s", self.sort))
         sort_act.connect("activate", self._on_sort)
         group.add_action(sort_act)
+        self.view_mode = window.settings["catalog_view"] if window.settings["catalog_view"] in ("grid", "list") \
+            else "grid"
+        view_act = Gio.SimpleAction.new_stateful("view", GLib.VariantType.new("s"), GLib.Variant("s", self.view_mode))
+        view_act.connect("activate", self._on_view)
+        group.add_action(view_act)
         reload_act = Gio.SimpleAction.new("reload", None)
         reload_act.connect("activate", lambda *_: self.reload())
         group.add_action(reload_act)
@@ -204,7 +249,7 @@ class CatalogPage(Adw.NavigationPage):
         self.gate_banner = window.page_banners(tv, lambda: self.reload())
 
         self.search_bar = Gtk.SearchBar()
-        self.search_entry = Gtk.SearchEntry(placeholder_text="Buscar no catálogo", hexpand=True)
+        self.search_entry = Gtk.SearchEntry(placeholder_text="Buscar no catálogo…", hexpand=True)
         sbox = Gtk.Box(spacing=6)
         sbox.append(self.search_entry)
         if site.archives:
@@ -231,7 +276,7 @@ class CatalogPage(Adw.NavigationPage):
 
         self.store = Gio.ListStore(item_type=Boxed)
         factory = Gtk.SignalListItemFactory()
-        factory.connect("setup", self._setup_card)
+        factory.connect("setup", self._setup_card, False)
         factory.connect("bind", self._bind_card)
         self.grid = Gtk.GridView(model=Gtk.NoSelection(model=self.store), factory=factory,
                                  max_columns=12, min_columns=1, single_click_activate=True)
@@ -246,6 +291,24 @@ class CatalogPage(Adw.NavigationPage):
         sw = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
         sw.set_child(self.grid)
         self.stack.add_named(sw, "grid")
+
+        # the same threads as a list: more text per line (HIG Grid Views)
+        lfactory = Gtk.SignalListItemFactory()
+        lfactory.connect("setup", self._setup_card, True)
+        lfactory.connect("bind", self._bind_card)
+        self.listview = Gtk.ListView(model=Gtk.NoSelection(model=self.store), factory=lfactory,
+                                     single_click_activate=True, show_separators=True)
+        self.listview.add_css_class("chance-catalog-list")
+        self.listview.update_property([Gtk.AccessibleProperty.LABEL], ["Threads do catálogo"])
+        list_keys = Gtk.ShortcutController()
+        for trig in ("<Shift>F10", "Menu"):
+            list_keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string(trig),
+                                                    Gtk.CallbackAction.new(self._menu_key)))
+        self.listview.add_controller(list_keys)
+        self.listview.connect("activate", self._on_activate)
+        lsw = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        lsw.set_child(Adw.ClampScrollable(maximum_size=1000, tightening_threshold=800, child=self.listview))
+        self.stack.add_named(lsw, "list")
         tv.set_content(self.stack)
         self.composer = None
         if site.supports_posting:
@@ -266,8 +329,8 @@ class CatalogPage(Adw.NavigationPage):
         self.reload()
         self.window.open_thread(self.site, receipt.board, receipt.thread_id)
 
-    def _setup_card(self, _f, item):
-        card = ThreadCard()
+    def _setup_card(self, _f, item, row):
+        card = ThreadCard(row=row)
         click = Gtk.GestureClick(button=0)
         click.connect("pressed", self._card_pressed, card)
         card.add_controller(click)
@@ -290,8 +353,19 @@ class CatalogPage(Adw.NavigationPage):
             gesture.set_state(Gtk.EventSequenceState.CLAIMED)
             self._card_menu(card, x, y)
 
+    @property
+    def view(self):
+        return self.listview if self.view_mode == "list" else self.grid
+
+    def _on_view(self, act, value):
+        act.set_state(value)
+        self.view_mode = value.get_string()
+        self.window.settings["catalog_view"] = self.view_mode
+        if self.stack.get_visible_child_name() in ("grid", "list"):
+            self.stack.set_visible_child_name(self.view_mode)
+
     def _menu_key(self, *_):
-        cell = self.grid.get_focus_child()
+        cell = self.view.get_focus_child()
         card = cell.get_first_child() if cell is not None else None
         if isinstance(card, ThreadCard) and getattr(card, "thread", None) is not None:
             self._card_menu(card, card.get_width() / 2, 24)
@@ -412,7 +486,7 @@ class CatalogPage(Adw.NavigationPage):
         items.sort(key=lambda t: (not t.is_sticky, not (self.filter_results.get(t.id) and
                                                        self.filter_results[t.id].top)))
         self.store.splice(0, self.store.get_n_items(), [Boxed(t) for t in items])
-        self.stack.set_visible_child_name("grid" if items else "empty")
+        self.stack.set_visible_child_name(self.view_mode if items else "empty")
         sub = self.window.boards_by_name.get(self.board)
         base = f"{sub.title} · {self.site.name}" if sub is not None and sub.title else self.site.name
         if self.hidden_count:
