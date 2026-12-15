@@ -80,6 +80,22 @@ def import_cookies(cookies) -> None:
             bool(secure), expires, expires is None, None, None, {}))
 
 
+def media_cache_size() -> int:
+    total = 0
+    for p in (cache_dir() / "media").rglob("*"):
+        try:
+            if p.is_file():
+                total += p.stat().st_size
+        except OSError:
+            pass
+    return total
+
+
+def clear_media_cache() -> None:
+    import shutil
+    shutil.rmtree(cache_dir() / "media", ignore_errors=True)
+
+
 def cache_dir() -> Path:
     base = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
     d = Path(base) / "chance-gtk"

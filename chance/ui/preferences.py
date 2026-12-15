@@ -53,7 +53,9 @@ class PreferencesDialog(Adw.PreferencesDialog):
             manual.add_row(r)
         add.add(manual)
 
-        view = Adw.PreferencesPage(title="Exibição", icon_name="preferences-desktop-appearance-symbolic")
+        from .prefs_pages import appearance_page, behaviour_groups, data_page
+        self.add(appearance_page(self))
+        view = Adw.PreferencesPage(title="Comportamento", icon_name="preferences-system-symbolic")
         self.add(view)
         g = Adw.PreferencesGroup(title="Conteúdo")
         view.add(g)
@@ -83,6 +85,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
         notif.connect("notify::active", lambda r, _p: self.settings.__setitem__("watch_notifications",
                                                                                  r.get_active()))
         g3.add(notif)
+        behaviour_groups(self, view)
 
         # --- filters ----------------------------------------------------
         fpage = Adw.PreferencesPage(title="Filtros", icon_name="view-conceal-symbolic")
@@ -133,6 +136,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
         opts.set_subtitle_selectable(True)
         help_g.add(opts)
 
+        self.add(data_page(self))
         self._fill_mine()
 
     def _fill_mine(self):

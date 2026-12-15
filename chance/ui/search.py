@@ -14,7 +14,7 @@ from .. import net  # noqa: E402
 from ..models import Thread  # noqa: E402
 from ..sites.archives import SearchQuery  # noqa: E402
 from ..spans import plain_text  # noqa: E402
-from ..util import relative_time  # noqa: E402
+from ..util import post_time  # noqa: E402
 from . import images  # noqa: E402
 
 
@@ -34,7 +34,7 @@ class ResultRow(Gtk.ListBoxRow):
             box.append(pic)
         texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3, hexpand=True)
         head = [f"<b>/{escape(post.board)}/</b>", escape(post.name or "Anonymous"),
-                f"Nº {post.id}", escape(relative_time(post.time))]
+                f"Nº {post.id}", escape(post_time(post.time))]
         if isinstance(item, Thread):
             head.insert(1, '<span foreground="#3584e4">thread</span>')
             if item.title:

@@ -4,6 +4,17 @@ Versão nativa para GNOME (GTK 4 + Libadwaita, em Python) do
 [Chance](https://github.com/moffatman/chan), o navegador de imageboards feito em
 Flutter por Callum Moffat. Licença GPL-3.0, a mesma do original.
 
+## Instalar (AppImage)
+
+1. Baixe o `Chance-x86_64.AppImage`.
+2. No Fedora, garanta as dependências (o GNOME já traz quase tudo):
+   `sudo dnf install python3-gobject gtk4 libadwaita gstreamer1-plugins-good webkitgtk6.0`
+3. Torne executável e abra: `chmod +x Chance-x86_64.AppImage && ./Chance-x86_64.AppImage`
+
+O AppImage usa o Python, o GTK 4 e a Libadwaita (1.5 ou mais nova) do sistema. Para gerar o seu:
+baixe o `runtime-x86_64` de https://github.com/AppImage/type2-runtime/releases e rode
+`./build-appimage.sh runtime-x86_64` (precisa do `squashfs-tools`).
+
 ## Rodar do código
 
 No Fedora:
@@ -15,7 +26,7 @@ cd chance-gtk
 ./chance-dev
 ```
 
-O AppImage vem no final do porte, depois de todas as fases. O `webkitgtk6.0` é opcional:
+O `webkitgtk6.0` é opcional:
 sem ele, quando um site exige o captcha dele o app abre a página no navegador e copia a resposta.
 
 ## O que já funciona
@@ -81,8 +92,18 @@ sem ele, quando um site exige o captcha dele o app abre a página no navegador e
   - jschan e LynxChan postam direto, com o captcha de grade ou de imagem dentro do app; 2ch e
     Karachan postam pela página do site. Reddit, Hacker News, fóruns e Futaba são só leitura,
     como no Chance.
+- Configurações e temas (fase 6):
+  - **Aparência**: temas do Chance (Chance claro e escuro, Yotsuba, Yotsuba B, Tomorrow, Photon),
+    seguir o sistema (forçar claro ou escuro) ou um **tema próprio** com cores escolhidas por você;
+    tamanho do texto; tamanho das miniaturas e dos cards do catálogo; data absoluta ou relativa;
+    mostrar ou esconder IDs, bandeiras e nomes padrão ("Anonymous").
+  - **Comportamento**: vídeos em loop, som, pasta fixa para salvar imagens (sem perguntar),
+    nome padrão ao postar, vigiar ao postar, além das opções que já existiam.
+  - **Dados**: espaço do cache de imagens e botão de limpar, por quanto tempo guardar o histórico,
+    apagar o histórico, **backup** das configurações (sites, favoritos, filtros) em JSON para
+    exportar e importar, e atalhos para abrir as pastas do app.
+  - Janela de **atalhos de teclado** (Ctrl+?) e janela **Sobre** com os créditos.
 - Layout adaptável: em janela estreita vira uma tela por vez, como no celular.
-- Tema claro e escuro do sistema.
 
 ## Fases
 
@@ -91,7 +112,7 @@ sem ele, quando um site exige o captcha dele o app abre a página no navegador e
 3. Local: abas, histórico, coleção salva, vigia de threads com notificações, filtros por regex ✔
 4. Postar: responder e criar threads, upload, captchas (WebKitGTK), cookies e Cloudflare ✔
 5. Demais tipos de site (todos os 19 do Chance) e arquivos ✔
-6. Configurações, temas e tradução; AppImage
+6. Configurações, temas, atalhos e AppImage ✔
 
 ## Testes
 
@@ -101,3 +122,9 @@ python3 tests/make_fixtures.py /tmp/fx          # dados de exemplo offline
 python3 tests/make_more_fixtures.py /tmp/fx     # dados dos sites da fase 5
 CHANCE_FIXTURES=/tmp/fx ./chance-dev            # abre o app com esses dados
 ```
+
+## Créditos
+
+O Chance é de Callum Moffat (https://github.com/moffatman/chan). Este porte não oficial para
+GNOME foi feito pelo Claude (Anthropic) em 2026, a pedido do Gabriel, reescrito em Python; a
+lógica dos sites segue a do original.
