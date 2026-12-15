@@ -20,9 +20,21 @@ sem ele, quando um site exige o captcha dele o app abre a página no navegador e
 
 ## O que já funciona
 
-- Sites: **testchan** (servidor de teste do Chance, tipo vichan/lainchan) e **4chan**;
-  dá para adicionar outros sites vichan/lainchan em Preferências, manualmente ou pela
-  lista oficial do Chance.
+- Sites: **testchan** (servidor de teste do Chance, tipo vichan/lainchan) e **4chan** já vêm prontos;
+  em Preferências dá para adicionar qualquer site da lista oficial do Chance, ou um site à mão.
+  Todos os 19 tipos de site do Chance funcionam (fase 5):
+  - imageboards vichan e variantes (lainchan, lainchan.org, wizchan, frenschan, erischan, soyjak,
+    8kun), 4chan, jschan, LynxChan, 8chan, 2ch (dvach), Futaba (2chan.net) e Karachan;
+  - **Reddit** e **Hacker News**, com comentários em árvore (recuo por nível) e pontos;
+  - fóruns **XenForo** e **JForum** (abre a primeira e a última página; as do meio têm link
+    para o site).
+  - Links sem imagem (Reddit, HN) aparecem como cartão com o domínio e abrem no navegador.
+- Arquivos (fase 5): quando uma thread some do site, o app busca a cópia num arquivo
+  (FoolFuuka, Fuuka ou Ayase Quart; o 4chan já vem com desuarchive, archived.moe, 4plebs, b4k e
+  palanq). A lupa do catálogo tem **Buscar nos arquivos**, com filtros de board, só threads, mídia e
+  ordem.
+- Se um site pede verificação de navegador (Cloudflare, DDoS-Guard etc.), o app abre a página
+  numa janelinha, você passa por ela, e os cookies voltam para o app.
 - Barra lateral com os boards do site, filtro e favoritos.
 - Catálogo em grade com miniatura, assunto, trecho, respostas/imagens e página;
   busca (Ctrl+F) e ordenação (bump, respostas, imagens, novas, antigas).
@@ -66,6 +78,9 @@ sem ele, quando um site exige o captcha dele o app abre a página no navegador e
   - Seus posts ficam marcados **(Você)**, e citações a eles também; a thread em que você posta passa a
     ser vigiada, e a notificação avisa quando alguém **responde você**.
   - Apagar o próprio post (ou só o arquivo) pelo menu do post, nos sites vichan/lainchan.
+  - jschan e LynxChan postam direto, com o captcha de grade ou de imagem dentro do app; 2ch e
+    Karachan postam pela página do site. Reddit, Hacker News, fóruns e Futaba são só leitura,
+    como no Chance.
 - Layout adaptável: em janela estreita vira uma tela por vez, como no celular.
 - Tema claro e escuro do sistema.
 
@@ -75,7 +90,7 @@ sem ele, quando um site exige o captcha dele o app abre a página no navegador e
 2. Mídia: galeria completa, vídeos, salvar em lote ✔
 3. Local: abas, histórico, coleção salva, vigia de threads com notificações, filtros por regex ✔
 4. Postar: responder e criar threads, upload, captchas (WebKitGTK), cookies e Cloudflare ✔
-5. Demais tipos de site (lynxchan, jschan, foolfuuka, Reddit, Hacker News, 2ch, futaba…) e arquivos
+5. Demais tipos de site (todos os 19 do Chance) e arquivos ✔
 6. Configurações, temas e tradução; AppImage
 
 ## Testes
@@ -83,5 +98,6 @@ sem ele, quando um site exige o captcha dele o app abre a página no navegador e
 ```sh
 python3 -m unittest discover -s tests          # motores de site e formatação
 python3 tests/make_fixtures.py /tmp/fx          # dados de exemplo offline
+python3 tests/make_more_fixtures.py /tmp/fx     # dados dos sites da fase 5
 CHANCE_FIXTURES=/tmp/fx ./chance-dev            # abre o app com esses dados
 ```

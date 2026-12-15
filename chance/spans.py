@@ -23,6 +23,23 @@ class Node:
     attrs: dict = field(default_factory=dict)
     children: list["Node"] = field(default_factory=list)
     text: str = ""
+    parent: "Node | None" = field(default=None, repr=False, compare=False)
+
+    def ancestors(self):
+        p = self.parent
+        while p is not None:
+            yield p
+            p = p.parent
+
+    def select(self, selector: str) -> list["Node"]:
+        return select(self, selector)
+
+    def select_one(self, selector: str) -> "Node | None":
+        r = select(self, selector)
+        return r[0] if r else None
+
+    def attr(self, name: str, default: str = "") -> str:
+        return self.attrs.get(name, default)
 
     @property
     def classes(self) -> set[str]:
@@ -43,13 +60,13 @@ class _Builder(HTMLParser):
         self.stack = [self.root]
 
     def handle_starttag(self, tag, attrs):
-        node = Node(tag, {k: (v or "") for k, v in attrs})
+        node = Node(tag, {k: (v or "") for k, v in attrs}, parent=self.stack[-1])
         self.stack[-1].children.append(node)
         if tag not in VOID:
             self.stack.append(node)
 
     def handle_startendtag(self, tag, attrs):
-        self.stack[-1].children.append(Node(tag, {k: (v or "") for k, v in attrs}))
+        self.stack[-1].children.append(Node(tag, {k: (v or "") for k, v in attrs}, parent=self.stack[-1]))
 
     def handle_endtag(self, tag):
         for i in range(len(self.stack) - 1, 0, -1):
@@ -58,7 +75,7 @@ class _Builder(HTMLParser):
                 return
 
     def handle_data(self, data):
-        self.stack[-1].children.append(Node(None, text=data))
+        self.stack[-1].children.append(Node(None, text=data, parent=self.stack[-1]))
 
 
 def parse_html(html: str) -> Node:
@@ -88,6 +105,8 @@ _URL_RE = re.compile(r"(?:https?://|www\.)[^\s<>\"']+[^\s<>\"'.,;:!?)\]]", re.I)
 _LAIN_QUOTE_RE = re.compile(r"/([^/]+)//?(?:res|thread)/(\d+)(?:\.html)?#q?(\d+)")
 _4CHAN_QUOTE_RE = re.compile(r"(?:(?://boards\.4chan(?:nel)?\.org)?/([^/]+)/thread/(\d+)[^#]*)?#p(\d+)")
 _DEAD_RE = re.compile(r">>(\d+)")
+_KARA_QUOTE_RE = re.compile(r"/([^/]+)/res/(\d+)\.html(?:#p(\d+))?$")
+_JSCHAN_QUOTE_RE = re.compile(r"/([^/]+)/thread/(\d+)\.html(?:#(\d+))?$")
 
 
 def _plain(text: str) -> list[Span]:
@@ -114,7 +133,12 @@ def _with_breaks(text: str) -> list[Span]:
     return out
 
 
+_FF_LINK_RE = re.compile(r"https?://[^/]+/([^/]+)/(post|thread)/(\d+)/?(?:#p?(\d+))?")
+
+
 def make_spans(html: str, board: str, thread_id: int, fmt: str = "lainchan") -> list[Span]:
+    if fmt == "foolfuuka":
+        html = html.replace("\n", "")
     root = parse_html(html.replace("<wbr>", "").replace("</a> <small>(OP)</small>", "</a>"))
 
     def wrap(kind: str, node: Node, **kw) -> Span:
@@ -127,11 +151,49 @@ def make_spans(html: str, board: str, thread_id: int, fmt: str = "lainchan") -> 
                 out.extend(_plain(n.text))
                 continue
             t, cls = n.tag, n.classes
+            if "display:none" in n.attrs.get("style", "").replace(" ", ""):
+                continue
             if t == "br":
                 out.append(Span("br"))
             elif t == "a" and n.attrs.get("href") is not None:
                 href = n.attrs["href"]
                 m = None
+                if fmt == "foolfuuka" and "backlink" in cls:
+                    m = _FF_LINK_RE.match(href)
+                    if m:
+                        pid = int(m.group(3))
+                        if m.group(2) == "thread":
+                            out.append(Span("quotelink", board=m.group(1), thread_id=pid,
+                                            post_id=int(m.group(4) or pid)))
+                        else:
+                            out.append(Span("quotelink", board=m.group(1),
+                                            thread_id=thread_id if pid == thread_id else None, post_id=pid))
+                        continue
+                if fmt == "karachan" and "quotelink" in cls:
+                    m = _KARA_QUOTE_RE.search(href)
+                    if m:
+                        tid = int(m.group(2))
+                        out.append(Span("quotelink", board=m.group(1), thread_id=tid,
+                                        post_id=int(m.group(3) or tid)))
+                        continue
+                    m = _DEAD_RE.search(n.inner_text())
+                    if m:
+                        out.append(Span("deadlink", board=board, post_id=int(m.group(1))))
+                        continue
+                if fmt == "fuuka":
+                    m = re.match(r"^#p(\d+)$", href) or re.search(r"/([a-zA-Z0-9]+)/post/S?(\d+)$", href)
+                    if m:
+                        pid = int(m.groups()[-1])
+                        out.append(Span("quotelink", board=m.group(1) if m.lastindex == 2 else board,
+                                        thread_id=thread_id if m.lastindex == 1 else None, post_id=pid))
+                        continue
+                if fmt == "jschan" and "quote" in cls:
+                    m = _JSCHAN_QUOTE_RE.search(href)
+                    if m:
+                        tid = int(m.group(2))
+                        out.append(Span("quotelink", board=m.group(1), thread_id=tid,
+                                        post_id=int(m.group(3) or tid)))
+                        continue
                 if fmt == "4chan" and ("quotelink" in cls or href.startswith("#p")):
                     m = _4CHAN_QUOTE_RE.search(href)
                     if m:
@@ -147,6 +209,8 @@ def make_spans(html: str, board: str, thread_id: int, fmt: str = "lainchan") -> 
                         continue
                 if href.startswith("//"):
                     href = "https:" + href
+                elif fmt == "reddit" and href.startswith("/"):
+                    href = "https://www.reddit.com" + href
                 txt = n.inner_text().strip()
                 if fmt == "4chan" and href.startswith("/") and txt.startswith(">>>"):
                     out.append(Span("link", href=href, text=txt))
@@ -162,7 +226,7 @@ def make_spans(html: str, board: str, thread_id: int, fmt: str = "lainchan") -> 
                 text = n.inner_text()
                 if "dead-cite" in cls and _DEAD_RE.match(text):
                     out.append(Span("deadlink", board=board, post_id=int(_DEAD_RE.match(text).group(1))))
-                elif fmt == "4chan" and t == "s":
+                elif fmt in ("4chan", "karachan") and t == "s":
                     out.append(wrap("spoiler", n))
                 else:
                     out.append(wrap("strike", n))
@@ -174,13 +238,31 @@ def make_spans(html: str, board: str, thread_id: int, fmt: str = "lainchan") -> 
                         out.append(Span("deadlink", board=board, post_id=int(m.group(1))))
                     else:
                         out.append(Span("text", text=text))
-                elif cls & {"quote", "unkfunc"}:
+                elif fmt == "foolfuuka" and "greentext" in cls and n.select_one("a.backlink"):
+                    out.extend(visit(n.children))
+                elif cls & {"quote", "unkfunc", "greentext", "greenText"}:
                     out.append(wrap("quote", n))
-                elif cls & {"quote2", "rquote"}:
+                elif cls & {"quote2", "rquote", "pinktext", "redText", "dice"}:
                     out.append(wrap("pink", n))
+                elif cls & {"bold"}:
+                    out.append(wrap("bold", n))
+                elif cls & {"em"}:
+                    out.append(wrap("italic", n))
+                elif cls & {"underline"}:
+                    out.append(wrap("underline", n))
+                elif cls & {"strike"}:
+                    out.append(wrap("strike", n))
+                elif cls & {"title"} and fmt == "jschan":
+                    out.append(wrap("heading", n))
+                elif cls & {"mono", "code"} and fmt == "jschan":
+                    out.append(Span("code", text=n.inner_text().rstrip()))
+                elif cls & {"big"}:
+                    out.append(wrap("big", n))
+                elif cls & {"detected"}:
+                    out.extend(visit(n.children))
                 elif "quote3" in cls:
                     out.append(wrap("blue", n))
-                elif "spoiler" in cls:
+                elif cls & {"spoiler", "md-spoiler-text"}:
                     out.append(wrap("spoiler", n))
                 elif "heading" in cls:
                     out.append(wrap("heading", n))
@@ -204,8 +286,22 @@ def make_spans(html: str, board: str, thread_id: int, fmt: str = "lainchan") -> 
                         out.extend(visit(n.children))
             elif t == "font" and "color" in n.attrs:
                 out.append(wrap("color", n, color=n.attrs["color"]))
+            elif t == "blockquote":
+                inner = visit(n.children)
+                while inner and inner[-1].kind == "br":
+                    inner.pop()
+                out.append(Span("quote", children=inner))
+                out.append(Span("br"))
+            elif t in ("h1", "h2", "h3", "h4", "h5", "h6"):
+                out.append(wrap("heading", n))
+                out.append(Span("br"))
+            elif t == "hr":
+                out.append(Span("text", text="———"))
+                out.append(Span("br"))
             elif t == "p":
                 kind = "quote" if "quote" in cls else None
+                if kind is None and fmt == "hackernews" and n.inner_text().lstrip().startswith(">"):
+                    kind = "quote"
                 inner = visit(n.children)
                 out.append(Span(kind, children=inner) if kind else Span("group", children=inner))
                 out.append(Span("br"))
@@ -224,6 +320,10 @@ def make_spans(html: str, board: str, thread_id: int, fmt: str = "lainchan") -> 
                         out.append(Span("text", text=prefix + li.inner_text().strip()))
                         out.append(Span("br"))
                         i += 1
+            elif t == "div" and "backlink" in cls:
+                continue
+            elif t == "a" and cls & {"u-anchorTarget"}:
+                continue
             elif t in ("script", "style", "wbr", "img"):
                 continue
             else:
@@ -343,6 +443,26 @@ def to_markup(spans, palette: Palette | None = None, *, op_id: int | None = None
     return r(spans)
 
 
+def inner_html(node) -> str:
+    """Serialise a parsed node's children back to HTML (for post bodies)."""
+    from html import escape
+    out = []
+
+    def walk(n):
+        if n.tag is None:
+            out.append(escape(n.text, quote=False))
+            return
+        attrs = "".join(f' {k}="{escape(v)}"' for k, v in n.attrs.items())
+        out.append(f"<{n.tag}{attrs}>")
+        for c in n.children:
+            walk(c)
+        if n.tag not in ("br", "img", "wbr", "hr", "input"):
+            out.append(f"</{n.tag}>")
+    for c in node.children:
+        walk(c)
+    return "".join(out)
+
+
 def strip_html(text: str | None) -> str:
     if not text:
         return ""
@@ -359,3 +479,94 @@ def find_all(node: Node, pred) -> list[Node]:
             out.append(n)
         stack.extend(reversed(n.children))
     return out
+
+
+# --- tiny CSS selector engine (enough for the HTML scrapers in sites/) -------
+
+def _parse_compound(text: str):
+    """'div.post#p1[data-x="y"]' -> (tag, [classes], id, [(attr, op, val)])"""
+    tag, classes, ident, attrs = None, [], None, []
+    pos = 0
+    m = re.match(r"[a-zA-Z0-9*-]+", text)
+    if m:
+        tag = m.group(0).lower()
+        pos = m.end()
+    for m in re.finditer(r"\.([\w-]+)|#([\w-]+)|\[([\w:-]+)(?:([\^$*~]?=)[\"']?([^\"'\]]*)[\"']?)?\]", text[pos:]):
+        if m.group(1):
+            classes.append(m.group(1))
+        elif m.group(2):
+            ident = m.group(2)
+        else:
+            attrs.append((m.group(3), m.group(4), m.group(5)))
+    return tag, classes, ident, attrs
+
+
+def _matches(n: Node, comp) -> bool:
+    tag, classes, ident, attrs = comp
+    if n.tag is None or n.tag == "root":
+        return False
+    if tag and tag != "*" and n.tag != tag:
+        return False
+    if classes and not set(classes) <= n.classes:
+        return False
+    if ident and n.attrs.get("id") != ident:
+        return False
+    for name, op, val in attrs:
+        if name not in n.attrs:
+            return False
+        have = n.attrs[name]
+        if op == "=" and have != val:
+            return False
+        if op == "^=" and not have.startswith(val):
+            return False
+        if op == "$=" and not have.endswith(val):
+            return False
+        if op == "*=" and val not in have:
+            return False
+        if op == "~=" and val not in have.split():
+            return False
+    return True
+
+
+def select(root: Node, selector: str) -> list[Node]:
+    """Supports compounds (tag.class#id[attr op val]), descendant ' ' and
+    child '>' combinators, and comma-separated groups. Document order."""
+    out: list[Node] = []
+    seen = set()
+    for group in selector.split(","):
+        tokens = re.findall(r">|[^\s>]+", group.strip())
+        steps = []      # [(combinator, compound)]
+        comb = " "
+        for t in tokens:
+            if t == ">":
+                comb = ">"
+                continue
+            steps.append((comb, _parse_compound(t)))
+            comb = " "
+        if not steps:
+            continue
+        for n in find_all(root, lambda n: _matches(n, steps[-1][1])):
+            if _match_chain(n, steps, len(steps) - 1, root) and id(n) not in seen:
+                seen.add(id(n))
+                out.append(n)
+    if "," in selector:
+        order = {id(n): i for i, n in enumerate(find_all(root, lambda n: id(n) in seen))}
+        out.sort(key=lambda n: order[id(n)])
+    return out
+
+
+def _match_chain(n: Node, steps, i, root) -> bool:
+    if i == 0:
+        return True
+    comb = steps[i][0]
+    comp = steps[i - 1][1]
+    p = n.parent
+    if comb == ">":
+        return p is not None and p is not root.parent and _matches(p, comp) and _match_chain(p, steps, i - 1, root)
+    while p is not None:
+        if _matches(p, comp) and _match_chain(p, steps, i - 1, root):
+            return True
+        if p is root:
+            break
+        p = p.parent
+    return False

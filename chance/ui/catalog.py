@@ -11,6 +11,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 from .. import filters, net  # noqa: E402
+from ..models import AttachmentType  # noqa: E402
 from ..spans import plain_text  # noqa: E402
 from ..util import relative_time  # noqa: E402
 from . import images  # noqa: E402
@@ -64,6 +65,13 @@ class ThreadCard(Gtk.Box):
             self.remove_css_class("chance-filtered")
         op = thread.op
         a = thread.attachments[0] if thread.attachments else None
+        link = ""
+        if a is not None and not a.thumbnail_url:
+            if a.type == AttachmentType.URL:
+                link = f"🔗 {escape(a.filename or a.url)} · "
+            else:
+                link = "🎞 vídeo · " if a.type.is_video else ""
+            a = None
         self.pic.set_visible(a is not None)
         if a is not None:
             images.set_picture(self.pic, a.thumbnail_url)
@@ -88,7 +96,7 @@ class ThreadCard(Gtk.Box):
             new = max(0, thread.reply_count + 1 - state.post_count)
             if new:
                 page += f" · <b>{new} novas</b>"
-        self.meta.set_markup(f"<b>{thread.reply_count}</b> R · <b>{thread.image_count}</b> I{page} · "
+        self.meta.set_markup(f"{link}<b>{thread.reply_count}</b> R · <b>{thread.image_count}</b> I{page} · "
                              f"{escape(relative_time(thread.time))}")
 
 
@@ -150,7 +158,14 @@ class CatalogPage(Adw.NavigationPage):
 
         self.search_bar = Gtk.SearchBar()
         self.search_entry = Gtk.SearchEntry(placeholder_text="Buscar no catálogo", hexpand=True)
-        clamp = Adw.Clamp(maximum_size=500, child=self.search_entry)
+        sbox = Gtk.Box(spacing=6)
+        sbox.append(self.search_entry)
+        if site.archives:
+            arch = Gtk.Button(icon_name="document-open-recent-symbolic",
+                              tooltip_text="Buscar nos arquivos (posts antigos e threads apagadas)")
+            arch.connect("clicked", lambda *_: self.open_archive_search())
+            sbox.append(arch)
+        clamp = Adw.Clamp(maximum_size=560, child=sbox)
         self.search_bar.set_child(clamp)
         self.search_bar.connect_entry(self.search_entry)
         self.search_btn.bind_property("active", self.search_bar, "search-mode-enabled",
@@ -192,6 +207,10 @@ class CatalogPage(Adw.NavigationPage):
                 self.composer.revealer.set_reveal_child(True)
         self.set_child(tv)
         self.reload()
+
+    def open_archive_search(self):
+        from .search import ArchiveSearchPage
+        self.window.nav.push(ArchiveSearchPage(self.window, self.site, self.board, self.search_entry.get_text()))
 
     def _posted(self, receipt):
         self.window.toast("Thread criada")
@@ -287,6 +306,8 @@ class CatalogPage(Adw.NavigationPage):
         self._refilter()
 
     def _failed(self, exc):
+        if self.window.handle_gateway(exc, self.reload, self.site.name):
+            return
         self.error.set_description(str(exc))
         if not self.threads:
             self.stack.set_visible_child_name("error")

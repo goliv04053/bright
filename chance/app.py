@@ -36,6 +36,7 @@ CSS = """
 .chance-count { background: @accent_bg_color; color: @accent_fg_color; border-radius: 99px; padding: 0 7px;
                 font-size: 0.8em; font-weight: bold; min-width: 12px; }
 .chance-filtered { border-left: 4px solid @accent_color; }
+.chance-post.chance-nested { border-left: 2px solid alpha(@borders, 0.9); padding-left: 8px; }
 .chance-hidden-stub { opacity: 0.6; }
 .chance-new-marker { color: @accent_color; font-weight: bold; font-size: 0.85em; }
 .chance-strip-item { padding: 2px; border-radius: 6px; border: 2px solid transparent; }
@@ -43,6 +44,9 @@ CSS = """
 .chance-composer-revealer { background: @headerbar_bg_color; border-top: 1px solid alpha(currentColor, .15); }
 .chance-composer-text { background: transparent; min-height: 72px; }
 .chance-file-chip { padding: 4px; }
+.chance-captcha-cell { background: transparent; border-radius: 0; box-shadow: none; min-width: 0; min-height: 0; padding: 0; border: 1px solid alpha(white, .4); }
+.chance-captcha-cell:hover { background: alpha(@accent_bg_color, .15); }
+.chance-captcha-cell:checked { background: alpha(@accent_bg_color, .45); outline: 2px solid @accent_bg_color; outline-offset: -2px; }
 """
 
 

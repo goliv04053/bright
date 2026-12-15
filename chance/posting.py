@@ -84,13 +84,35 @@ class TextQuestion:
 
 @dataclass
 class ImageCaptcha:
-    image: bytes
+    """Type the text in a picture. fetch() (blocking) returns
+    (image_bytes, extra_form_fields); the UI calls it again for a new image."""
+    fetch: object
     field: str
-    extra_fields: dict = field(default_factory=dict)
+    question: str = "Digite o texto da imagem"
+
+
+@dataclass
+class GridCaptcha:
+    """Pick the matching cells of an image split into size×size squares
+    (jschan's grid captcha). The answer is the sorted list of cell indexes."""
+    fetch: object
+    field: str
+    question: str = "Selecione os ícones preenchidos"
+    size: int = 4
 
 
 def random_password(n: int = 12) -> str:
     return secrets.token_hex(n // 2)
+
+
+def _file_part(boundary, k, f) -> list[bytes]:
+    if f is None:
+        return [f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"; filename=\"\"\r\n"
+                "Content-Type: application/octet-stream\r\n\r\n\r\n".encode()]
+    name = f.send_name.replace('"', "_")
+    ctype = mimetypes.guess_type(name)[0] or "application/octet-stream"
+    return [f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"; filename=\"{name}\"\r\n"
+            f"Content-Type: {ctype}\r\n\r\n".encode("utf-8"), Path(f.path).read_bytes(), b"\r\n"]
 
 
 def encode_multipart(fields: dict, files: dict[str, DraftFile]) -> tuple[bytes, str]:
@@ -99,20 +121,16 @@ def encode_multipart(fields: dict, files: dict[str, DraftFile]) -> tuple[bytes, 
     for k, v in fields.items():
         if v is None:
             continue
-        out.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n".encode())
-        out.append(str(v).encode("utf-8"))
-        out.append(b"\r\n")
+        for item in (v if isinstance(v, (list, tuple)) else [v]):
+            out.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n".encode())
+            out.append(str(item).encode("utf-8"))
+            out.append(b"\r\n")
     for k, f in files.items():
-        if f is None:
-            out.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"; filename=\"\"\r\n"
-                       "Content-Type: application/octet-stream\r\n\r\n\r\n".encode())
+        if isinstance(f, (list, tuple)):
+            for one in f:
+                out.extend(_file_part(boundary, k, one))
             continue
-        name = f.send_name.replace('"', "_")
-        ctype = mimetypes.guess_type(name)[0] or "application/octet-stream"
-        out.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"; filename=\"{name}\"\r\n"
-                   f"Content-Type: {ctype}\r\n\r\n".encode("utf-8"))
-        out.append(Path(f.path).read_bytes())
-        out.append(b"\r\n")
+        out.extend(_file_part(boundary, k, f))
     out.append(f"--{boundary}--\r\n".encode())
     return b"".join(out), f"multipart/form-data; boundary={boundary}"
 
@@ -125,23 +143,35 @@ class FormResponse:
     redirected: bool
 
 
-def post_form(url: str, fields: dict, files: dict, headers: dict | None = None) -> FormResponse:
+def post_form(url: str, fields: dict, files: dict, headers: dict | None = None,
+              urlencoded: bool = False, follow: bool = True) -> FormResponse:
     """POST multipart through the shared cookie jar. Follows redirects and
     reports the final URL (vichan redirects to the new post)."""
     fx = net._fixture_path(url)
     if fx is not None:
         # Tests: echo a canned answer from DIR/host/path.response if present
         resp = fx.with_name(fx.name + ".response")
-        net.LAST_FIXTURE_POST = {"url": url, "fields": fields, "files": {k: (f.send_name if f else None)
-                                                                          for k, f in files.items()}}
+        def name(f):
+            if isinstance(f, (list, tuple)):
+                return [x.send_name for x in f]
+            return f.send_name if f else None
+        net.LAST_FIXTURE_POST = {"url": url, "fields": fields, "headers": headers or {},
+                                 "files": {k: name(f) for k, f in files.items()}}
         if resp.is_file():
             return FormResponse(200, url, resp.read_text(), False)
         raise net.HTTPError(404, url)
-    body, ctype = encode_multipart(fields, files)
+    if urlencoded:
+        import urllib.parse
+        body = urllib.parse.urlencode([(k, x) for k, v in fields.items() if v is not None
+                                       for x in (v if isinstance(v, (list, tuple)) else [v])]).encode()
+        ctype = "application/x-www-form-urlencoded"
+    else:
+        body, ctype = encode_multipart(fields, files)
     req = urllib.request.Request(url, data=body, method="POST", headers={
         "User-Agent": net.USER_AGENT, "Content-Type": ctype, **(headers or {})})
+    opener = net._opener if follow else net.no_redirect_opener()
     try:
-        with net._opener.open(req, timeout=120) as r:
+        with opener.open(req, timeout=120) as r:
             text = r.read().decode("utf-8", "replace")
             return FormResponse(r.status, r.geturl(), text, r.geturl() != url)
     except urllib.error.HTTPError as e:

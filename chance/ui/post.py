@@ -49,6 +49,16 @@ class AttachmentThumb(Gtk.Button):
             pw, ph = max(40, int(size * w / max(h, 1))), size
         pic.set_size_request(pw, ph)
         overlay.set_child(pic)
+        if attachment.type.value == "url" and not attachment.thumbnail_url:
+            from urllib.parse import urlsplit
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.CENTER)
+            box.append(Gtk.Image(icon_name="web-browser-symbolic", pixel_size=32))
+            host = Gtk.Label(label=urlsplit(attachment.url).netloc.removeprefix("www."),
+                             ellipsize=Pango.EllipsizeMode.END, max_width_chars=14)
+            host.add_css_class("caption")
+            box.append(host)
+            box.set_size_request(pw, min(ph, 90))
+            overlay.set_child(box)
         if attachment.type.is_video or attachment.type.value in ("mp3", "pdf", "swf", "url"):
             badge = Gtk.Label(label=attachment.ext.lstrip(".").upper() or attachment.type.value.upper())
             badge.add_css_class("chance-badge")
@@ -136,6 +146,11 @@ class PostWidget(Gtk.Box):
     def bind(self, post: Post) -> None:
         self.post = post
         ctx = self.ctx
+        self.set_margin_start(12 + (0 if self.in_popover else min(post.depth, 8) * 16))
+        if post.depth and not self.in_popover:
+            self.add_css_class("chance-nested")
+        else:
+            self.remove_css_class("chance-nested")
         reason = None if self.in_popover else getattr(ctx, "hidden_reason", lambda p: None)(post)
         self.stub.set_visible(reason is not None)
         for w in (self.header, self.content, self.replies_btn):
@@ -143,6 +158,8 @@ class PostWidget(Gtk.Box):
         if reason is not None:
             self.stub_label.set_label(f"Nº {post.id} escondido ({reason})")
             return
+        # page marker of a forum thread (pages not loaded): only the text
+        self.header.set_visible(post.id > 0)
         fres = getattr(ctx, "filter_result", lambda p: None)(post)
         if fres is not None and fres.highlight is not None:
             self.add_css_class("chance-filtered")
@@ -170,6 +187,8 @@ class PostWidget(Gtk.Box):
             parts.append(f'<span background="{c}" foreground="white"> {escape(post.poster_id)} </span>')
         if post.flag:
             parts.append(f'<span foreground="{pal.dim}">[{escape(post.flag.name)}]</span>')
+        if post.score is not None:
+            parts.append(f'<span foreground="#e66100">▲ {post.score}</span>')
         parts.append(f'<span foreground="{pal.dim}">{escape(relative_time(post.time))}</span>')
         parts.append(f'<a href="post:{post.id}"><span foreground="{pal.dim}" underline="none">'
                      f'Nº {post.id}</span></a>')

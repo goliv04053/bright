@@ -35,6 +35,16 @@ class SiteLainchan(Site):
         self.sys_url = data.get("sysUrl") or self.base_url
         self.turnstile_key = data.get("turnstileSiteKey")
 
+    def extra_headers(self, host=None) -> dict:
+        return {}
+
+    def captcha_request(self, board, thread_id):
+        """A captcha the app can show itself (posting.ImageCaptcha…), or None."""
+        return None
+
+    def posting_fields(self, draft, fields):
+        """Last chance for a variant to add its own form fields."""
+
     @property
     def root(self) -> str:
         return f"https://{self.base_url}{self.base_path}"
@@ -131,7 +141,7 @@ class SiteLainchan(Site):
 
     # --- API -------------------------------------------------------------
     def get_boards(self):
-        data = net.get_json(f"{self.root}/boards.json")
+        data = net.get_json(f"{self.root}/boards.json", headers=self.extra_headers())
         boards = data["boards"] if isinstance(data, dict) else data
         return [Board(name=b["board"], title=unescape(b.get("title") or ""),
                       is_worksafe=b.get("ws_board", 1) == 1,
@@ -139,7 +149,7 @@ class SiteLainchan(Site):
                       files_per_post=self.files_per_post) for b in boards]
 
     def get_catalog(self, board):
-        pages = net.get_json(f"{self.root}/{board}/catalog.json")
+        pages = net.get_json(f"{self.root}/{board}/catalog.json", headers=self.extra_headers())
         threads = []
         for page in pages:
             for td in page.get("threads") or []:
@@ -156,7 +166,7 @@ class SiteLainchan(Site):
         return threads
 
     def get_thread(self, board, thread_id):
-        data = net.get_json(f"{self.root}/{board}/{self.res}/{thread_id}.json")
+        data = net.get_json(f"{self.root}/{board}/{self.res}/{thread_id}.json", headers=self.extra_headers())
         posts = [self.make_post(board, thread_id, p) for p in data.get("posts") or []]
         if not posts:
             raise net.HTTPError(404, self.web_url(board, thread_id))
@@ -182,7 +192,7 @@ class SiteLainchan(Site):
             raise WebPostingRequired("Este site usa Cloudflare Turnstile")
         referer = self.web_url(draft.board, draft.thread_id) if draft.thread_id else \
             f"{self.root}/{draft.board}/index.html"
-        page = net.get_text(referer)
+        page = net.get_text(referer, headers=self.extra_headers())
         doc = parse_html(page)
         forms = find_all(doc, lambda n: n.tag == "form" and n.attrs.get("name") == "post")
         form = forms[0] if forms else doc
@@ -228,9 +238,15 @@ class SiteLainchan(Site):
                     fields[f"{key}-spoilered"] = "true"
         if "doPost" in (form.attrs.get("onsubmit") or ""):
             fields["json_response"] = "1"
+        captcha = self.captcha_request(draft.board, draft.thread_id)
+        if captcha is not None:
+            if captcha.field not in answers:
+                raise CaptchaNeeded(captcha)
+        fields.update({k: v for k, v in answers.items() if k != "simple_spam"})
+        self.posting_fields(draft, fields)
         started = time.time() - 5
         resp = post_form(self.post_url(), fields, files, headers={
-            "Origin": f"https://{self.base_url}", "Referer": referer})
+            "Origin": f"https://{self.base_url}", "Referer": referer, **self.extra_headers()})
         return self._parse_post_response(draft, resp, password, started, last_known)
 
     @staticmethod

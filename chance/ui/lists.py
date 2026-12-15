@@ -103,6 +103,10 @@ class SideList(Gtk.Box):
             self.listbox.append(r)
         self.stack.set_visible_child_name("list" if rows else "empty")
 
+    def board_label(self, key, board):
+        site = self.window.site_for(key)
+        return site.format_board(board) if site else f"/{board}/"
+
     def site_label(self, key):
         return self.window.settings["sites"].get(key, {}).get("name", key)
 
@@ -119,7 +123,7 @@ class WatchedList(SideList):
         s = self.window.storage
         rows = []
         for st in s.watched():
-            parts = [f"/{st.board}/", self.site_label(st.site)]
+            parts = [self.board_label(st.site, st.board), self.site_label(st.site)]
             if st.dead:
                 parts.append("morta")
             rows.append(ThreadRow(self.window, st, " · ".join(parts),
@@ -143,7 +147,7 @@ class SavedList(SideList):
         s = self.window.storage
         rows = []
         for st in s.saved_threads():
-            rows.append(ThreadRow(self.window, st, f"/{st.board}/ · {self.site_label(st.site)} · "
+            rows.append(ThreadRow(self.window, st, f"{self.board_label(st.site, st.board)} · {self.site_label(st.site)} · "
                                                    f"salva {_ago(st.saved_at)}",
                                   on_remove=self._unsave, remove_label="Remover dos salvos"))
         posts = s.saved_posts()
@@ -185,7 +189,7 @@ class HistoryList(SideList):
 
     def refresh(self):
         s = self.window.storage
-        rows = [ThreadRow(self.window, st, f"/{st.board}/ · {self.site_label(st.site)} · {_ago(st.opened_at)}",
+        rows = [ThreadRow(self.window, st, f"{self.board_label(st.site, st.board)} · {self.site_label(st.site)} · {_ago(st.opened_at)}",
                           on_remove=lambda st: s.remove_from_history(st.site, st.board, st.thread_id),
                           remove_label="Tirar do histórico")
                 for st in s.history()]
