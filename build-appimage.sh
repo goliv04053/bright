@@ -20,10 +20,11 @@ cp packaging/$ID.metainfo.xml $A/usr/share/metainfo/
 for d in chance/data/icons/hicolor/*/apps; do
     size=$(basename "$(dirname "$d")")
     mkdir -p $A/usr/share/icons/hicolor/$size/apps
-    cp $d/$ID.png $A/usr/share/icons/hicolor/$size/apps/
+    cp $d/$ID* $A/usr/share/icons/hicolor/$size/apps/
 done
-cp chance/data/icons/hicolor/256x256/apps/$ID.png $A/$ID.png
-ln -sf $ID.png $A/.DirIcon
+# the AppImage's own icon: the scalable SVG, and a PNG for .DirIcon
+cp chance/data/icons/hicolor/scalable/apps/$ID.svg $A/$ID.svg
+cp chance/data/icons/hicolor/256x256/apps/$ID.png $A/.DirIcon
 rm -f build/chance.squashfs Chance-x86_64.AppImage
 mksquashfs $A build/chance.squashfs -root-owned -noappend -comp zstd -quiet
 cat "$RUNTIME" build/chance.squashfs > Chance-x86_64.AppImage
