@@ -375,16 +375,16 @@ class Composer(Gtk.Box):
             self._web_post(draft, exc.reason)
         elif isinstance(exc, PostFailed):
             self._error(str(exc))
-        elif isinstance(exc, net.HTTPError):
-            self._error(f"O site respondeu com erro {exc.status}.")
         else:
-            self._error(f"Não foi possível enviar: {exc}")
+            from ..errors import describe
+            self._error(f"Não foi possível enviar: {describe(exc)}")
 
     def _ask_question(self, q: TextQuestion, answers):
         dlg = Adw.AlertDialog(heading="Pergunta anti-spam", body=q.question)
         entry = Gtk.Entry(activates_default=True)
         dlg.set_extra_child(entry)
         dlg.add_response("cancel", "Cancelar")
+        dlg.set_close_response("cancel")
         dlg.add_response("send", "Enviar")
         dlg.set_response_appearance("send", Adw.ResponseAppearance.SUGGESTED)
         dlg.set_default_response("send")
@@ -432,6 +432,7 @@ class Composer(Gtk.Box):
         box.append(row)
         dlg.set_extra_child(box)
         dlg.add_response("cancel", "Cancelar")
+        dlg.set_close_response("cancel")
         dlg.add_response("send", "Enviar")
         dlg.set_response_appearance("send", Adw.ResponseAppearance.SUGGESTED)
         dlg.set_default_response("send")

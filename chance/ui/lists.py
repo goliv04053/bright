@@ -131,9 +131,7 @@ class WatchedList(SideList):
         self.set_rows(rows)
 
     def _unwatch(self, st):
-        s = self.window.storage
-        s._upsert(st.site, st.board, st.thread_id, watched=0)
-        s._changed("watch")
+        self.window.unwatch(st.site, st.board, st.thread_id)
 
 
 class SavedList(SideList):
@@ -172,9 +170,7 @@ class SavedList(SideList):
         self.set_rows(rows)
 
     def _unsave(self, st):
-        s = self.window.storage
-        s._upsert(st.site, st.board, st.thread_id, saved_at=None, data=None)
-        s._changed("saved")
+        self.window.unsave(st.site, st.board, st.thread_id)
 
 
 class HistoryList(SideList):
@@ -183,22 +179,25 @@ class HistoryList(SideList):
                          "As threads que você abrir aparecem aqui.")
         clear = Gtk.Button(label="Limpar histórico", hexpand=True)
         clear.add_css_class("destructive-action")
-        clear.connect("clicked", self._confirm_clear)
+        clear.connect("clicked", self._clear)
         self.footer.append(clear)
 
     def refresh(self):
         s = self.window.storage
         rows = [ThreadRow(self.window, st, f"{self.board_label(st.site, st.board)} · {self.site_label(st.site)} · {_ago(st.opened_at)}",
-                          on_remove=lambda st: s.remove_from_history(st.site, st.board, st.thread_id),
+                          on_remove=self._remove,
                           remove_label="Tirar do histórico")
                 for st in s.history()]
         self.set_rows(rows)
 
-    def _confirm_clear(self, *_):
-        dlg = Adw.AlertDialog(heading="Limpar o histórico?",
-                              body="As threads salvas e vigiadas continuam onde estão.")
-        dlg.add_response("cancel", "Cancelar")
-        dlg.add_response("clear", "Limpar")
-        dlg.set_response_appearance("clear", Adw.ResponseAppearance.DESTRUCTIVE)
-        dlg.connect("response", lambda _d, r: r == "clear" and self.window.storage.clear_history())
-        dlg.present(self.window)
+    def _remove(self, st):
+        s = self.window.storage
+        s.remove_from_history(st.site, st.board, st.thread_id)
+        key = [(st.site, st.board, st.thread_id)]
+        self.window.undo_toast("Thread tirada do histórico", lambda: s.restore_history(key))
+
+    def _clear(self, *_):
+        s = self.window.storage
+        keys = s.clear_history()
+        if keys:
+            self.window.undo_toast("Histórico limpo", lambda: s.restore_history(keys))

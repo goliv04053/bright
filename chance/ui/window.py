@@ -17,11 +17,13 @@ from .catalog import CatalogPage  # noqa: E402
 from .lists import HistoryList, SavedList, WatchedList  # noqa: E402
 from .thread import ThreadPage  # noqa: E402
 from .viewer import MediaViewer  # noqa: E402
+from . import widgets  # noqa: E402
 
 
 class _WindowState(GObject.Object):
-    """Window-wide flags that page header buttons follow through bindings."""
+    """Window-wide flags that page widgets follow through bindings."""
     narrow = GObject.Property(type=bool, default=False)
+    offline = GObject.Property(type=bool, default=False)
 
 
 class BoardRow(Adw.ActionRow):
@@ -84,6 +86,10 @@ class ChanceWindow(Adw.ApplicationWindow):
         self.toasts.set_child(self.split)
         self.set_content(self.toasts)
         self.state = _WindowState()
+        net.on_offline_changed(lambda v: self.state.set_property("offline", v))
+        monitor = Gio.NetworkMonitor.get_default()
+        monitor.connect("notify::network-available",
+                        lambda m, _p: self.state.set_property("offline", not m.get_network_available()))
 
         bp = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 720sp"))
         bp.add_setter(self.split, "collapsed", True)
@@ -200,8 +206,7 @@ class ChanceWindow(Adw.ApplicationWindow):
         sw = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
         sw.set_child(self.board_list)
         self.side_stack.add_named(sw, "list")
-        self.side_stack.add_named(Gtk.Spinner(spinning=True, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER,
-                                              width_request=24, height_request=24), "loading")
+        self.side_stack.add_named(widgets.spinner(24), "loading")
         self.side_error = Adw.StatusPage(icon_name="network-error-symbolic", title="Sem boards")
         self.side_error.add_css_class("compact")
         retry = Gtk.Button(label="Tentar de novo", halign=Gtk.Align.CENTER)
@@ -375,7 +380,8 @@ class ChanceWindow(Adw.ApplicationWindow):
                 return
             if site is not self.site:
                 return
-            self.side_error.set_description(str(exc))
+            from .. import errors
+            self.side_error.set_description(errors.describe(exc))
             self.side_stack.set_visible_child_name("error")
 
         net.submit(site.get_boards, callback=ok, error=fail)
@@ -664,11 +670,41 @@ class ChanceWindow(Adw.ApplicationWindow):
         self._on_tab_switched()
 
     # --- navigation -------------------------------------------------------------
-    def handle_gateway(self, exc, retry, site_name="") -> bool:
-        """If exc is a browser check, open it in the in-app browser and retry
-        afterwards. Returns True when it took care of the error."""
+    def page_banners(self, tv, retry):
+        """Banners under a page's header bar: no connection (shared by every
+        page) and the site's browser check. Returns the browser-check banner."""
+        offline = Adw.Banner(title="Sem conexão com a internet", button_label="Tentar de novo")
+        offline.connect("button-clicked", lambda *_: retry())
+        self.state.bind_property("offline", offline, "revealed", GObject.BindingFlags.SYNC_CREATE)
+        tv.add_top_bar(offline)
+        gate = Adw.Banner(button_label="Verificar")
+        gate.pending = None
+
+        def verify(b):
+            b.set_revealed(False)
+            if b.pending is not None:
+                exc, again, name = b.pending
+                b.pending = None
+                self.open_gateway(exc, again, name)
+        gate.connect("button-clicked", verify)
+        tv.add_top_bar(gate)
+        return gate
+
+    def handle_gateway(self, exc, retry, site_name="", banner=None) -> bool:
+        """If exc is a browser check, deal with it and return True. With a
+        banner (pages that refresh on their own) the check waits for the user
+        to press Verificar, so no window pops up unexpectedly (HIG Dialogs);
+        without one the request came from the user, so the check opens."""
         if not isinstance(exc, net.GatewayRequired):
             return False
+        if banner is not None:
+            banner.set_title(f"{site_name or 'O site'} pede uma verificação do navegador")
+            banner.pending = (exc, retry, site_name)
+            banner.set_revealed(True)
+            return True
+        return self.open_gateway(exc, retry, site_name)
+
+    def open_gateway(self, exc, retry, site_name="") -> bool:
         from . import webpost
         if not webpost.available():
             Gtk.UriLauncher.new(exc.page).launch(self, None, None, None)
@@ -762,6 +798,9 @@ class ChanceWindow(Adw.ApplicationWindow):
     def on_thread_seen(self, site, thread):
         """Called by ThreadPage after each successful load."""
         self.storage.thread_opened(site, thread)
+        # the watcher's notification is out of date once nothing is left unseen
+        if self.storage.total_unseen() == 0:
+            self.app.withdraw_notification("chance-watcher")
 
     # --- local data changes ----------------------------------------------------
     def _on_storage_changed(self, what):
@@ -785,3 +824,26 @@ class ChanceWindow(Adw.ApplicationWindow):
 
     def toast(self, text):
         self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(text), timeout=3))
+
+    def undo_toast(self, text, undo):
+        """Toast with an Undo button, used instead of asking for confirmation
+        (HIG: let people undo instead of confirming)."""
+        toast = Adw.Toast(title=GLib.markup_escape_text(text), button_label="Desfazer", timeout=6)
+        toast.connect("button-clicked", lambda *_: undo())
+        self.toasts.add_toast(toast)
+
+    def unwatch(self, site_key, board, thread_id):
+        st = self.storage.get(site_key, board, thread_id)
+        if st is None or not st.watched:
+            return
+        self.storage._upsert(site_key, board, thread_id, watched=0)
+        self.storage._changed("watch")
+        self.undo_toast("Parou de vigiar a thread", lambda: self.storage.restore_state(st, "watch"))
+
+    def unsave(self, site_key, board, thread_id):
+        st = self.storage.get(site_key, board, thread_id)
+        if st is None or not st.saved_at:
+            return
+        self.storage._upsert(site_key, board, thread_id, saved_at=None, data=None)
+        self.storage._changed("saved")
+        self.undo_toast("Thread removida dos salvos", lambda: self.storage.restore_state(st, "saved"))

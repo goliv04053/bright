@@ -214,7 +214,8 @@ class PreferencesDialog(Adw.PreferencesDialog):
         def fail(exc):
             self._fetched = False
             spinner.set_title("Não foi possível carregar a lista")
-            spinner.set_subtitle(str(exc))
+            from ..errors import describe
+            spinner.set_subtitle(describe(exc))
 
         net.submit(fetch_site_list, callback=ok, error=fail)
 
