@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from html import unescape
 
-from ..models import Attachment, AttachmentType, Board, Post, Thread
+from ..models import AttachmentType, Board, Post, Thread
 from ..spans import make_spans, quoted_ids
 
 

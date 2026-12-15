@@ -3,3 +3,4 @@ __pycache__/
 build/
 *.AppImage
 tests/fixtures/data/
+runtime-x86_64

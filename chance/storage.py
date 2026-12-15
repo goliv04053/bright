@@ -165,6 +165,20 @@ class Storage:
         self.db.execute("UPDATE thread_state SET in_history=0")
         self._changed("history")
 
+    def prune_history(self, days: int) -> int:
+        """Drop history entries older than `days` (saved/watched threads stay)."""
+        if not days or days <= 0:
+            return 0
+        import time
+        cut = time.time() - days * 86400
+        cur = self.db.execute("UPDATE thread_state SET in_history=0 WHERE in_history=1 AND opened_at < ?", (cut,))
+        if cur.rowcount:
+            self._changed("history")
+        return cur.rowcount
+
+    def history_count(self) -> int:
+        return self.db.execute("SELECT COUNT(*) FROM thread_state WHERE in_history=1").fetchone()[0]
+
     # saved threads
     def set_saved(self, site_obj, thread: Thread, saved: bool):
         if saved:

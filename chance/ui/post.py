@@ -12,15 +12,36 @@ from gi.repository import Adw, Gtk, Pango  # noqa: E402
 
 from ..models import Post, Thread  # noqa: E402
 from ..spans import Palette, to_markup  # noqa: E402
-from ..util import local_time, relative_time  # noqa: E402
+from .. import settings as prefs  # noqa: E402
+from ..util import local_time, post_time  # noqa: E402
 from . import images  # noqa: E402
 
 
+_DEFAULT_NAMES = {"anonymous", "anonyme", "anonymer", "anônimo", "anonimo", "anon", "аноним", "anonim",
+                  "名無し", "としあき", "nameless", ""}
+
+
+def _is_default_name(name):
+    return (name or "").strip().lower() in _DEFAULT_NAMES
+
+
 def palette() -> Palette:
+    from .. import settings, themes
     if Adw.StyleManager.get_default().get_dark():
-        return Palette(quote="#8fbf3f", pink="#f08a96", blue="#8fa2f0", quotelink="#ff7b72",
-                       dim="#9a9996", spoiler_bg="#5e5c64")
-    return Palette()
+        pal = Palette(quote="#8fbf3f", pink="#f08a96", blue="#8fa2f0", quotelink="#ff7b72",
+                      dim="#9a9996", spoiler_bg="#5e5c64")
+    else:
+        pal = Palette()
+    cur = settings.current()
+    theme = themes.theme_for(cur.data) if cur is not None else None
+    if theme is not None:
+        if theme.quote:
+            pal.quote = theme.quote
+        pal.quotelink = theme.accent
+        pal.link = theme.accent
+        pal.dim = themes.mix(theme.text, theme.background, 0.45)
+        pal.spoiler_bg = theme.text
+    return pal
 
 
 def poster_id_color(poster_id: str) -> str:
@@ -65,7 +86,7 @@ class AttachmentThumb(Gtk.Button):
             badge.set_halign(Gtk.Align.END)
             badge.set_valign(Gtk.Align.END)
             overlay.add_overlay(badge)
-        if attachment.spoiler:
+        if attachment.spoiler and prefs.get("hide_spoilers"):
             sp = Gtk.Label(label="Spoiler")
             sp.add_css_class("chance-badge")
             sp.set_halign(Gtk.Align.CENTER)
@@ -175,21 +196,22 @@ class PostWidget(Gtk.Box):
         if post.subject and not post.is_op:
             parts.append(f"<b>{escape(post.subject)}</b>")
         name = escape(post.name or "Anonymous")
-        parts.append(f'<span foreground="#2ec27e"><b>{name}</b></span>'
-                     if post.capcode is None else
-                     f'<span foreground="#e01b24"><b>{name} ## {escape(post.capcode)}</b></span>')
+        if post.capcode is not None:
+            parts.append(f'<span foreground="#e01b24"><b>{name} ## {escape(post.capcode)}</b></span>')
+        elif not (prefs.get("hide_default_names") and _is_default_name(post.name)) or post.trip:
+            parts.append(f'<span foreground="#2ec27e"><b>{name}</b></span>')
         if post.trip:
             parts.append(f'<span foreground="#2ec27e">{escape(post.trip)}</span>')
         if post.id in (getattr(ctx, "you_ids", None) or ()):
             parts.append('<span foreground="#3584e4"><b>(Você)</b></span>')
-        if post.poster_id:
+        if post.poster_id and prefs.get("show_ids"):
             c = poster_id_color(post.poster_id)
             parts.append(f'<span background="{c}" foreground="white"> {escape(post.poster_id)} </span>')
-        if post.flag:
+        if post.flag and prefs.get("show_flags"):
             parts.append(f'<span foreground="{pal.dim}">[{escape(post.flag.name)}]</span>')
         if post.score is not None:
             parts.append(f'<span foreground="#e66100">▲ {post.score}</span>')
-        parts.append(f'<span foreground="{pal.dim}">{escape(relative_time(post.time))}</span>')
+        parts.append(f'<span foreground="{pal.dim}">{escape(post_time(post.time))}</span>')
         parts.append(f'<a href="post:{post.id}"><span foreground="{pal.dim}" underline="none">'
                      f'Nº {post.id}</span></a>')
         if post.is_op and thread is not None:
@@ -207,7 +229,8 @@ class PostWidget(Gtk.Box):
             nxt = child.get_next_sibling()
             self.media.remove(child)
             child = nxt
-        size = 180 if post.is_op and not self.in_popover else 120
+        base = int(prefs.get("thumb_size") or 120)
+        size = int(base * 1.5) if post.is_op and not self.in_popover else base
         for a in post.attachments:
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
             box.append(AttachmentThumb(a, size=size, on_open=ctx.open_attachment))
