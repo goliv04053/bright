@@ -228,7 +228,7 @@ class MediaViewer(Adw.Window):
         if on_goto_post:
             view.append("Ir para o post", "gallery.goto-post")
         menu.append_section(None, view)
-        header.pack_end(Gtk.MenuButton(icon_name="view-more-symbolic", menu_model=menu, tooltip_text="Mais"))
+        header.pack_end(Gtk.MenuButton(icon_name="view-more-symbolic", menu_model=menu, tooltip_text="Menu da imagem"))
         save = Gtk.Button(icon_name="document-save-symbolic", tooltip_text="Salvar (Ctrl+S)")
         save.connect("clicked", lambda *_: self.save())
         header.pack_end(save)

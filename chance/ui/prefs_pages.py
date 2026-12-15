@@ -37,11 +37,8 @@ def _threads(n):
 
 
 def _human(n):
-    for unit in ("B", "KB", "MB", "GB"):
-        if n < 1024 or unit == "GB":
-            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}"
-        n /= 1024
-    return str(n)
+    from ..util import human_size
+    return human_size(n)
 
 
 class _Combo(Adw.ComboRow):
@@ -89,7 +86,7 @@ def appearance_page(dlg) -> Adw.PreferencesPage:
         app.apply_theme()
         dlg.window.refilter_pages()
 
-    g = Adw.PreferencesGroup(title="Tema", description="Os temas recolorem o app, como os temas do Chance.")
+    g = Adw.PreferencesGroup(title="Tema", description="Os temas recolorem o app, como os temas do Chance")
     page.add(g)
     theme_row = _Combo(dlg, "theme", list(zip(THEME_KEYS, THEME_NAMES)), "Tema de cores")
     g.add(theme_row)

@@ -10,7 +10,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk, Pango  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 from ..util import fold, relative_time  # noqa: E402
 from . import images  # noqa: E402
@@ -55,6 +55,68 @@ class ThreadRow(Gtk.ListBoxRow):
             rm.connect("clicked", lambda *_: on_remove(st))
             box.append(rm)
         self.set_child(box)
+        self.window = window
+        self.on_remove = on_remove
+        self.remove_label = remove_label
+        # right click / long press / Shift+F10: row menu; middle click: new tab
+        click = Gtk.GestureClick(button=0)
+        click.connect("pressed", self._pressed)
+        self.add_controller(click)
+        press = Gtk.GestureLongPress(touch_only=True)
+        press.connect("pressed", lambda _g, x, y: self.open_menu(x, y))
+        self.add_controller(press)
+        keys = Gtk.ShortcutController()
+        for trig in ("<Shift>F10", "Menu"):
+            keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string(trig), Gtk.CallbackAction.new(
+                lambda *_: (self.open_menu(self.get_width() / 2, self.get_height() / 2), True)[1])))
+        self.add_controller(keys)
+
+    def _pressed(self, gesture, _n, x, y):
+        button = gesture.get_current_button()
+        if button == 2:
+            gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+            self.window.open_state(self.st, new_tab=True)
+        elif button == 3:
+            gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+            self.open_menu(x, y)
+
+    def open_menu(self, x, y):
+        w, st = self.window, self.window.storage.get(self.st.site, self.st.board, self.st.thread_id) or self.st
+        watch_label = "Parar de vigiar" if st.watched else "Vigiar"
+        save_label = "Remover dos salvos" if st.saved_at else "Salvar"
+        menu = Gio.Menu()
+        sec = Gio.Menu()
+        sec.append("Abrir em nova aba", "row.new-tab")
+        sec.append("Abrir no navegador", "row.web")
+        menu.append_section(None, sec)
+        sec = Gio.Menu()
+        sec.append(watch_label, "row.watch")
+        sec.append(save_label, "row.save")
+        if self.on_remove and self.remove_label not in (watch_label, save_label, "Parar de vigiar",
+                                                         "Remover dos salvos"):
+            sec.append(self.remove_label, "row.remove")
+        menu.append_section(None, sec)
+        group = Gio.SimpleActionGroup()
+        key = (st.site, st.board, st.thread_id)
+        for name, cb in (("new-tab", lambda: w.open_state(st, new_tab=True)),
+                         ("web", lambda: w.open_state_in_browser(st)),
+                         ("watch", lambda: w.toggle_watch(*key)),
+                         ("save", lambda: w.toggle_save(*key)),
+                         ("remove", lambda: self.on_remove and self.on_remove(st))):
+            act = Gio.SimpleAction.new(name, None)
+            act.connect("activate", lambda *_a, cb=cb: cb())
+            group.add_action(act)
+        pop = Gtk.PopoverMenu.new_from_model(menu)
+        pop.insert_action_group("row", group)
+        pop.set_parent(self)
+        rect = Gdk.Rectangle()
+        rect.x, rect.y, rect.width, rect.height = int(x), int(y), 1, 1
+        pop.set_pointing_to(rect)
+        pop.set_has_arrow(False)
+        pop.connect("closed", lambda p: GLib.idle_add(p.unparent))
+        pop.popup()
+        self.menu_popover = pop
+        return pop
 
 
 class SideList(Gtk.Box):
@@ -63,7 +125,7 @@ class SideList(Gtk.Box):
     def __init__(self, window, empty_icon, empty_title, empty_desc):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window = window
-        self.search = Gtk.SearchEntry(placeholder_text="Buscar", margin_start=8, margin_end=8, margin_bottom=6)
+        self.search = Gtk.SearchEntry(placeholder_text="Buscar…", margin_start=8, margin_end=8, margin_bottom=6)
         self.search.connect("search-changed", lambda *_: self._search_changed())
         self.append(self.search)
         self.stack = Gtk.Stack(vexpand=True)
@@ -135,7 +197,7 @@ class SideList(Gtk.Box):
 class WatchedList(SideList):
     def __init__(self, window):
         super().__init__(window, "alarm-symbolic", "Nenhuma thread vigiada",
-                         "Use o botão do olho numa thread para ser avisado de respostas novas.")
+                         "Use o botão de alarme no topo de uma thread para ser avisado de respostas novas")
         check = Gtk.Button(label="Verificar agora", hexpand=True)
         check.connect("clicked", lambda *_: window.app.watcher.check_now())
         self.footer.append(check)
@@ -159,7 +221,7 @@ class WatchedList(SideList):
 class SavedList(SideList):
     def __init__(self, window):
         super().__init__(window, "starred-symbolic", "Nada salvo ainda",
-                         "Salve threads pela estrela no topo da thread e posts pelo menu do post. "
+                         "Salve threads pela estrela no topo da thread (ou pelo menu dela) e posts pelo menu do post. "
                          "Threads salvas continuam legíveis mesmo depois de apagadas no site.")
 
     def refresh(self):
@@ -198,7 +260,7 @@ class SavedList(SideList):
 class HistoryList(SideList):
     def __init__(self, window):
         super().__init__(window, "document-open-recent-symbolic", "Histórico vazio",
-                         "As threads que você abrir aparecem aqui.")
+                         "As threads que você abrir aparecem aqui")
         clear = Gtk.Button(label="Limpar histórico", hexpand=True)
         clear.add_css_class("destructive-action")
         clear.connect("clicked", self._clear)

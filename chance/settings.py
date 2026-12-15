@@ -16,6 +16,7 @@ DEFAULTS = {
     "current_board": {},          # site key -> board name
     "favorite_boards": {},        # site key -> [board names]
     "catalog_sort": "bump",
+    "catalog_view": "grid",       # grid | list
     # window state (not part of backups)
     "window_width": 1200,
     "window_height": 800,

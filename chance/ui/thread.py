@@ -155,13 +155,13 @@ class ThreadPage(Adw.NavigationPage):
         sec.append("Ir para o fim", "thread.bottom")
         menu.append_section(None, sec)
         header.pack_end(Gtk.MenuButton(icon_name="view-more-symbolic", menu_model=menu,
-                                       tooltip_text="Mais opções"))
+                                       tooltip_text="Menu da thread"))
         self.save_btn = Gtk.ToggleButton(icon_name="non-starred-symbolic", tooltip_text="Salvar thread (Ctrl+D)")
         self._save_handler = self.save_btn.connect("toggled", self._on_save_toggled)
         header.pack_end(window.wide_only(self.save_btn))
         self.search_btn = Gtk.ToggleButton(icon_name="system-search-symbolic", tooltip_text="Buscar na thread (Ctrl+F)")
         header.pack_start(window.wide_only(self.search_btn))
-        self.watch_btn = Gtk.ToggleButton(icon_name="alarm-symbolic", tooltip_text="Vigiar thread (avisa respostas novas)")
+        self.watch_btn = Gtk.ToggleButton(icon_name="alarm-symbolic", tooltip_text="Vigiar thread")
         self._watch_handler = self.watch_btn.connect("toggled", self._on_watch_toggled)
         header.pack_end(self.watch_btn)
         self.composer = None
@@ -449,7 +449,7 @@ class ThreadPage(Adw.NavigationPage):
             self.watch_btn.set_active(watched)
         self.save_btn.set_icon_name("starred-symbolic" if saved else "non-starred-symbolic")
         self.save_btn.set_tooltip_text("Remover dos salvos (Ctrl+D)" if saved else "Salvar thread (Ctrl+D)")
-        self.watch_btn.set_tooltip_text("Parar de vigiar" if watched else "Vigiar thread (avisa respostas novas)")
+        self.watch_btn.set_tooltip_text("Parar de vigiar" if watched else "Vigiar thread")
         enabled = self.thread is not None
         self.save_btn.set_sensitive(enabled)
         self.watch_btn.set_sensitive(enabled and not self.offline)
@@ -520,7 +520,7 @@ class ThreadPage(Adw.NavigationPage):
             if sel:
                 sec.append("Citar o trecho selecionado", "post.quote-sel")
         if post.id in self.you_ids and hasattr(self.site, "delete_post"):
-            sec.append("Apagar meu post", "post.delete")
+            sec.append("Apagar meu post…", "post.delete")
         if sec.get_n_items():
             menu.append_section(None, sec)
         sec = Gio.Menu()
@@ -673,7 +673,7 @@ class ThreadPage(Adw.NavigationPage):
         self.matches: list[int] = []
         self.match_index = -1
         self.search_bar = Gtk.SearchBar()
-        self.search_entry = Gtk.SearchEntry(placeholder_text="Buscar na thread", hexpand=True)
+        self.search_entry = Gtk.SearchEntry(placeholder_text="Buscar na thread…", hexpand=True)
         self.search_entry.update_property([Gtk.AccessibleProperty.LABEL], ["Buscar na thread"])
         self.match_label = Gtk.Label(width_chars=8)
         self.match_label.add_css_class("dim-label")
