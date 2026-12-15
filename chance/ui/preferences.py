@@ -13,6 +13,7 @@ from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 from .. import net  # noqa: E402
 from ..sites import SITE_LIST_URL, TYPES, is_supported  # noqa: E402
+from ..i18n import _, ngettext  # noqa: E402
 
 
 def fetch_site_list() -> dict:
@@ -22,31 +23,31 @@ def fetch_site_list() -> dict:
 
 class PreferencesDialog(Adw.PreferencesDialog):
     def __init__(self, window):
-        super().__init__(title="Preferências")
+        super().__init__(title=_("Preferences"))
         self.set_search_enabled(True)
         self.window = window
         self.settings = window.settings
 
-        page = Adw.PreferencesPage(title="Sites", icon_name="network-server-symbolic")
+        page = Adw.PreferencesPage(title=_("Sites"), icon_name="network-server-symbolic")
         self.add(page)
-        self.mine = Adw.PreferencesGroup(title="Meus sites",
-                                         description="Os sites que aparecem no seletor da barra lateral")
+        self.mine = Adw.PreferencesGroup(title=_("My sites"),
+                                         description=_("The sites shown in the sidebar's site switcher"))
         page.add(self.mine)
         self.mine_rows = []
 
-        add = Adw.PreferencesGroup(title="Adicionar site")
+        add = Adw.PreferencesGroup(title=_("Add a site"))
         page.add(add)
-        self.catalog_row = Adw.ExpanderRow(title="Sites conhecidos pelo Chance",
-                                           subtitle="Lista oficial do Chance (precisa de internet)")
+        self.catalog_row = Adw.ExpanderRow(title=_("Sites known to Chance"),
+                                           subtitle=_("Chance's official list (needs internet)"))
         self.catalog_row.connect("notify::expanded", self._maybe_fetch)
         add.add(self.catalog_row)
         self._fetched = False
 
-        manual = Adw.ExpanderRow(title="Adicionar manualmente", subtitle="Para sites vichan/lainchan ou 4chan")
-        self.m_type = Adw.ComboRow(title="Tipo", model=Gtk.StringList.new(sorted(TYPES)))
-        self.m_name = Adw.EntryRow(title="Nome")
-        self.m_url = Adw.EntryRow(title="Endereço (ex.: lainchan.org)")
-        btn = Gtk.Button(label="Adicionar", valign=Gtk.Align.CENTER)
+        manual = Adw.ExpanderRow(title=_("Add manually"), subtitle=_("For vichan/lainchan or 4chan sites"))
+        self.m_type = Adw.ComboRow(title=_("Type"), model=Gtk.StringList.new(sorted(TYPES)))
+        self.m_name = Adw.EntryRow(title=_("Name"))
+        self.m_url = Adw.EntryRow(title=_("Address (e.g. lainchan.org)"))
+        btn = Gtk.Button(label=_("Add"), valign=Gtk.Align.CENTER)
         btn.add_css_class("suggested-action")
         btn.connect("clicked", self._add_manual)
         self.m_url.add_suffix(btn)
@@ -56,32 +57,32 @@ class PreferencesDialog(Adw.PreferencesDialog):
 
         from .prefs_pages import appearance_page, behaviour_groups, data_page
         self.add(appearance_page(self))
-        view = Adw.PreferencesPage(title="Comportamento", icon_name="preferences-system-symbolic")
+        view = Adw.PreferencesPage(title=_("Behavior"), icon_name="preferences-system-symbolic")
         self.add(view)
-        g = Adw.PreferencesGroup(title="Conteúdo")
+        g = Adw.PreferencesGroup(title=_("Content"))
         view.add(g)
-        nsfw = Adw.SwitchRow(title="Mostrar boards 18+", active=self.settings["show_nsfw_boards"])
+        nsfw = Adw.SwitchRow(title=_("Show 18+ boards"), active=self.settings["show_nsfw_boards"])
         nsfw.connect("notify::active", self._on_nsfw)
         g.add(nsfw)
 
         # --- behaviour --------------------------------------------------
-        g2 = Adw.PreferencesGroup(title="Threads")
+        g2 = Adw.PreferencesGroup(title=_("Threads"))
         view.add(g2)
         auto = Adw.SpinRow.new_with_range(0, 600, 10)
-        auto.set_title("Atualizar a thread aberta a cada (segundos)")
+        auto.set_title(_("Refresh the open thread every (seconds)"))
         auto.set_subtitle("0 desliga")
         auto.set_value(self.settings["thread_autoupdate_seconds"])
         auto.connect("notify::value", lambda r, _p: self.settings.__setitem__(
             "thread_autoupdate_seconds", int(r.get_value())))
         g2.add(auto)
-        g3 = Adw.PreferencesGroup(title="Vigia de threads")
+        g3 = Adw.PreferencesGroup(title=_("Thread watcher"))
         view.add(g3)
         interval = Adw.SpinRow.new_with_range(1, 120, 1)
-        interval.set_title("Verificar threads vigiadas a cada (minutos)")
+        interval.set_title(_("Check watched threads every (minutes)"))
         interval.set_value(self.settings["watch_interval_minutes"])
         interval.connect("notify::value", self._on_interval)
         g3.add(interval)
-        notif = Adw.SwitchRow(title="Mostrar notificação quando houver posts novos",
+        notif = Adw.SwitchRow(title=_("Show a notification when there are new posts"),
                               active=self.settings["watch_notifications"])
         notif.connect("notify::active", lambda r, _p: self.settings.__setitem__("watch_notifications",
                                                                                  r.get_active()))
@@ -89,12 +90,12 @@ class PreferencesDialog(Adw.PreferencesDialog):
         behaviour_groups(self, view)
 
         # --- filters ----------------------------------------------------
-        fpage = Adw.PreferencesPage(title="Filtros", icon_name="view-conceal-symbolic")
+        fpage = Adw.PreferencesPage(title=_("Filters"), icon_name="view-conceal-symbolic")
         self.add(fpage)
         fg = Adw.PreferencesGroup(
-            title="Filtros",
-            description="Uma regra por linha, no formato do Chance e do 4chan X: "
-                        "<tt>nome/regex/flags;opções</tt>. Sem opções, o que casar fica escondido.")
+            title=_("Filters"),
+            description=_("One rule per line, in Chance and 4chan X format: "
+                          "<tt>name/regex/flags;options</tt>. Without options, whatever matches is hidden."))
         fpage.add(fg)
         self.filter_view = Gtk.TextView(monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=8,
                                         bottom_margin=8, left_margin=8, right_margin=8)
@@ -107,33 +108,33 @@ class PreferencesDialog(Adw.PreferencesDialog):
         self.filter_status = Gtk.Label(xalign=0, wrap=True, margin_top=6)
         self.filter_status.add_css_class("caption")
         fg.add(self.filter_status)
-        apply_btn = Gtk.Button(label="Aplicar filtros", halign=Gtk.Align.END, margin_top=6)
+        apply_btn = Gtk.Button(label=_("Apply Filters"), halign=Gtk.Align.END, margin_top=6)
         apply_btn.add_css_class("suggested-action")
         apply_btn.add_css_class("pill")
         apply_btn.connect("clicked", self._apply_filters)
         fg.add(apply_btn)
         self._show_filter_status()
-        help_g = Adw.PreferencesGroup(title="Exemplos")
+        help_g = Adw.PreferencesGroup(title=_("Examples"))
         fpage.add(help_g)
         for code, desc in (
-            ("/spoiler/i", "esconde posts e threads com “spoiler” (sem diferenciar maiúsculas)"),
-            ("Linux/\\blinux\\b/i;highlight", "destaca em vez de esconder"),
-            ("/gato/i;boards:g,v;top", "põe no topo do catálogo de /g/ e /v/ as threads com “gato”"),
-            ("/^$/;type:text;file:only", "posts só com imagem e sem texto"),
-            ("/.*/;minReplyCount:300;thread", "threads com 300 respostas ou mais"),
-            ("Nome/^Fulano$/;type:name;hideReplies", "esconde o Fulano e as respostas a ele"),
-            ("#/desligado/", "linha começando com # fica desligada"),
+            ("/spoiler/i", _("hides posts and threads with “spoiler” (any case)")),
+            ("Linux/\\blinux\\b/i;highlight", _("highlights instead of hiding")),
+            (_("/cat/i;boards:g,v;top"), _("puts threads with “cat” at the top of the /g/ and /v/ catalogs")),
+            ("/^$/;type:text;file:only", _("posts with only an image and no text")),
+            ("/.*/;minReplyCount:300;thread", _("threads with 300 replies or more")),
+            (_("Name/^John$/;type:name;hideReplies"), _("hides John and the replies to him")),
+            (_("#/off/"), _("a line starting with # is turned off")),
         ):
             row = Adw.ActionRow(title=GLib.markup_escape_text(code), subtitle=desc)
             row.add_css_class("monospace")
             row.set_title_selectable(True)
             help_g.add(row)
         opts = Adw.ActionRow(
-            title="Opções",
-            subtitle="highlight[:cor], top, show, collapse, hideThumbnails, hideReplies, type:campos "
-                     "(subject, name, filename, text, posterID, trip, md5, flag, capcode, email, postID, "
-                     "dimensions), boards:a,b ou site/board, exclude:, site:, file:only|no, thread, reply, "
-                     "minReplyCount:n, maxReplyCount:n, minReplied:n, repliesToOP:only|no")
+            title=_("Options"),
+            subtitle=_("highlight[:color], top, show, collapse, hideThumbnails, hideReplies, type:fields "
+                       "(subject, name, filename, text, posterID, trip, md5, flag, capcode, email, postID, "
+                       "dimensions), boards:a,b or site/board, exclude:, site:, file:only|no, thread, reply, "
+                       "minReplyCount:n, maxReplyCount:n, minReplied:n, repliesToOP:only|no"))
         opts.set_subtitle_selectable(True)
         help_g.add(opts)
 
@@ -148,7 +149,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
             data = self.settings["sites"][key]
             row = Adw.ActionRow(title=data.get("name", key),
                                 subtitle=f"{data.get('type')} · {data.get('baseUrl', '')}".rstrip(" ·"))
-            rm = Gtk.Button(icon_name="user-trash-symbolic", valign=Gtk.Align.CENTER, tooltip_text="Remover")
+            rm = Gtk.Button(icon_name="user-trash-symbolic", valign=Gtk.Align.CENTER, tooltip_text=_("Remove"))
             rm.add_css_class("flat")
             rm.set_sensitive(len(self.settings["site_order"]) > 1)
             rm.connect("clicked", lambda _b, k=key: self._remove(k))
@@ -170,7 +171,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
         self.settings.add_site(key, data)
         self._fill_mine()
         self.window.reload_sites()
-        self.add_toast(Adw.Toast(title=f"{data.get('name', key)} adicionado"))
+        self.add_toast(Adw.Toast(title=_("{site} added").format(site=data.get('name', key))))
 
     def _add_manual(self, *_):
         url = self.m_url.get_text().strip()
@@ -192,7 +193,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
         if not row.get_expanded() or self._fetched:
             return
         self._fetched = True
-        spinner = Adw.ActionRow(title="Carregando…")
+        spinner = Adw.ActionRow(title=_("Loading…"))
         row.add_row(spinner)
 
         def ok(sites):
@@ -202,7 +203,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
                 if not is_supported(data):
                     continue
                 r = Adw.ActionRow(title=data.get("name", key), subtitle=data.get("baseUrl", data.get("type")))
-                b = Gtk.Button(icon_name="list-add-symbolic", valign=Gtk.Align.CENTER, tooltip_text="Adicionar")
+                b = Gtk.Button(icon_name="list-add-symbolic", valign=Gtk.Align.CENTER, tooltip_text=_("Add"))
                 b.add_css_class("flat")
                 b.connect("clicked", lambda _b, k=key, d=data: self._add(k, d))
                 r.add_suffix(b)
@@ -210,11 +211,11 @@ class PreferencesDialog(Adw.PreferencesDialog):
                 n += 1
             others = sum(1 for d in sites.values() if not is_supported(d))
             if others:
-                row.add_row(Adw.ActionRow(title=f"Mais {others} sites de tipos que este porte ainda não abre"))
+                row.add_row(Adw.ActionRow(title=ngettext("{n} more site of a type this port can't open yet", "{n} more sites of types this port can't open yet", others).format(n=others)))
 
         def fail(exc):
             self._fetched = False
-            spinner.set_title("Não foi possível carregar a lista")
+            spinner.set_title(_("Could not load the list"))
             from ..errors import describe
             spinner.set_subtitle(describe(exc))
 
@@ -231,15 +232,15 @@ class PreferencesDialog(Adw.PreferencesDialog):
                                           + GLib.markup_escape_text("\n".join(w.filter_errors)) + "</span>")
         else:
             n = len(w.filters)
-            self.filter_status.set_label(f"{n} filtro{'s' if n != 1 else ''} ativo{'s' if n != 1 else ''}.")
+            self.filter_status.set_label(ngettext("{n} active filter", "{n} active filters", n).format(n=n))
 
-    def _apply_filters(self, *_):
+    def _apply_filters(self, *_a):
         buf = self.filter_view.get_buffer()
         self.settings["filters"] = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False)
         self.window.refilter_pages()
         self._show_filter_status()
         if not self.window.filter_errors:
-            self.add_toast(Adw.Toast(title="Filtros aplicados"))
+            self.add_toast(Adw.Toast(title=_("Filters applied")))
 
     def _on_nsfw(self, row, _p):
         self.settings["show_nsfw_boards"] = row.get_active()

@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from chance import filters  # noqa: E402
+from langs import InLanguage  # noqa: E402
 from chance.models import (Attachment, AttachmentType, Post, Thread, thread_from_dict,  # noqa: E402
                            thread_to_dict)
 from chance.sites import BUILTIN_SITES, make_site  # noqa: E402
@@ -28,7 +29,7 @@ def thread(posts, **kw):
     return SITE.finish_thread(t)
 
 
-class FilterTests(unittest.TestCase):
+class FilterTests(InLanguage, unittest.TestCase):
     def test_parse_and_hide(self):
         fl, err = filters.parse("/linux/i\n// comentário\n#/desligado/\n")
         self.assertEqual(err, [])

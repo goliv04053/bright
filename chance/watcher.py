@@ -9,6 +9,7 @@ gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib  # noqa: E402
 
 from . import net  # noqa: E402
+from .i18n import _, ngettext  # noqa: E402
 from .sites import UnsupportedSite, make_site  # noqa: E402
 
 
@@ -98,15 +99,17 @@ class ThreadWatcher:
         you = sum(y for *_, y in news)
         if len(news) == 1:
             site, thread, n, y = news[0]
-            title = f"{n} nova{'s' if n > 1 else ''} em {site.format_board(thread.board)}"
+            board = site.format_board(thread.board)
+            title = ngettext("{n} new post in {board}", "{n} new posts in {board}", n).format(n=n, board=board)
             if y:
-                title = (f"{y} resposta{'s' if y > 1 else ''} para você em {site.format_board(thread.board)}")
-            body = thread.title or f"Thread {thread.id}"
+                title = ngettext("{n} reply to you in {board}", "{n} replies to you in {board}", y).format(n=y, board=board)
+            body = thread.title or _("Thread {id}").format(id=thread.id)
             target = GLib.Variant("(ssx)", (site.key, thread.board, thread.id))
         else:
-            title = f"{total} posts novos em {len(news)} threads vigiadas"
+            title = ngettext("{n} new posts in {count} watched thread", "{n} new posts in {count} watched threads",
+                             len(news)).format(n=total, count=len(news))
             if you:
-                title += f" ({you} para você)"
+                title += " " + _("({n} for you)").format(n=you)
             body = ", ".join((t.title or str(t.id)) for _, t, _, _ in news[:3])
             target = GLib.Variant("(ssx)", ("", "", 0))
         n = Gio.Notification.new(title)

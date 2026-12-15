@@ -26,7 +26,7 @@ def load(url: str, callback, error=None, progress=None) -> None:
     """callback(texture) on the main loop; error(exc) if it fails."""
     if not url:
         if error:
-            error(ValueError("sem URL"))
+            error(ValueError("no URL"))
         return
     tex = _cache.get(url)
     if tex is not None:

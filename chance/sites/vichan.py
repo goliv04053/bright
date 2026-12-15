@@ -16,6 +16,7 @@ from ..models import Board, Flag
 from ..posting import ImageCaptcha, WebPostingRequired
 from ..spans import find_all, parse_html
 from .lainchan import SiteLainchan
+from ..i18n import _
 
 
 class SiteLainchanOrg(SiteLainchan):
@@ -138,10 +139,10 @@ class SiteFrenschan(SiteLainchan2):
                 raise RuntimeError(data["error"])
             m = re.search(r"base64,([^\"]+)", data.get("captchahtml") or "")
             if not m:
-                raise RuntimeError("O site não mandou a imagem do captcha")
+                raise RuntimeError(_("The site did not send the captcha image"))
             return base64.b64decode(m.group(1)), {"captcha_cookie": data["cookie"]}
 
-        return ImageCaptcha(fetch=fetch, field="captcha_text", question="Digite o texto da imagem")
+        return ImageCaptcha(fetch=fetch, field="captcha_text", question=_("Type the text in the image"))
 
 
 class SiteErischan(SiteLainchan2):
@@ -157,7 +158,7 @@ class SiteErischan(SiteLainchan2):
         def fetch():
             url = f"https://{self.base_url}/captcha.php?{random.random()}="
             return net.get_bytes(url, headers=self.extra_headers()), {}
-        return ImageCaptcha(fetch=fetch, field="captcha", question="Digite o texto da imagem")
+        return ImageCaptcha(fetch=fetch, field="captcha", question=_("Type the text in the image"))
 
 
 class SiteSoyjak(SiteLainchan2):
@@ -174,7 +175,7 @@ class SiteSoyjak(SiteLainchan2):
 
     def submit_post(self, draft, answers=None):
         # McCaptcha plus a WebAssembly integrity check: only the site's page can do it
-        raise WebPostingRequired("Este site usa um captcha e uma verificação que só rodam na página dele")
+        raise WebPostingRequired(_("This site uses a captcha and a check that only run on its own page"))
 
 
 class Site8Kun(SiteLainchan2):

@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import net
+from .i18n import _
 
 
 @dataclass
@@ -88,7 +89,7 @@ class ImageCaptcha:
     (image_bytes, extra_form_fields); the UI calls it again for a new image."""
     fetch: object
     field: str
-    question: str = "Digite o texto da imagem"
+    question: str = _("Type the text in the image")
 
 
 @dataclass
@@ -97,7 +98,7 @@ class GridCaptcha:
     (jschan's grid captcha). The answer is the sorted list of cell indexes."""
     fetch: object
     field: str
-    question: str = "Selecione os ícones preenchidos"
+    question: str = _("Select the filled-in icons")
     size: int = 4
 
 

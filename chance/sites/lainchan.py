@@ -15,6 +15,7 @@ from ..posting import (CaptchaNeeded, DraftPost, PostFailed, PostReceipt, TextQu
                        post_form, random_password)
 from ..spans import find_all, parse_html, plain_text
 from .base import Site, attachment_type, from_epoch
+from ..i18n import _
 
 
 class SiteLainchan(Site):
@@ -189,7 +190,7 @@ class SiteLainchan(Site):
     def submit_post(self, draft: DraftPost, answers: dict | None = None) -> PostReceipt:
         answers = answers or {}
         if self.turnstile_key:
-            raise WebPostingRequired("Este site usa Cloudflare Turnstile")
+            raise WebPostingRequired(_("This site uses Cloudflare Turnstile"))
         referer = self.web_url(draft.board, draft.thread_id) if draft.thread_id else \
             f"{self.root}/{draft.board}/index.html"
         page = net.get_text(referer, headers=self.extra_headers())
@@ -204,11 +205,11 @@ class SiteLainchan(Site):
                 fields[name] = n.attrs.get("value", "") if n.tag == "input" else n.inner_text()
         if find_all(form, lambda n: "data-sitekey" in n.attrs or
                     any(c in n.classes for c in ("g-recaptcha", "h-captcha", "cf-turnstile"))):
-            raise WebPostingRequired("O site pede um captcha que só funciona no navegador")
+            raise WebPostingRequired(_("The site asks for a captcha that only works in a browser"))
         spam = find_all(form, lambda n: n.tag == "input" and n.attrs.get("name") == "simple_spam")
         if spam:
             if "simple_spam" not in answers:
-                question = self._simple_spam_question(form) or "Responda à pergunta anti-spam"
+                question = self._simple_spam_question(form) or _("Answer the anti-spam question")
                 raise CaptchaNeeded(TextQuestion(question, "simple_spam"))
             fields["simple_spam"] = answers["simple_spam"]
         last_known = None
@@ -278,13 +279,13 @@ class SiteLainchan(Site):
         doc = parse_html(resp.body)
         ban = find_all(doc, lambda n: "ban" in n.classes)
         if ban:
-            raise PostFailed("Banido: " + ban[0].inner_text().strip())
+            raise PostFailed(_("Banned: {reason}").format(reason=ban[0].inner_text().strip()))
         h2 = find_all(doc, lambda n: n.tag == "h2")
         title = find_all(doc, lambda n: n.tag == "title")
         if resp.status >= 400 or (title and title[0].inner_text().strip() == "Error" and h2):
-            raise PostFailed(h2[0].inner_text().strip() if h2 else f"Erro HTTP {resp.status}")
+            raise PostFailed(h2[0].inner_text().strip() if h2 else _("HTTP error {status}").format(status=resp.status))
         if find_all(doc, lambda n: "data-sitekey" in n.attrs):
-            raise WebPostingRequired("O site pediu um captcha adicional")
+            raise WebPostingRequired(_("The site asked for an extra captcha"))
         pid = self._find_new_post_id(draft, started, last_known)
         return PostReceipt(draft.board, draft.thread_id or pid, pid, password)
 
@@ -293,7 +294,7 @@ class SiteLainchan(Site):
             return SequenceMatcher(None, a.strip(), b.strip()).ratio() > 0.9
 
         time.sleep(0.5)
-        for _ in range(tries):
+        for _attempt in range(tries):
             if draft.thread_id is None:
                 for t in self.get_catalog(draft.board):
                     if (t.title or "") == (draft.subject or "") and t.time.timestamp() >= started and \
@@ -305,7 +306,7 @@ class SiteLainchan(Site):
                     if newer and similar(plain_text(self.spans(p)), draft.text):
                         return p.id
             time.sleep(delay)
-        raise PostFailed("O post foi enviado, mas não achei o número dele na thread")
+        raise PostFailed(_("The post was sent, but its number was not found in the thread"))
 
     def delete_post(self, board, thread_id, post_id, password, file_only=False):
         """vichan's delete form (the "Apagar" box at the bottom of every page)."""
@@ -319,5 +320,5 @@ class SiteLainchan(Site):
         title = find_all(doc, lambda n: n.tag == "title")
         h2 = find_all(doc, lambda n: n.tag == "h2")
         if resp.status >= 400 or (title and title[0].inner_text().strip() == "Error" and h2):
-            raise PostFailed(h2[0].inner_text().strip() if h2 else f"Erro HTTP {resp.status}")
+            raise PostFailed(h2[0].inner_text().strip() if h2 else _("HTTP error {status}").format(status=resp.status))
         return True
