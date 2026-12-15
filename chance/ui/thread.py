@@ -2,14 +2,17 @@
 """Thread page (lib/pages/thread.dart)."""
 from __future__ import annotations
 
+import re
+
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk  # noqa: E402
 
-from .. import net  # noqa: E402
+from .. import filters, net  # noqa: E402
 from ..models import Thread  # noqa: E402
+from ..spans import plain_text  # noqa: E402
 from .post import PostWidget  # noqa: E402
 
 
@@ -54,6 +57,31 @@ class ThreadContext:
             return
         Gtk.UriLauncher.new(uri).launch(self.page.window, None, None, None)
 
+    @property
+    def first_new_id(self):
+        return self.page.first_new_id
+
+    def hidden_reason(self, post):
+        page = self.page
+        if post.id in page.revealed:
+            return None
+        if post.id in page.hidden_posts:
+            return "escondido por você"
+        r = page.filter_results.get(post.id)
+        if r is not None and (r.hide or r.collapse):
+            return r.reason
+        return None
+
+    def filter_result(self, post):
+        return self.page.filter_results.get(post.id)
+
+    def reveal(self, post):
+        self.page.revealed.add(post.id)
+        self.page.rebind_post(post.id)
+
+    def post_menu(self, post, widget, x, y):
+        self.page.show_post_menu(post, widget, x, y)
+
     def show_replies(self, post, widget):
         t = self.thread
         if t is None:
@@ -91,6 +119,14 @@ class ThreadPage(Adw.NavigationPage):
         self.highlight = highlight
         self.thread: Thread | None = None
         self.full_loaded = False
+        self.offline = False
+        self.revealed: set[int] = set()
+        self.hidden_posts: set[int] = set()
+        self.filter_results = {}
+        self.first_new_id = None
+        st = window.storage.get(site.key, board, thread_id)
+        self.prior_seen = st.last_seen_post if st else None
+        self._auto_timer = None
         self.ctx = ThreadContext(self)
 
         tv = Adw.ToolbarView()
@@ -109,12 +145,19 @@ class ThreadPage(Adw.NavigationPage):
         media = Gtk.Button(icon_name="view-grid-symbolic", tooltip_text="Mídia da thread (Ctrl+G)")
         media.connect("clicked", lambda *_: self._media())
         header.pack_end(media)
+        self.save_btn = Gtk.ToggleButton(icon_name="non-starred-symbolic", tooltip_text="Salvar thread (Ctrl+D)")
+        self._save_handler = self.save_btn.connect("toggled", self._on_save_toggled)
+        header.pack_end(self.save_btn)
+        self.watch_btn = Gtk.ToggleButton(icon_name="alarm-symbolic", tooltip_text="Vigiar thread (avisa respostas novas)")
+        self._watch_handler = self.watch_btn.connect("toggled", self._on_watch_toggled)
+        header.pack_end(self.watch_btn)
         tv.add_top_bar(header)
 
         group = Gio.SimpleActionGroup()
         for name, cb in (("open-web", self._open_web), ("copy-link", self._copy_link),
                          ("bottom", self._bottom), ("reload", lambda *_: self.reload()),
-                         ("media", lambda *_: self._media())):
+                         ("media", lambda *_: self._media()),
+                         ("save", lambda *_: self.save_btn.set_active(not self.save_btn.get_active()))):
             act = Gio.SimpleAction.new(name, None)
             act.connect("activate", cb)
             group.add_action(act)
@@ -126,6 +169,8 @@ class ThreadPage(Adw.NavigationPage):
                                          Gtk.NamedAction.new("thread.reload")))
         sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>g"),
                                          Gtk.NamedAction.new("thread.media")))
+        sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>d"),
+                                         Gtk.NamedAction.new("thread.save")))
         self.add_controller(sc)
 
         self.stack = Gtk.Stack()
@@ -162,6 +207,10 @@ class ThreadPage(Adw.NavigationPage):
 
         tv.set_content(self.stack)
         self.set_child(tv)
+        self.hidden_posts = window.storage.hidden_posts(site.key, board, thread_id)
+        self._sync_toggles()
+        self.connect("shown", lambda *_: self._start_auto())
+        self.connect("hiding", lambda *_: self._stop_auto())
         if preview is not None:
             self.thread = preview
             self.site.finish_thread(preview)
@@ -191,23 +240,60 @@ class ThreadPage(Adw.NavigationPage):
 
     def _loaded(self, thread: Thread):
         old = len(self.thread.posts) if (self.thread and self.full_loaded) else 0
+        first = not self.full_loaded
         self.full_loaded = True
-        first = self.thread is None or self.store.get_n_items() <= 1
+        self.offline = False
         self.thread = thread
+        if first and self.prior_seen and not self.highlight:
+            new = [p for p in thread.posts if p.id > self.prior_seen]
+            if new:
+                self.first_new_id = new[0].id
         self._fill(thread)
         new = len(thread.posts) - old
         self.status.set_label(f"{thread.reply_count} respostas · {thread.image_count} imagens"
                               + (f" · {new} novas" if old and new > 0 else ""))
-        if first and self.highlight:
+        target = self.highlight if first and self.highlight else (self.first_new_id if first else None)
+        if target:
             for i, p in enumerate(thread.posts):
-                if p.id == self.highlight:
+                if p.id == target:
                     GLib.idle_add(lambda i=i: (self._scroll_index(i), False)[1])
                     break
         self.window.on_thread_seen(self.site, thread)
+        self._sync_toggles()
+
+    def _compute_filters(self, thread):
+        fl = self.window.filters
+        self.filter_results = {}
+        if not fl:
+            return
+        for p in thread.posts:
+            r = filters.match_post(fl, self.site, p, thread.id)
+            if r is not None:
+                self.filter_results[p.id] = r
+        # hideReplies: also hide posts that quote a hidden post
+        hidden_ids = {pid for pid, r in self.filter_results.items() if r.hide and r.hide_replies}
+        if hidden_ids:
+            for p in thread.posts:
+                if p.id not in self.filter_results and hidden_ids & set(p.quotes):
+                    self.filter_results[p.id] = filters.FilterResult(hide=True, reason="resposta a post filtrado")
+
+    def apply_filters(self):
+        if self.thread is not None:
+            self._fill(self.thread)
+
+    def rebind_post(self, post_id):
+        if self.thread is None:
+            return
+        for i, p in enumerate(self.thread.posts):
+            if p.id == post_id:
+                self.store.splice(i, 1, [Boxed(p)])
+                return
 
     def _fill(self, thread: Thread):
+        self._compute_filters(thread)
         if thread.title:
             self.title_widget.set_title(thread.title)
+            self.set_title(thread.title)
         n = self.store.get_n_items()
         items = [Boxed(p) for p in thread.posts]
         self.store.splice(0, n, items)
@@ -216,12 +302,151 @@ class ThreadPage(Adw.NavigationPage):
     def _failed(self, exc):
         if isinstance(exc, net.HTTPError) and exc.status == 404:
             msg = "A thread não existe mais (404)."
+            if self.window.storage.get(self.site.key, self.board, self.thread_id):
+                self.window.storage.mark_dead(self.site.key, self.board, self.thread_id)
+            if self.thread is not None and not self.full_loaded:
+                self.offline = True
+                msg = "A thread foi apagada no site. Mostrando a cópia salva."
+            self._stop_auto()
         else:
             msg = str(exc)
         if self.thread is None:
             self.error.set_description(msg)
             self.stack.set_visible_child_name("error")
         self.status.set_label(f"Erro: {msg}")
+
+    # --- saved / watched ------------------------------------------------
+    def _sync_toggles(self):
+        st = self.window.storage.get(self.site.key, self.board, self.thread_id)
+        saved = bool(st and st.saved_at)
+        watched = bool(st and st.watched)
+        with self.save_btn.handler_block(self._save_handler):
+            self.save_btn.set_active(saved)
+        with self.watch_btn.handler_block(self._watch_handler):
+            self.watch_btn.set_active(watched)
+        self.save_btn.set_icon_name("starred-symbolic" if saved else "non-starred-symbolic")
+        self.save_btn.set_tooltip_text("Remover dos salvos (Ctrl+D)" if saved else "Salvar thread (Ctrl+D)")
+        self.watch_btn.set_tooltip_text("Parar de vigiar" if watched else "Vigiar thread (avisa respostas novas)")
+        enabled = self.thread is not None
+        self.save_btn.set_sensitive(enabled)
+        self.watch_btn.set_sensitive(enabled and not self.offline)
+
+    def _on_save_toggled(self, btn):
+        if self.thread is None:
+            return
+        on = btn.get_active()
+        self.window.storage.set_saved(self.site, self.thread, on)
+        self.window.toast("Thread salva" if on else "Thread removida dos salvos")
+        self._sync_toggles()
+
+    def _on_watch_toggled(self, btn):
+        if self.thread is None:
+            return
+        on = btn.get_active()
+        self.window.storage.set_watched(self.site, self.thread, on)
+        self.window.toast("Vigiando a thread" if on else "Parou de vigiar a thread")
+        self._sync_toggles()
+
+    def on_storage_changed(self, what):
+        if what in ("watch", "saved"):
+            self._sync_toggles()
+        elif what == "hidden":
+            new = self.window.storage.hidden_posts(self.site.key, self.board, self.thread_id)
+            if new != self.hidden_posts:
+                self.hidden_posts = new
+                self.apply_filters()
+
+    # --- auto update ----------------------------------------------------
+    def _start_auto(self):
+        self._stop_auto()
+        secs = int(self.window.settings.data.get("thread_autoupdate_seconds", 60))
+        if secs > 0 and not self.offline:
+            self._auto_timer = GLib.timeout_add_seconds(secs, self._auto_tick)
+
+    def _stop_auto(self):
+        if self._auto_timer:
+            GLib.source_remove(self._auto_timer)
+            self._auto_timer = None
+
+    def _auto_tick(self):
+        if self.offline or self.thread is None or self.thread.is_archived:
+            self._auto_timer = None
+            return False
+        self.reload()
+        return True
+
+    # --- post menu ------------------------------------------------------
+    def show_post_menu(self, post, widget, x, y):
+        storage = self.window.storage
+        menu = Gio.Menu()
+        sec = Gio.Menu()
+        sec.append("Copiar texto", "post.copy-text")
+        sec.append("Copiar link", "post.copy-link")
+        sec.append("Abrir no navegador", "post.open-web")
+        menu.append_section(None, sec)
+        sec = Gio.Menu()
+        saved = storage.is_post_saved(self.site.key, post.board, post.id)
+        sec.append("Remover dos salvos" if saved else "Salvar post", "post.save")
+        sec.append("Esconder post", "post.hide")
+        menu.append_section(None, sec)
+        sec = Gio.Menu()
+        if post.poster_id:
+            sec.append(f"Filtrar o ID {post.poster_id}", "post.filter-id")
+            sec.append(f"Destacar o ID {post.poster_id}", "post.highlight-id")
+        if post.trip:
+            sec.append(f"Filtrar a trip {post.trip}", "post.filter-trip")
+        if post.attachments and post.attachments[0].md5:
+            sec.append("Filtrar esta imagem (md5)", "post.filter-md5")
+        if sec.get_n_items():
+            menu.append_section("Filtros", sec)
+
+        group = Gio.SimpleActionGroup()
+
+        def add(name, cb):
+            a = Gio.SimpleAction.new(name, None)
+            a.connect("activate", lambda *_: cb())
+            group.add_action(a)
+
+        add("copy-text", lambda: self._clip(plain_text(self.site.spans(post)), "Texto copiado"))
+        add("copy-link", lambda: self.copy_post_link(post.id))
+        add("open-web", lambda: Gtk.UriLauncher.new(self.site.web_url(post.board, post.thread_id, post.id))
+            .launch(self.window, None, None, None))
+
+        def toggle_save():
+            storage.set_post_saved(self.site.key, post, not saved)
+            self.window.toast("Post removido dos salvos" if saved else "Post salvo")
+        add("save", toggle_save)
+
+        def hide():
+            self.revealed.discard(post.id)
+            storage.set_post_hidden(self.site.key, post.board, post.thread_id, post.id, True)
+            self.hidden_posts.add(post.id)
+            self.rebind_post(post.id)
+            toast = Adw.Toast(title="Post escondido", button_label="Desfazer", timeout=5)
+            toast.connect("button-clicked", lambda *_: (
+                storage.set_post_hidden(self.site.key, post.board, post.thread_id, post.id, False),
+                self.hidden_posts.discard(post.id), self.rebind_post(post.id)))
+            self.window.toasts.add_toast(toast)
+        add("hide", hide)
+        esc = lambda s: re.escape(s).replace("/", "\\/")  # noqa: E731
+        add("filter-id", lambda: self.window.add_filter(f"ID {post.poster_id}/^{esc(post.poster_id)}$/;"
+                                                        f"type:posterID;boards:{self.site.key}/{post.board}"))
+        add("highlight-id", lambda: self.window.add_filter(f"ID {post.poster_id}/^{esc(post.poster_id)}$/;"
+                                                           f"type:posterID;highlight;"
+                                                           f"boards:{self.site.key}/{post.board}"))
+        add("filter-trip", lambda: self.window.add_filter(f"Trip/^{esc(post.trip or '')}$/;type:trip"))
+        add("filter-md5", lambda: self.window.add_filter(
+            f"Imagem/^{esc(post.attachments[0].md5)}$/;type:md5"))
+
+        pop = Gtk.PopoverMenu.new_from_model(menu)
+        pop.insert_action_group("post", group)
+        pop.set_parent(widget)
+        rect = Gdk.Rectangle()
+        rect.x, rect.y, rect.width, rect.height = int(x), int(y), 1, 1
+        pop.set_pointing_to(rect)
+        pop.set_has_arrow(False)
+        pop.connect("closed", lambda p: GLib.idle_add(p.unparent))
+        pop.popup()
 
     # --- actions ---------------------------------------------------------
     def _open_web(self, *_):
@@ -233,9 +458,9 @@ class ThreadPage(Adw.NavigationPage):
     def copy_post_link(self, post_id):
         self._clip(self.site.web_url(self.board, self.thread_id, post_id))
 
-    def _clip(self, text):
+    def _clip(self, text, msg="Link copiado"):
         Gdk.Display.get_default().get_clipboard().set(text)
-        self.window.toast("Link copiado")
+        self.window.toast(msg)
 
     def _media(self):
         if self.thread is not None:

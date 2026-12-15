@@ -103,11 +103,31 @@ class PostWidget(Gtk.Box):
         self.body.set_hexpand(True)
         self.content.append(self.body)
 
+        # collapsed stub for hidden/filtered posts
+        self.stub = Gtk.Box(spacing=8, visible=False)
+        self.stub.add_css_class("chance-hidden-stub")
+        self.stub_label = Gtk.Label(xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END)
+        self.stub_label.add_css_class("caption")
+        show = Gtk.Button(label="Mostrar")
+        show.add_css_class("flat")
+        show.add_css_class("caption")
+        show.connect("clicked", lambda *_: self.post and self.ctx.reveal(self.post))
+        self.stub.append(self.stub_label)
+        self.stub.append(show)
+        self.append(self.stub)
+
         self.replies_btn = Gtk.Button(halign=Gtk.Align.START)
         self.replies_btn.add_css_class("flat")
         self.replies_btn.add_css_class("caption")
         self.replies_btn.connect("clicked", self._on_replies)
         self.append(self.replies_btn)
+
+        menu_click = Gtk.GestureClick(button=3)
+        menu_click.connect("pressed", self._on_menu_click)
+        self.add_controller(menu_click)
+        long_press = Gtk.GestureLongPress(touch_only=True)
+        long_press.connect("pressed", lambda _g, x, y: self._open_menu(x, y))
+        self.add_controller(long_press)
 
         self.post = None
         if post is not None:
@@ -116,11 +136,25 @@ class PostWidget(Gtk.Box):
     def bind(self, post: Post) -> None:
         self.post = post
         ctx = self.ctx
+        reason = None if self.in_popover else getattr(ctx, "hidden_reason", lambda p: None)(post)
+        self.stub.set_visible(reason is not None)
+        for w in (self.header, self.content, self.replies_btn):
+            w.set_visible(reason is None)
+        if reason is not None:
+            self.stub_label.set_label(f"Nº {post.id} escondido ({reason})")
+            return
+        fres = getattr(ctx, "filter_result", lambda p: None)(post)
+        if fres is not None and fres.highlight is not None:
+            self.add_css_class("chance-filtered")
+        else:
+            self.remove_css_class("chance-filtered")
         pal = palette()
         thread: Thread | None = ctx.thread
         op_id = thread.id if thread else post.thread_id
 
         parts = []
+        if getattr(ctx, "first_new_id", None) == post.id and not self.in_popover:
+            parts.append('<span foreground="#3584e4"><b>● novos</b></span>')
         if post.subject and not post.is_op:
             parts.append(f"<b>{escape(post.subject)}</b>")
         name = escape(post.name or "Anonymous")
@@ -165,7 +199,8 @@ class PostWidget(Gtk.Box):
             gone = Gtk.Label(label="Arquivo apagado", xalign=0)
             gone.add_css_class("dim-label")
             self.media.append(gone)
-        self.media.set_visible(bool(self.media.get_first_child()))
+        hide_thumbs = fres is not None and fres.hide_thumbnails
+        self.media.set_visible(bool(self.media.get_first_child()) and not hide_thumbs)
         self.content.set_orientation(Gtk.Orientation.VERTICAL if len(post.attachments) > 1
                                      else Gtk.Orientation.HORIZONTAL)
 
@@ -182,6 +217,14 @@ class PostWidget(Gtk.Box):
             self.replies_btn.set_label(f"{n} resposta" + ("s" if n > 1 else ""))
 
     # --- interaction -----------------------------------------------------
+    def _on_menu_click(self, gesture, _n, x, y):
+        gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+        self._open_menu(x, y)
+
+    def _open_menu(self, x, y):
+        if self.post is not None and hasattr(self.ctx, "post_menu"):
+            self.ctx.post_menu(self.post, self, x, y)
+
     def _on_link(self, label, uri):
         self.ctx.on_link(uri, label)
         return True

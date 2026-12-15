@@ -137,3 +137,57 @@ class Thread:
                 target = by_id.get(q)
                 if target is not None and p.id not in target.replied_by:
                     target.replied_by.append(p.id)
+
+
+# --- (de)serialisation for the local database -------------------------------
+
+def _dt(s):
+    return datetime.fromisoformat(s) if s else None
+
+
+def attachment_to_dict(a: Attachment) -> dict:
+    d = dict(a.__dict__)
+    d["type"] = a.type.value
+    return d
+
+
+def attachment_from_dict(d: dict) -> Attachment:
+    d = dict(d)
+    d["type"] = AttachmentType(d["type"])
+    return Attachment(**d)
+
+
+def post_to_dict(p: Post) -> dict:
+    return {
+        "board": p.board, "id": p.id, "thread_id": p.thread_id, "time": p.time.isoformat(),
+        "name": p.name, "text": p.text, "attachments": [attachment_to_dict(a) for a in p.attachments],
+        "attachment_deleted": p.attachment_deleted, "poster_id": p.poster_id, "trip": p.trip,
+        "capcode": p.capcode, "email": p.email, "subject": p.subject, "span_format": p.span_format,
+        "flag": p.flag.__dict__ if p.flag else None,
+    }
+
+
+def post_from_dict(d: dict) -> Post:
+    d = dict(d)
+    d["time"] = _dt(d["time"])
+    d["attachments"] = [attachment_from_dict(a) for a in d.get("attachments") or []]
+    d["flag"] = Flag(**d["flag"]) if d.get("flag") else None
+    return Post(**d)
+
+
+def thread_to_dict(t: Thread) -> dict:
+    return {
+        "board": t.board, "id": t.id, "time": t.time.isoformat(), "title": t.title,
+        "posts": [post_to_dict(p) for p in t.posts], "reply_count": t.reply_count,
+        "image_count": t.image_count, "is_sticky": t.is_sticky, "is_locked": t.is_locked,
+        "is_archived": t.is_archived,
+    }
+
+
+def thread_from_dict(d: dict) -> Thread:
+    posts = [post_from_dict(p) for p in d["posts"]]
+    return Thread(board=d["board"], id=d["id"], time=_dt(d["time"]), posts=posts, title=d.get("title"),
+                  reply_count=d.get("reply_count", len(posts) - 1), image_count=d.get("image_count", 0),
+                  is_sticky=d.get("is_sticky", False), is_locked=d.get("is_locked", False),
+                  is_archived=d.get("is_archived", False),
+                  attachments=posts[0].attachments if posts else [])
