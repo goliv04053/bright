@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Chance
+GenericName=Navegador de imageboards
+Comment=Navegue em imageboards com uma interface nativa do GNOME
+Exec=chance %U
+Icon=io.github.goliv04053.Chance
+Terminal=false
+Categories=Network;GTK;GNOME;
+Keywords=imageboard;chan;forum;4chan;lainchan;
+StartupNotify=true
