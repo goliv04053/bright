@@ -2,6 +2,8 @@
 
 Navegue em imageboards, fóruns, Reddit e Hacker News com um app nativo do GNOME.
 
+![Catálogo de um board em grade](docs/screenshots/catalogo.png)
+
 Esta é uma versão não oficial, em GTK 4 + Libadwaita e Python, do
 [Chance](https://github.com/moffatman/chan), o navegador de imageboards feito em Flutter por
 Callum Moffat. A lógica dos sites segue a do original. Licença GPL-3.0, a mesma do Chance.
@@ -61,6 +63,8 @@ Para gerar o AppImage, para rodar os testes e para mexer no código, veja
   voltam para o app.
 
 ### Ler
+
+![Thread com imagens, IDs e respostas](docs/screenshots/thread.png)
 
 - Barra lateral com os boards do site, filtro e favoritos.
 - **Catálogo** em grade ou em lista (menu do catálogo > Mostrar como), com miniatura, assunto,
@@ -150,6 +154,43 @@ O app segue o guia de interface do GNOME (HIG):
   colorido no modo de alto contraste.
 - O app lembra o tamanho da janela e se ela estava maximizada. Em janela estreita, vira uma tela
   por vez, como no celular.
+
+## Perguntas frequentes
+
+### Por que o app abre num site de teste?
+
+Como no Chance, o app começa no **testchan**, o servidor de teste do Chance. Em
+Preferências > Sites dá para adicionar os sites da lista oficial do Chance, ou um site à mão,
+e trocar de site pelo seletor no topo da barra lateral.
+
+### Por que alguns sites abrem a página deles para eu postar?
+
+Alguns sites (4chan, sites com hCaptcha, reCAPTCHA ou Cloudflare Turnstile) só aceitam o captcha
+resolvido num navegador. Com o pacote `webkitgtk6.0` instalado, a página do site abre dentro do
+app já com a sua resposta preenchida. Sem ele, abre no navegador e o app copia a resposta para
+você colar.
+
+### Uma thread sumiu do site. Perdi?
+
+Se você salvou a thread (estrela ou Ctrl+D), a cópia local continua legível. Se não salvou, o
+app procura a thread nos arquivos do site e mostra a cópia com uma faixa dizendo de onde ela veio.
+
+### Como vou rápido para o fim da thread?
+
+Pelo menu da thread (⋮) > Ir para o fim. Ao voltar numa thread, ela já abre no primeiro post novo.
+
+### Onde ficam os meus dados?
+
+- Configurações: `~/.config/chance-gtk/settings.json` (Preferências > Dados exporta um backup).
+- Histórico, salvos, vigiadas e rascunhos: `~/.local/share/chance-gtk`.
+- Cache de imagens e vídeos: `~/.cache/chance-gtk` (Preferências > Dados > Limpar).
+
+### Achei um erro. Onde aviso?
+
+Este é um porte não oficial: avise nas
+[issues deste repositório](https://github.com/goliv04053/chance-gtk/issues), não no Chance
+original. Diga a versão (janela Sobre), o site e o que aconteceu; o botão **Detalhes** das
+mensagens de erro mostra o texto técnico, que ajuda a achar a causa.
 
 ## Créditos
 

@@ -103,6 +103,8 @@ O resultado é `Chance-x86_64.AppImage`, que usa o Python, o GTK e a Libadwaita 
 - Mensagens de commit no imperativo e curtas na primeira linha; detalhes nas linhas seguintes.
 - Mudanças que alguém vê no app entram no CHANGELOG.md, em "Não lançado".
 - Mudou um comportamento descrito no README? Atualize o README no mesmo PR.
+- Mudou o visual? Troque as capturas do README em `docs/screenshots/`. Elas saem do
+  `tests/drive11.py` rodado com `CHANCE_LANG=pt_BR` (`80-catalogo-pt_BR.png` e `81-thread-pt_BR.png`).
 
 ## Créditos e licença
 
