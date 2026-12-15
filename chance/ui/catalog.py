@@ -150,7 +150,14 @@ class CatalogPage(Adw.NavigationPage):
 
         self.search_bar = Gtk.SearchBar()
         self.search_entry = Gtk.SearchEntry(placeholder_text="Buscar no catálogo", hexpand=True)
-        clamp = Adw.Clamp(maximum_size=500, child=self.search_entry)
+        sbox = Gtk.Box(spacing=6)
+        sbox.append(self.search_entry)
+        if site.archives:
+            arch = Gtk.Button(icon_name="document-open-recent-symbolic",
+                              tooltip_text="Buscar nos arquivos (posts antigos e threads apagadas)")
+            arch.connect("clicked", lambda *_: self.open_archive_search())
+            sbox.append(arch)
+        clamp = Adw.Clamp(maximum_size=560, child=sbox)
         self.search_bar.set_child(clamp)
         self.search_bar.connect_entry(self.search_entry)
         self.search_btn.bind_property("active", self.search_bar, "search-mode-enabled",
@@ -192,6 +199,10 @@ class CatalogPage(Adw.NavigationPage):
                 self.composer.revealer.set_reveal_child(True)
         self.set_child(tv)
         self.reload()
+
+    def open_archive_search(self):
+        from .search import ArchiveSearchPage
+        self.window.nav.push(ArchiveSearchPage(self.window, self.site, self.board, self.search_entry.get_text()))
 
     def _posted(self, receipt):
         self.window.toast("Thread criada")
@@ -287,6 +298,8 @@ class CatalogPage(Adw.NavigationPage):
         self._refilter()
 
     def _failed(self, exc):
+        if self.window.handle_gateway(exc, self.reload, self.site.name):
+            return
         self.error.set_description(str(exc))
         if not self.threads:
             self.stack.set_visible_child_name("error")

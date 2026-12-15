@@ -235,6 +235,8 @@ class ChanceWindow(Adw.ApplicationWindow):
                     self._select_board_row(vis.board)
 
         def fail(exc):
+            if site is self.site and self.handle_gateway(exc, lambda: self.load_boards(open_last_board), site.name):
+                return
             if site is not self.site:
                 return
             self.side_error.set_description(str(exc))
@@ -437,6 +439,28 @@ class ChanceWindow(Adw.ApplicationWindow):
         self._on_tab_switched()
 
     # --- navigation -------------------------------------------------------------
+    def handle_gateway(self, exc, retry, site_name="") -> bool:
+        """If exc is a browser check, open it in the in-app browser and retry
+        afterwards. Returns True when it took care of the error."""
+        if not isinstance(exc, net.GatewayRequired):
+            return False
+        from . import webpost
+        if not webpost.available():
+            Gtk.UriLauncher.new(exc.page).launch(self, None, None, None)
+            self.toast("O site pede verificação no navegador; instale o webkitgtk6.0 para fazer isso no app")
+            return False
+        if getattr(self, "_gateway_open", False):
+            return True
+        self._gateway_open = True
+
+        def done():
+            self._gateway_open = False
+            retry()
+        win = webpost.GatewayWindow(self, exc.page, site_name, done)
+        win.connect("close-request", lambda *_: setattr(self, "_gateway_open", False) or False)
+        win.present()
+        return True
+
     def open_board(self, board, site=None, new_tab=False):
         site = site or self.site
         self.settings["current_board"][site.key] = board

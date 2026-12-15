@@ -41,6 +41,45 @@ class HTTPError(Exception):
         self.body = body
 
 
+class GatewayRequired(HTTPError):
+    """The site answered with a browser check (Cloudflare, DDoS-Guard, 8chan's
+    POWBlock, a disclaimer page…). The UI opens the page in the in-app browser
+    and copies its cookies back with import_cookies()."""
+
+    def __init__(self, url: str, status: int = 403, body: bytes = b""):
+        super().__init__(status, url, body)
+        u = urllib.parse.urlsplit(url)
+        self.page = f"{u.scheme}://{u.netloc}/"
+
+    def __str__(self):
+        return "O site pede uma verificação no navegador"
+
+
+GATEWAY_MARKERS = (b"cf-chl", b"challenge-platform", b"Just a moment", b"cf_chl_opt", b"DDoS-Guard",
+                   b"POWBlock", b"Checking\xe2\x80\xa6", b"ddos-guard", b"/.static/pages/disclaimer.html")
+
+
+def looks_like_gateway(body: bytes) -> bool:
+    head = body[:20000]
+    return any(m in head for m in GATEWAY_MARKERS)
+
+
+def cookie_value(host: str, name: str) -> str | None:
+    for c in _cookies:
+        if c.name == name and (c.domain.lstrip(".") == host or host.endswith(c.domain)):
+            return c.value
+    return None
+
+
+def import_cookies(cookies) -> None:
+    """cookies: iterable of (domain, path, name, value, secure, expires_or_None)."""
+    import http.cookiejar as cj
+    for domain, path, name, value, secure, expires in cookies:
+        _cookies.set_cookie(cj.Cookie(
+            0, name, value, None, False, domain, True, domain.startswith("."), path or "/", True,
+            bool(secure), expires, expires is None, None, None, {}))
+
+
 def cache_dir() -> Path:
     base = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
     d = Path(base) / "chance-gtk"
@@ -60,10 +99,18 @@ def _fixture_path(url: str) -> Path | None:
 
 
 def get_bytes(url: str, headers: dict | None = None, timeout: float = 30) -> bytes:
+    return fetch(url, headers, timeout)[0]
+
+
+def fetch(url: str, headers: dict | None = None, timeout: float = 30) -> tuple[bytes, str]:
+    """GET following redirects; returns (body, final_url)."""
     fx = _fixture_path(url)
     if fx is not None:
+        loc = fx.with_name(fx.name + ".location")
+        if loc.is_file():                      # tests: emulate a redirect
+            return fetch(loc.read_text().strip(), headers, timeout)
         if fx.is_file():
-            return fx.read_bytes()
+            return fx.read_bytes(), url
         raise HTTPError(404, url)
     req = urllib.request.Request(url, headers={
         "User-Agent": USER_AGENT,
@@ -74,17 +121,33 @@ def get_bytes(url: str, headers: dict | None = None, timeout: float = 30) -> byt
         with _opener.open(req, timeout=timeout) as resp:
             data = resp.read()
             enc = resp.headers.get("Content-Encoding", "")
+            final = resp.geturl()
     except urllib.error.HTTPError as e:
-        raise HTTPError(e.code, url, e.read() if e.fp else b"") from None
+        body = e.read() if e.fp else b""
+        if e.headers.get("Content-Encoding") == "gzip":
+            try:
+                body = gzip.decompress(body)
+            except OSError:
+                pass
+        if e.code in (403, 429, 503) and (looks_like_gateway(body) or e.headers.get("Retry-After")
+                                           and b"<html" in body[:2000].lower()):
+            raise GatewayRequired(url, e.code, body) from None
+        raise HTTPError(e.code, url, body) from None
     if enc == "gzip":
         data = gzip.decompress(data)
     elif enc == "deflate":
         data = zlib.decompress(data)
-    return data
+    return data, final
 
 
 def get_json(url: str, **kw):
-    return json.loads(get_bytes(url, **kw).decode("utf-8", "replace"))
+    data = get_bytes(url, **kw)
+    try:
+        return json.loads(data.decode("utf-8", "replace"))
+    except ValueError:
+        if data.lstrip()[:1] == b"<" and looks_like_gateway(data):
+            raise GatewayRequired(url, 200, data) from None
+        raise
 
 
 def get_text(url: str, **kw) -> str:
@@ -166,3 +229,14 @@ def submit(fn, *args, callback=None, error=None, **kw) -> Future:
 
     fut.add_done_callback(done)
     return fut
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **kw):
+        return None
+
+
+def no_redirect_opener():
+    """Same cookie jar, but 30x answers come back as they are (to catch Set-Cookie)."""
+    handlers = [h for h in _opener.handlers if isinstance(h, urllib.request.HTTPCookieProcessor)]
+    return urllib.request.build_opener(*handlers, _NoRedirect())

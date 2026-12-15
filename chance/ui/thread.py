@@ -259,6 +259,10 @@ class ThreadPage(Adw.NavigationPage):
         if self.thread is None:
             self.stack.set_visible_child_name("loading")
         self.status.set_label("Atualizando…")
+        if self.thread is not None and self.thread.archive_name:
+            net.submit(self.site.get_archived_thread, self.board, self.thread_id,
+                       callback=self._loaded_archive, error=self._failed)
+            return
         net.submit(self.site.get_thread, self.board, self.thread_id,
                    callback=self._loaded, error=self._failed)
 
@@ -286,6 +290,14 @@ class ThreadPage(Adw.NavigationPage):
                     break
         self.window.on_thread_seen(self.site, thread)
         self._sync_toggles()
+
+    def _loaded_archive(self, thread):
+        thread.is_archived = True
+        self.offline = True
+        self._stop_auto()
+        self._loaded(thread)
+        self.status.set_label(f"Cópia do arquivo {thread.archive_name} · {thread.reply_count} respostas")
+        self.title_widget.set_subtitle(f"{self.site.name} · arquivo {thread.archive_name}")
 
     def _compute_filters(self, thread):
         fl = self.window.filters
@@ -326,6 +338,15 @@ class ThreadPage(Adw.NavigationPage):
         self.stack.set_visible_child_name("posts")
 
     def _failed(self, exc):
+        if self.window.handle_gateway(exc, self.reload, self.site.name):
+            return
+        if isinstance(exc, net.HTTPError) and exc.status == 404 and not getattr(self, "_archive_tried", False) \
+                and self.site.archives:
+            self._archive_tried = True
+            self.status.set_label("A thread sumiu do site; procurando nos arquivos…")
+            net.submit(self.site.get_archived_thread, self.board, self.thread_id,
+                       callback=self._loaded_archive, error=self._failed)
+            return
         if isinstance(exc, net.HTTPError) and exc.status == 404:
             msg = "A thread não existe mais (404)."
             if self.window.storage.get(self.site.key, self.board, self.thread_id):
