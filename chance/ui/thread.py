@@ -10,9 +10,10 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 
-from .. import filters, net  # noqa: E402
+from .. import errors, filters, net  # noqa: E402
 from ..models import Thread  # noqa: E402
 from ..spans import plain_text  # noqa: E402
+from . import widgets  # noqa: E402
 from .post import PostWidget  # noqa: E402
 
 
@@ -161,6 +162,9 @@ class ThreadPage(Adw.NavigationPage):
         header.pack_end(self.watch_btn)
         self.composer = None
         tv.add_top_bar(header)
+        self.gate_banner = window.page_banners(tv, lambda: self.reload())
+        self.state_banner = Adw.Banner()
+        tv.add_top_bar(self.state_banner)
         self.you_ids = window.storage.you_ids(site.key, board, thread_id)
 
         group = Gio.SimpleActionGroup()
@@ -187,15 +191,9 @@ class ThreadPage(Adw.NavigationPage):
         self.add_controller(sc)
 
         self.stack = Gtk.Stack()
-        self.spinner = Gtk.Spinner(spinning=True, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER,
-                                   width_request=32, height_request=32)
+        self.spinner = widgets.spinner()
         self.stack.add_named(self.spinner, "loading")
-        self.error = Adw.StatusPage(icon_name="dialog-error-symbolic", title="Não foi possível abrir a thread")
-        retry = Gtk.Button(label="Tentar de novo", halign=Gtk.Align.CENTER)
-        retry.add_css_class("pill")
-        retry.add_css_class("suggested-action")
-        retry.connect("clicked", lambda *_: self.reload())
-        self.error.set_child(retry)
+        self.error = widgets.error_page("Não foi possível abrir a thread", self.reload, lambda: self.window)
         self.stack.add_named(self.error, "error")
 
         self.store = Gio.ListStore(item_type=Boxed)
@@ -302,6 +300,7 @@ class ThreadPage(Adw.NavigationPage):
                     break
         self.window.on_thread_seen(self.site, thread)
         self._sync_toggles()
+        self._sync_state_banner(thread)
 
     def _loaded_archive(self, thread):
         thread.is_archived = True
@@ -310,8 +309,8 @@ class ThreadPage(Adw.NavigationPage):
         self._loaded(thread)
         if getattr(self, "reply_btn", None) is not None:
             self.reply_btn.set_visible(False)     # the thread is gone from the site
-        self.status.set_label(f"Cópia do arquivo {thread.archive_name} · {thread.reply_count} respostas")
         self.title_widget.set_subtitle(f"{self.site.name} · arquivo {thread.archive_name}")
+        self._sync_state_banner(thread)
 
     def _compute_filters(self, thread):
         fl = self.window.filters
@@ -358,7 +357,6 @@ class ThreadPage(Adw.NavigationPage):
         if not thread.posts:
             return ""
         try:
-            from ..spans import plain_text
             text = plain_text(self.site.spans(thread.op))
         except Exception:
             return ""
@@ -367,7 +365,8 @@ class ThreadPage(Adw.NavigationPage):
 
     def _failed(self, exc):
         self.window.set_page_loading(self, False)
-        if self.window.handle_gateway(exc, self.reload, self.site.name):
+        if self.window.handle_gateway(exc, self.reload, self.site.name, banner=self.gate_banner):
+            self.status.set_label("")
             return
         if isinstance(exc, net.HTTPError) and exc.status == 404 and not getattr(self, "_archive_tried", False) \
                 and self.site.archives:
@@ -377,19 +376,39 @@ class ThreadPage(Adw.NavigationPage):
                        callback=self._loaded_archive, error=self._failed)
             return
         if isinstance(exc, net.HTTPError) and exc.status == 404:
-            msg = "A thread não existe mais (404)."
             if self.window.storage.get(self.site.key, self.board, self.thread_id):
                 self.window.storage.mark_dead(self.site.key, self.board, self.thread_id)
-            if self.thread is not None and not self.full_loaded:
-                self.offline = True
-                msg = "A thread foi apagada no site. Mostrando a cópia salva."
             self._stop_auto()
-        else:
-            msg = str(exc)
+            if self.thread is not None:
+                self.offline = True
+                self._show_state("A thread foi apagada no site; esta é a cópia salva")
+                self.status.set_label("")
+                return
+            self.error.set_title("A thread não existe mais")
         if self.thread is None:
-            self.error.set_description(msg)
+            self.error.show_error(exc)
             self.stack.set_visible_child_name("error")
-        self.status.set_label(f"Erro: {msg}")
+            self.status.set_label("")
+            return
+        if errors.is_offline(exc):
+            self.status.set_label("")     # the "no connection" banner says it
+            return
+        self.status.set_label(f"Não deu para atualizar: {errors.describe(exc)}")
+
+    def _show_state(self, text):
+        """Banner for a lasting state of the thread (HIG Banners)."""
+        self.state_banner.set_title(text)
+        self.state_banner.set_revealed(bool(text))
+
+    def _sync_state_banner(self, thread):
+        if self.offline and thread.archive_name:
+            self._show_state(f"A thread sumiu do site; esta é a cópia do arquivo {thread.archive_name}")
+        elif thread.is_archived:
+            self._show_state("Thread arquivada; só leitura")
+        elif thread.is_locked:
+            self._show_state("Thread trancada; não aceita respostas")
+        else:
+            self._show_state("")
 
     # --- saved / watched ------------------------------------------------
     def _sync_toggles(self):
@@ -411,16 +430,22 @@ class ThreadPage(Adw.NavigationPage):
         if self.thread is None:
             return
         on = btn.get_active()
-        self.window.storage.set_saved(self.site, self.thread, on)
-        self.window.toast("Thread salva" if on else "Thread removida dos salvos")
+        if on:
+            self.window.storage.set_saved(self.site, self.thread, True)
+            self.window.toast("Thread salva")
+        else:
+            self.window.unsave(self.site.key, self.board, self.thread_id)
         self._sync_toggles()
 
     def _on_watch_toggled(self, btn):
         if self.thread is None:
             return
         on = btn.get_active()
-        self.window.storage.set_watched(self.site, self.thread, on)
-        self.window.toast("Vigiando a thread" if on else "Parou de vigiar a thread")
+        if on:
+            self.window.storage.set_watched(self.site, self.thread, True)
+            self.window.toast("Vigiando a thread")
+        else:
+            self.window.unwatch(self.site.key, self.board, self.thread_id)
         self._sync_toggles()
 
     def on_storage_changed(self, what):
@@ -575,8 +600,9 @@ class ThreadPage(Adw.NavigationPage):
         self.reload()
 
     def _delete_post(self, post):
-        dlg = Adw.AlertDialog(heading="Apagar seu post?", body=f"O post Nº {post.id} será apagado do site.")
+        dlg = Adw.AlertDialog(heading="Apagar seu post?", body=f"O post Nº {post.id} será apagado do site")
         dlg.add_response("cancel", "Cancelar")
+        dlg.set_close_response("cancel")
         if post.attachments:
             dlg.add_response("file", "Só o arquivo")
         dlg.add_response("delete", "Apagar")
@@ -588,7 +614,7 @@ class ThreadPage(Adw.NavigationPage):
             pw = self.window.storage.you_password(self.site.key, post.board, post.id)
             net.submit(self.site.delete_post, post.board, post.thread_id, post.id, pw, resp == "file",
                        callback=lambda _r: (self.window.toast("Post apagado"), self.reload()),
-                       error=lambda e: self.window.toast(f"Não deu para apagar: {e}"))
+                       error=lambda e: self.window.toast(f"Não deu para apagar: {errors.describe(e)}"))
         dlg.connect("response", done)
         dlg.present(self.window)
 

@@ -236,20 +236,19 @@ def data_page(dlg) -> Adw.PreferencesPage:
     hist.add_suffix(hbtn)
     g2.add(hist)
 
-    def ask_clear(*_):
-        a = Adw.AlertDialog(heading="Apagar o histórico?",
-                            body="As threads somem da lista Histórico. Salvas e vigiadas continuam.")
-        a.add_response("cancel", "Cancelar")
-        a.add_response("clear", "Apagar")
-        a.set_response_appearance("clear", Adw.ResponseAppearance.DESTRUCTIVE)
+    def clear(*_):
+        keys = w.storage.clear_history()
+        hist.set_subtitle(_threads(0))
+        if not keys:
+            return
+        toast = Adw.Toast(title="Histórico apagado", button_label="Desfazer", timeout=6)
 
-        def resp(_a, r):
-            if r == "clear":
-                w.storage.clear_history()
-                hist.set_subtitle(_threads(0))
-        a.connect("response", resp)
-        a.present(dlg)
-    hbtn.connect("clicked", ask_clear)
+        def undo(*_):
+            w.storage.restore_history(keys)
+            hist.set_subtitle(_threads(w.storage.history_count()))
+        toast.connect("button-clicked", undo)
+        dlg.add_toast(toast)
+    hbtn.connect("clicked", clear)
 
     g3 = Adw.PreferencesGroup(title="Backup das configurações",
                               description="Sites, boards favoritos, filtros e preferências num arquivo JSON. "

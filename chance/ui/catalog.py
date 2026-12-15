@@ -10,11 +10,11 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
-from .. import filters, net  # noqa: E402
+from .. import errors, filters, net  # noqa: E402
 from ..models import AttachmentType  # noqa: E402
 from ..spans import plain_text  # noqa: E402
 from ..util import post_time  # noqa: E402
-from . import images  # noqa: E402
+from . import images, widgets  # noqa: E402
 from .thread import Boxed  # noqa: E402
 
 SORTS = {
@@ -164,6 +164,7 @@ class CatalogPage(Adw.NavigationPage):
                                              Gtk.NamedAction.new(act)))
         self.add_controller(sc)
         tv.add_top_bar(header)
+        self.gate_banner = window.page_banners(tv, lambda: self.reload())
 
         self.search_bar = Gtk.SearchBar()
         self.search_entry = Gtk.SearchEntry(placeholder_text="Buscar no catálogo", hexpand=True)
@@ -183,14 +184,8 @@ class CatalogPage(Adw.NavigationPage):
         tv.add_top_bar(self.search_bar)
 
         self.stack = Gtk.Stack()
-        self.stack.add_named(Gtk.Spinner(spinning=True, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER,
-                                         width_request=32, height_request=32), "loading")
-        self.error = Adw.StatusPage(icon_name="dialog-error-symbolic", title="Não foi possível abrir o catálogo")
-        retry = Gtk.Button(label="Tentar de novo", halign=Gtk.Align.CENTER)
-        retry.add_css_class("pill")
-        retry.add_css_class("suggested-action")
-        retry.connect("clicked", lambda *_: self.reload())
-        self.error.set_child(retry)
+        self.stack.add_named(widgets.spinner(), "loading")
+        self.error = widgets.error_page("Não foi possível abrir o catálogo", self.reload, lambda: self.window)
         self.stack.add_named(self.error, "error")
         self.stack.add_named(Adw.StatusPage(icon_name="system-search-symbolic", title="Nenhuma thread encontrada"),
                              "empty")
@@ -269,12 +264,12 @@ class CatalogPage(Adw.NavigationPage):
 
         def with_full_thread(fn):
             net.submit(self.site.get_thread, self.board, t.id, callback=fn,
-                       error=lambda e: self.window.toast(f"Erro: {e}"))
+                       error=lambda e: self.window.toast(errors.describe(e)))
 
-        add("watch", lambda: (self.window.storage.set_watched(self.site, t, False) if st and st.watched
+        add("watch", lambda: (self.window.unwatch(self.site.key, self.board, t.id) if st and st.watched
                               else with_full_thread(lambda full: (self.window.storage.set_watched(
                                   self.site, full, True), self.window.toast("Vigiando a thread")))))
-        add("save", lambda: (self.window.storage.set_saved(self.site, t, False) if st and st.saved_at
+        add("save", lambda: (self.window.unsave(self.site.key, self.board, t.id) if st and st.saved_at
                              else with_full_thread(lambda full: (self.window.storage.set_saved(
                                  self.site, full, True), self.window.toast("Thread salva")))))
 
@@ -318,13 +313,13 @@ class CatalogPage(Adw.NavigationPage):
 
     def _failed(self, exc):
         self.window.set_page_loading(self, False)
-        if self.window.handle_gateway(exc, self.reload, self.site.name):
+        if self.window.handle_gateway(exc, self.reload, self.site.name, banner=self.gate_banner):
             return
-        self.error.set_description(str(exc))
+        self.error.show_error(exc)
         if not self.threads:
             self.stack.set_visible_child_name("error")
-        else:
-            self.window.toast(f"Erro ao atualizar: {exc}")
+        elif not errors.is_offline(exc):      # offline: the banner already says it
+            self.window.toast(f"Não deu para atualizar: {errors.describe(exc)}")
 
     def _on_sort(self, act, value):
         act.set_state(value)
