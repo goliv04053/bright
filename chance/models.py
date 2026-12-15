@@ -91,6 +91,10 @@ class Post:
     flag: Flag | None = None
     subject: str | None = None
     span_format: str = "lainchan"
+    # Tree sites (Reddit, Hacker News, forums)
+    parent_id: int | None = None
+    depth: int = 0
+    score: int | None = None
     # Filled in by Thread.link_replies()
     replied_by: list[int] = field(default_factory=list)
     quotes: list[int] = field(default_factory=list)
@@ -133,7 +137,10 @@ class Thread:
         for p in self.posts:
             p.replied_by = []
         for p in self.posts:
-            p.quotes = [q for q in dict.fromkeys(quote_finder(p))]
+            found = list(quote_finder(p))
+            if p.parent_id is not None and p.parent_id != p.id:
+                found.insert(0, p.parent_id)
+            p.quotes = [q for q in dict.fromkeys(found)]
             for q in p.quotes:
                 target = by_id.get(q)
                 if target is not None and p.id not in target.replied_by:
@@ -165,6 +172,7 @@ def post_to_dict(p: Post) -> dict:
         "attachment_deleted": p.attachment_deleted, "poster_id": p.poster_id, "trip": p.trip,
         "capcode": p.capcode, "email": p.email, "subject": p.subject, "span_format": p.span_format,
         "flag": p.flag.__dict__ if p.flag else None,
+        "parent_id": p.parent_id, "depth": p.depth, "score": p.score,
     }
 
 

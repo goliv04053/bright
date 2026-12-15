@@ -4,9 +4,15 @@ from __future__ import annotations
 
 from .base import Site
 from .chan4 import Site4Chan
+from .dvach import SiteDvach
+from .forums import SiteJForum, SiteXenforo
+from .futaba import SiteFutaba
+from .hackernews import SiteHackerNews
 from .jschan import SiteJsChan
+from .karachan import SiteKarachan
 from .lainchan import SiteLainchan
 from .lynxchan import Site8Chan, SiteLynxchan
+from .reddit import SiteReddit
 from .vichan import (Site8Kun, SiteErischan, SiteFrenschan, SiteLainchan2, SiteLainchanOrg, SiteSoyjak,
                      SiteWizchan)
 
@@ -23,6 +29,13 @@ TYPES: dict[str, type[Site]] = {
     "jschan": SiteJsChan,
     "lynxchan": SiteLynxchan,
     "8chan": Site8Chan,
+    "hackernews": SiteHackerNews,
+    "reddit": SiteReddit,
+    "dvach": SiteDvach,
+    "futaba": SiteFutaba,
+    "karachan": SiteKarachan,
+    "xenforo": SiteXenforo,
+    "jforum": SiteJForum,
 }
 
 # Same default as Chance: its own test server, plus 4chan.

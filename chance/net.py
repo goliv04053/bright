@@ -109,6 +109,8 @@ def fetch(url: str, headers: dict | None = None, timeout: float = 30) -> tuple[b
         loc = fx.with_name(fx.name + ".location")
         if loc.is_file():                      # tests: emulate a redirect
             return fetch(loc.read_text().strip(), headers, timeout)
+        if fx.is_dir():
+            fx = fx / "index"
         if fx.is_file():
             return fx.read_bytes(), url
         raise HTTPError(404, url)
