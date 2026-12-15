@@ -136,10 +136,50 @@ def main():
             shot(w, "07f-goto-post")
         step(800, check_goto)
 
+        def phase3():
+            page = w.nav.get_visible_page()
+            page.watch_btn.set_active(True)
+            page.save_btn.set_active(True)
+            # save + hide a post through the same code the menu uses
+            p = page.thread.posts[2]
+            w.storage.set_post_saved(w.site.key, p, True)
+            w.storage.set_post_hidden(w.site.key, p.board, p.thread_id, p.id, True)
+        step(100, phase3)
+        step(800, lambda: shot(w, "10-thread-saved-watched"))
+
+        def post_menu():
+            page = w.nav.get_visible_page()
+            page.show_post_menu(page.thread.posts[1], page.list, 200, 200)
+        step(100, post_menu)
+        step(600, lambda: None)
+
+        def fake_new_posts():
+            # pretend the user had only seen up to the 5th post, then let the watcher run
+            page = w.nav.get_visible_page()
+            t = page.thread
+            w.storage._upsert(w.site.key, t.board, t.id, last_seen_post=t.posts[4].id, unseen=0)
+            app.watcher.check_now()
+        step(100, fake_new_posts)
+        step(1500, lambda: w.show_side("watched"))
+        step(600, lambda: shot(w, "11-watched"))
+        step(100, lambda: w.show_side("saved"))
+        step(600, lambda: shot(w, "12-saved"))
+        step(100, lambda: w.show_side("history"))
+        step(600, lambda: shot(w, "13-history"))
+
+        def add_filters():
+            w.settings["filters"] = "/Fedora/i;highlight\n/Rust/\n/funcionou/i;highlight;reply\n"
+            w.refilter_pages()
+            w.new_tab()
+            w.open_board("g")
+        step(100, add_filters)
+        step(1800, lambda: shot(w, "14-filters-catalog-tab"))
+
         def narrow():
             w.set_default_size(420, 820)
         step(100, narrow)
         step(1500, lambda: shot(w, "08-narrow"))
+        step(100, lambda: w.set_default_size(1300, 850))
         step(100, lambda: app.activate_action("preferences", None))
 
         def shot_prefs():

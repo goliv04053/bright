@@ -8,9 +8,9 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib, Gtk, Pango  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
-from .. import net  # noqa: E402
+from .. import filters, net  # noqa: E402
 from ..spans import plain_text  # noqa: E402
 from ..util import relative_time  # noqa: E402
 from . import images  # noqa: E402
@@ -56,7 +56,12 @@ class ThreadCard(Gtk.Box):
         inner.append(self.meta)
         self.append(inner)
 
-    def bind(self, site, thread):
+    def bind(self, site, thread, fres=None, state=None):
+        self.thread = thread
+        if fres is not None and fres.highlight is not None:
+            self.add_css_class("chance-filtered")
+        else:
+            self.remove_css_class("chance-filtered")
         op = thread.op
         a = thread.attachments[0] if thread.attachments else None
         self.pic.set_visible(a is not None)
@@ -72,9 +77,17 @@ class ThreadCard(Gtk.Box):
             b.append("📌")
         if thread.is_locked:
             b.append("🔒")
+        if state is not None and state.watched:
+            b.append("👁")
+        if state is not None and state.saved_at:
+            b.append("★")
         self.badges.set_label(" ".join(b))
         self.badges.set_visible(bool(b))
         page = f" · pág. {thread.current_page}" if thread.current_page else ""
+        if state is not None and state.post_count and state.opened_at:
+            new = max(0, thread.reply_count + 1 - state.post_count)
+            if new:
+                page += f" · <b>{new} novas</b>"
         self.meta.set_markup(f"<b>{thread.reply_count}</b> R · <b>{thread.image_count}</b> I{page} · "
                              f"{escape(relative_time(thread.time))}")
 
@@ -86,6 +99,8 @@ class CatalogPage(Adw.NavigationPage):
         self.site = site
         self.board = board
         self.threads = []
+        self.filter_results = {}
+        self.hidden_count = 0
         self.sort = window.settings["catalog_sort"]
 
         tv = Adw.ToolbarView()
@@ -151,8 +166,8 @@ class CatalogPage(Adw.NavigationPage):
 
         self.store = Gio.ListStore(item_type=Boxed)
         factory = Gtk.SignalListItemFactory()
-        factory.connect("setup", lambda _f, item: item.set_child(ThreadCard()))
-        factory.connect("bind", lambda _f, item: item.get_child().bind(self.site, item.get_item().value))
+        factory.connect("setup", self._setup_card)
+        factory.connect("bind", self._bind_card)
         self.grid = Gtk.GridView(model=Gtk.NoSelection(model=self.store), factory=factory,
                                  max_columns=12, min_columns=1, single_click_activate=True)
         self.grid.add_css_class("chance-catalog")
@@ -163,6 +178,85 @@ class CatalogPage(Adw.NavigationPage):
         tv.set_content(self.stack)
         self.set_child(tv)
         self.reload()
+
+    def _setup_card(self, _f, item):
+        card = ThreadCard()
+        click = Gtk.GestureClick(button=0)
+        click.connect("pressed", self._card_pressed, card)
+        card.add_controller(click)
+        item.set_child(card)
+
+    def _bind_card(self, _f, item):
+        t = item.get_item().value
+        st = self.window.storage.get(self.site.key, self.board, t.id)
+        item.get_child().bind(self.site, t, self.filter_results.get(t.id), st)
+
+    def _card_pressed(self, gesture, _n, x, y, card):
+        button = gesture.get_current_button()
+        if button == 2:
+            gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+            self.window.open_thread(self.site, self.board, card.thread.id, preview=card.thread, new_tab=True)
+        elif button == 3:
+            gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+            self._card_menu(card, x, y)
+
+    def _card_menu(self, card, x, y):
+        t = card.thread
+        st = self.window.storage.get(self.site.key, self.board, t.id)
+        menu = Gio.Menu()
+        menu.append("Abrir em nova aba", "card.new-tab")
+        menu.append("Parar de vigiar" if st and st.watched else "Vigiar", "card.watch")
+        menu.append("Remover dos salvos" if st and st.saved_at else "Salvar", "card.save")
+        menu.append("Esconder thread", "card.hide")
+        menu.append("Abrir no navegador", "card.web")
+        group = Gio.SimpleActionGroup()
+
+        def add(name, cb):
+            a = Gio.SimpleAction.new(name, None)
+            a.connect("activate", lambda *_: cb())
+            group.add_action(a)
+
+        add("new-tab", lambda: self.window.open_thread(self.site, self.board, t.id, preview=t, new_tab=True))
+        add("web", lambda: Gtk.UriLauncher.new(self.site.web_url(self.board, t.id)).launch(self.window, None,
+                                                                                          None, None))
+
+        def with_full_thread(fn):
+            net.submit(self.site.get_thread, self.board, t.id, callback=fn,
+                       error=lambda e: self.window.toast(f"Erro: {e}"))
+
+        add("watch", lambda: (self.window.storage.set_watched(self.site, t, False) if st and st.watched
+                              else with_full_thread(lambda full: (self.window.storage.set_watched(
+                                  self.site, full, True), self.window.toast("Vigiando a thread")))))
+        add("save", lambda: (self.window.storage.set_saved(self.site, t, False) if st and st.saved_at
+                             else with_full_thread(lambda full: (self.window.storage.set_saved(
+                                 self.site, full, True), self.window.toast("Thread salva")))))
+
+        def hide():
+            self.window.storage.set_thread_hidden(self.site.key, self.board, t.id, True)
+            toast = Adw.Toast(title="Thread escondida", button_label="Desfazer", timeout=5)
+            toast.connect("button-clicked", lambda *_: self.window.storage.set_thread_hidden(
+                self.site.key, self.board, t.id, False))
+            self.window.toasts.add_toast(toast)
+        add("hide", hide)
+
+        pop = Gtk.PopoverMenu.new_from_model(menu)
+        pop.insert_action_group("card", group)
+        pop.set_parent(card)
+        rect = Gdk.Rectangle()
+        rect.x, rect.y, rect.width, rect.height = int(x), int(y), 1, 1
+        pop.set_pointing_to(rect)
+        pop.set_has_arrow(False)
+        pop.connect("closed", lambda p: GLib.idle_add(p.unparent))
+        pop.popup()
+
+    def on_storage_changed(self, what):
+        if what in ("hidden",):
+            self._refilter()
+        elif what in ("watch", "saved"):
+            self.store.items_changed(0, self.store.get_n_items(), self.store.get_n_items())
+
+    def apply_filters(self):
+        self._refilter()
 
     def reload(self):
         if not self.threads:
@@ -188,7 +282,18 @@ class CatalogPage(Adw.NavigationPage):
 
     def _refilter(self):
         q = self.search_entry.get_text().strip().lower()
-        items = list(self.threads)
+        hidden = self.window.storage.hidden_threads(self.site.key, self.board)
+        fl = self.window.filters
+        self.filter_results = {}
+        items = []
+        for t in self.threads:
+            r = filters.match_thread(fl, self.site, t) if fl else None
+            if r is not None:
+                self.filter_results[t.id] = r
+            if t.id in hidden or (r is not None and r.hide):
+                continue
+            items.append(t)
+        self.hidden_count = len(self.threads) - len(items)
         if q:
             items = [t for t in items if q in (t.title or "").lower()
                      or q in plain_text(self.site.spans(t.op)).lower()]
@@ -200,10 +305,16 @@ class CatalogPage(Adw.NavigationPage):
         }.get(self.sort)
         if key is not None:
             items.sort(key=key)
-        # stickies first, as on the sites
-        items.sort(key=lambda t: not t.is_sticky)
+        # stickies first, as on the sites, then threads pinned by a filter
+        items.sort(key=lambda t: (not t.is_sticky, not (self.filter_results.get(t.id) and
+                                                       self.filter_results[t.id].top)))
         self.store.splice(0, self.store.get_n_items(), [Boxed(t) for t in items])
         self.stack.set_visible_child_name("grid" if items else "empty")
+        sub = self.window.boards_by_name.get(self.board)
+        base = f"{sub.title} · {self.site.name}" if sub is not None and sub.title else self.site.name
+        if self.hidden_count:
+            base += f" · {self.hidden_count} escondidas"
+        self.title_widget.set_subtitle(base)
 
     def _on_activate(self, _grid, pos):
         t = self.store.get_item(pos).value
