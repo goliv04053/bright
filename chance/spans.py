@@ -213,6 +213,8 @@ def make_spans(html: str, board: str, thread_id: int, fmt: str = "lainchan") -> 
                 elif fmt == "reddit" and href.startswith("/"):
                     href = "https://www.reddit.com" + href
                 txt = n.inner_text().strip()
+                if fmt == "reddit":
+                    txt = unescape(txt)     # Reddit escapes link text twice
                 if fmt == "4chan" and href.startswith("/") and txt.startswith(">>>"):
                     out.append(Span("link", href=href, text=txt))
                     continue

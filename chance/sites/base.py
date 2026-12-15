@@ -29,6 +29,16 @@ def attachment_type(ext: str) -> AttachmentType:
     return AttachmentType.IMAGE
 
 
+class ArchivesFailed(Exception):
+    """No archive could give the thread; `errors` maps each archive's name to
+    its error, and `main` is the one worth showing."""
+
+    def __init__(self, errors: dict, main: BaseException):
+        super().__init__("\n".join(f"{name}: {type(e).__name__}: {e}" for name, e in errors.items()))
+        self.errors = errors
+        self.main = main
+
+
 class Site:
     """One configured imageboard. Methods are blocking; call them through
     net.submit() from the UI."""
@@ -86,13 +96,20 @@ class Site:
     def get_archived_thread(self, board, thread_id):
         """Copy of a dead thread from the first archive that has it."""
         from .. import net
-        last = None
+        errors = {}
         for a in self.archives_for(board):
             try:
                 return a.get_thread(board, thread_id)
             except Exception as e:  # noqa: BLE001
-                last = e
-        raise last or net.HTTPError(404, self.web_url(board, thread_id))
+                errors[a.name] = e
+        if not errors:
+            raise net.HTTPError(404, self.web_url(board, thread_id))
+        # Every archive just doesn't have it: plain "not found". Otherwise keep
+        # all the errors for the Details button (Chance: ImageboardArchiveException).
+        real = [e for e in errors.values() if not (isinstance(e, net.HTTPError) and e.status == 404)]
+        if not real:
+            raise list(errors.values())[-1]
+        raise ArchivesFailed(errors, real[0])
 
     # --- posting -----------------------------------------------------------
     supports_posting = False

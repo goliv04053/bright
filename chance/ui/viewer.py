@@ -15,6 +15,7 @@ gi.require_version("Graphene", "1.0")
 from gi.repository import Adw, Gdk, Gio, GLib, Graphene, GObject, Gtk  # noqa: E402
 
 from .. import net  # noqa: E402
+from ..util import human_size  # noqa: E402
 from ..models import AttachmentType  # noqa: E402
 from . import images  # noqa: E402
 from ..i18n import _, ngettext  # noqa: E402
@@ -417,7 +418,7 @@ class MediaViewer(Adw.Window):
     def show_current(self):
         a = self.current
         self.wtitle.set_title(a.filename or a.id)
-        self.wtitle.set_subtitle(f"{self.index + 1} de {len(self.attachments)}"
+        self.wtitle.set_subtitle(_("{current} of {total}").format(current=self.index + 1, total=len(self.attachments))
                                  + (f" · {a.size_label}" if a.size_label else ""))
         for i, b in enumerate(self.strip_buttons):
             if i == self.index:
@@ -486,10 +487,10 @@ class MediaViewer(Adw.Window):
             return
         if total:
             self.progress.set_fraction(min(1.0, done / total))
-            self.progress.set_text(f"{done / 1048576:.1f} de {total / 1048576:.1f} MB")
+            self.progress.set_text(_("{done} of {total}").format(done=human_size(done), total=human_size(total)))
         else:
             self.progress.pulse()
-            self.progress.set_text(f"{done / 1048576:.1f} MB")
+            self.progress.set_text(human_size(done))
 
     def _preload(self):
         if len(self.attachments) < 2:

@@ -40,6 +40,11 @@
     <content_attribute id="social-chat">intense</content_attribute>
   </content_rating>
   <releases>
+    <release version="1.2.1" date="2026-12-15">
+      <description>
+        <p>Posting through the normal form (vichan, lainchan, jschan, LynxChan) works again. The documentation was revised and the app details now link to the source code, issues and translation guide.</p>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-12-15">
       <description>
         <p>The interface is available in English, Brazilian Portuguese and Spanish. It follows the system language, and the language can be chosen in Preferences. Dates and file sizes follow the chosen language.</p>
