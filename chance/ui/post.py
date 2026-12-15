@@ -1,0 +1,191 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Widget showing one post (lib/widgets/post_row.dart)."""
+from __future__ import annotations
+
+from html import escape
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gtk, Pango  # noqa: E402
+
+from ..models import Post, Thread  # noqa: E402
+from ..spans import Palette, to_markup  # noqa: E402
+from ..util import local_time, relative_time  # noqa: E402
+from . import images  # noqa: E402
+
+
+def palette() -> Palette:
+    if Adw.StyleManager.get_default().get_dark():
+        return Palette(quote="#8fbf3f", pink="#f08a96", blue="#8fa2f0", quotelink="#ff7b72",
+                       dim="#9a9996", spoiler_bg="#5e5c64")
+    return Palette()
+
+
+def poster_id_color(poster_id: str) -> str:
+    h = 0
+    for ch in poster_id:
+        h = (h * 31 + ord(ch)) & 0xFFFFFF
+    hue = h % 360
+    import colorsys
+    r, g, b = colorsys.hls_to_rgb(hue / 360, 0.45, 0.55)
+    return f"#{int(r * 255):02x}{int(g * 255):02x}{int(b * 255):02x}"
+
+
+class AttachmentThumb(Gtk.Button):
+    def __init__(self, attachment, size: int = 120, on_open=None):
+        super().__init__()
+        self.attachment = attachment
+        self.add_css_class("flat")
+        self.add_css_class("chance-thumb")
+        self.set_tooltip_text(f"{attachment.filename}\n{attachment.size_label}")
+        overlay = Gtk.Overlay()
+        pic = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, can_shrink=True)
+        w, h = attachment.width or size, attachment.height or size
+        if w >= h:
+            pw, ph = size, max(40, int(size * h / max(w, 1)))
+        else:
+            pw, ph = max(40, int(size * w / max(h, 1))), size
+        pic.set_size_request(pw, ph)
+        overlay.set_child(pic)
+        if attachment.type.is_video or attachment.type.value in ("mp3", "pdf", "swf", "url"):
+            badge = Gtk.Label(label=attachment.ext.lstrip(".").upper() or attachment.type.value.upper())
+            badge.add_css_class("chance-badge")
+            badge.set_halign(Gtk.Align.END)
+            badge.set_valign(Gtk.Align.END)
+            overlay.add_overlay(badge)
+        if attachment.spoiler:
+            sp = Gtk.Label(label="Spoiler")
+            sp.add_css_class("chance-badge")
+            sp.set_halign(Gtk.Align.CENTER)
+            sp.set_valign(Gtk.Align.CENTER)
+            overlay.add_overlay(sp)
+            pic.add_css_class("chance-spoiler")
+        self.set_child(overlay)
+        if attachment.thumbnail_url:
+            images.set_picture(pic, attachment.thumbnail_url)
+        if on_open:
+            self.connect("clicked", lambda *_: on_open(attachment))
+
+
+class PostWidget(Gtk.Box):
+    """Renders a post. ``ctx`` is the ThreadContext from ui/thread.py and
+    provides: site, thread, open_attachment(a), on_link(uri, widget),
+    show_replies(post, widget)."""
+
+    def __init__(self, ctx, post: Post | None = None, *, in_popover: bool = False):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.ctx = ctx
+        self.in_popover = in_popover
+        self.add_css_class("chance-post")
+        self.set_margin_top(8)
+        self.set_margin_bottom(8)
+        self.set_margin_start(12)
+        self.set_margin_end(12)
+
+        self.header = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR)
+        self.header.add_css_class("caption")
+        self.header.connect("activate-link", self._on_link)
+        self.append(self.header)
+
+        # media beside the text for one attachment, above it for several
+        self.content = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        self.append(self.content)
+        self.media = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6, valign=Gtk.Align.START)
+        self.content.append(self.media)
+
+        self.body = Gtk.Label(xalign=0, yalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR,
+                              selectable=True, use_markup=True)
+        self.body.set_focusable(False)
+        self.body.add_css_class("chance-body")
+        self.body.connect("activate-link", self._on_link)
+        self.body.set_hexpand(True)
+        self.content.append(self.body)
+
+        self.replies_btn = Gtk.Button(halign=Gtk.Align.START)
+        self.replies_btn.add_css_class("flat")
+        self.replies_btn.add_css_class("caption")
+        self.replies_btn.connect("clicked", self._on_replies)
+        self.append(self.replies_btn)
+
+        self.post = None
+        if post is not None:
+            self.bind(post)
+
+    def bind(self, post: Post) -> None:
+        self.post = post
+        ctx = self.ctx
+        pal = palette()
+        thread: Thread | None = ctx.thread
+        op_id = thread.id if thread else post.thread_id
+
+        parts = []
+        if post.subject and not post.is_op:
+            parts.append(f"<b>{escape(post.subject)}</b>")
+        name = escape(post.name or "Anonymous")
+        parts.append(f'<span foreground="#2ec27e"><b>{name}</b></span>'
+                     if post.capcode is None else
+                     f'<span foreground="#e01b24"><b>{name} ## {escape(post.capcode)}</b></span>')
+        if post.trip:
+            parts.append(f'<span foreground="#2ec27e">{escape(post.trip)}</span>')
+        if post.poster_id:
+            c = poster_id_color(post.poster_id)
+            parts.append(f'<span background="{c}" foreground="white"> {escape(post.poster_id)} </span>')
+        if post.flag:
+            parts.append(f'<span foreground="{pal.dim}">[{escape(post.flag.name)}]</span>')
+        parts.append(f'<span foreground="{pal.dim}">{escape(relative_time(post.time))}</span>')
+        parts.append(f'<a href="post:{post.id}"><span foreground="{pal.dim}" underline="none">'
+                     f'Nº {post.id}</span></a>')
+        if post.is_op and thread is not None:
+            if thread.is_sticky:
+                parts.append("📌")
+            if thread.is_locked:
+                parts.append("🔒")
+            if thread.is_archived:
+                parts.append(f'<span foreground="{pal.dim}">(arquivada)</span>')
+        self.header.set_markup("  ".join(parts))
+        self.header.set_tooltip_text(local_time(post.time))
+
+        child = self.media.get_first_child()
+        while child is not None:
+            nxt = child.get_next_sibling()
+            self.media.remove(child)
+            child = nxt
+        size = 180 if post.is_op and not self.in_popover else 120
+        for a in post.attachments:
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            box.append(AttachmentThumb(a, size=size, on_open=ctx.open_attachment))
+            info = Gtk.Label(label=a.size_label, xalign=0)
+            info.add_css_class("caption")
+            info.add_css_class("dim-label")
+            box.append(info)
+            self.media.append(box)
+        if post.attachment_deleted and not post.attachments:
+            gone = Gtk.Label(label="Arquivo apagado", xalign=0)
+            gone.add_css_class("dim-label")
+            self.media.append(gone)
+        self.media.set_visible(bool(self.media.get_first_child()))
+        self.content.set_orientation(Gtk.Orientation.VERTICAL if len(post.attachments) > 1
+                                     else Gtk.Orientation.HORIZONTAL)
+
+        markup = to_markup(ctx.site.spans(post), pal, op_id=op_id, thread_id=post.thread_id)
+        try:
+            self.body.set_markup(markup)
+        except Exception:  # noqa: BLE001 - never lose a post because of bad markup
+            self.body.set_text(post.text)
+        self.body.set_visible(bool(markup.strip()))
+
+        n = len(post.replied_by)
+        self.replies_btn.set_visible(n > 0)
+        if n:
+            self.replies_btn.set_label(f"{n} resposta" + ("s" if n > 1 else ""))
+
+    # --- interaction -----------------------------------------------------
+    def _on_link(self, label, uri):
+        self.ctx.on_link(uri, label)
+        return True
+
+    def _on_replies(self, *_):
+        if self.post is not None:
+            self.ctx.show_replies(self.post, self.replies_btn)

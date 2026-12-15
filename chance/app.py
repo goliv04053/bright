@@ -1,0 +1,95 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, Gtk  # noqa: E402
+
+from . import APP_ID, VERSION  # noqa: E402
+from .settings import Settings  # noqa: E402
+
+DATA = Path(__file__).parent / "data"
+
+CSS = """
+.chance-post.chance-highlight { background: alpha(@accent_bg_color, 0.15); border-radius: 8px; }
+.chance-thread > row { padding: 0; }
+.chance-body { font-size: 1.02em; }
+.chance-thumb { padding: 0; border-radius: 6px; }
+.chance-thumb picture { border-radius: 6px; }
+.chance-spoiler { filter: blur(12px); }
+.chance-badge { background: alpha(black, 0.65); color: white; border-radius: 4px; padding: 1px 5px;
+                font-size: 0.8em; font-weight: bold; margin: 4px; }
+.chance-card-pic { background: alpha(@view_fg_color, 0.06); }
+.chance-catalog { padding: 8px; background: transparent; }
+.chance-catalog > child { padding: 6px; }
+.chance-nsfw { color: @error_color; font-size: 0.75em; font-weight: bold; }
+.chance-quote-popover > contents { padding: 0; }
+.chance-viewer-stage { background: black; }
+"""
+
+
+class ChanceApp(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        self.settings = None
+        self.window = None
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        display = Gdk.Display.get_default()
+        provider = Gtk.CssProvider()
+        provider.load_from_string(CSS) if hasattr(provider, "load_from_string") else \
+            provider.load_from_data(CSS.encode())
+        Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        icons = DATA / "icons"
+        if icons.is_dir():
+            Gtk.IconTheme.get_for_display(display).add_search_path(str(icons))
+
+        for name, cb, accels in (
+            ("quit", lambda *_: self.quit(), ["<Control>q"]),
+            ("about", self._about, []),
+            ("preferences", self._prefs, ["<Control>comma"]),
+        ):
+            act = Gio.SimpleAction.new(name, None)
+            act.connect("activate", cb)
+            self.add_action(act)
+            if accels:
+                self.set_accels_for_action(f"app.{name}", accels)
+
+    def do_activate(self):
+        if self.window is None:
+            from .ui.window import ChanceWindow
+            self.settings = Settings()
+            self.window = ChanceWindow(self, self.settings)
+        self.window.present()
+
+    def _about(self, *_):
+        about = Adw.AboutDialog(
+            application_name="Chance",
+            application_icon=APP_ID,
+            version=VERSION,
+            developer_name="Callum Moffat (Chance original) · porte GTK para o Gabriel",
+            license_type=Gtk.License.GPL_3_0,
+            website="https://github.com/moffatman/chan",
+            comments="Navegador de imageboards. Versão nativa para GNOME (GTK 4 + Libadwaita) "
+                     "do aplicativo Chance, originalmente feito em Flutter.",
+        )
+        about.present(self.window)
+
+    def _prefs(self, *_):
+        from .ui.preferences import PreferencesDialog
+        PreferencesDialog(self.window).present(self.window)
+
+
+def main(argv=None) -> int:
+    argv = list(argv if argv is not None else sys.argv)
+    if os.environ.get("CHANCE_FIXTURES"):
+        # Separate instance when running against test fixtures
+        os.environ.setdefault("XDG_CONFIG_HOME", os.path.join(os.environ["CHANCE_FIXTURES"], ".config"))
+    return ChanceApp().run(argv)

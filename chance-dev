@@ -1,0 +1,3 @@
+#!/bin/sh
+# Roda o Chance direto do código (sem instalar). Precisa de: python3-gobject gtk4 libadwaita
+cd "$(dirname "$(readlink -f "$0")")" && exec python3 -m chance "$@"
