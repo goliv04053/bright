@@ -9,10 +9,11 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from . import APP_ID, VERSION  # noqa: E402
 from .settings import Settings  # noqa: E402
+from .storage import Storage  # noqa: E402
 
 DATA = Path(__file__).parent / "data"
 
@@ -31,6 +32,12 @@ CSS = """
 .chance-nsfw { color: @error_color; font-size: 0.75em; font-weight: bold; }
 .chance-quote-popover > contents { padding: 0; }
 .chance-viewer-stage { background: black; }
+.chance-row-thumb { border-radius: 6px; background: alpha(@view_fg_color, 0.08); }
+.chance-count { background: @accent_bg_color; color: @accent_fg_color; border-radius: 99px; padding: 0 7px;
+                font-size: 0.8em; font-weight: bold; min-width: 12px; }
+.chance-filtered { border-left: 4px solid @accent_color; }
+.chance-hidden-stub { opacity: 0.6; }
+.chance-new-marker { color: @accent_color; font-weight: bold; font-size: 0.85em; }
 .chance-strip-item { padding: 2px; border-radius: 6px; border: 2px solid transparent; }
 .chance-strip-current { border-color: @accent_color; }
 """
@@ -40,7 +47,9 @@ class ChanceApp(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         self.settings = None
+        self.storage = None
         self.window = None
+        self.watcher = None
 
     def do_startup(self):
         Adw.Application.do_startup(self)
@@ -64,12 +73,28 @@ class ChanceApp(Adw.Application):
             if accels:
                 self.set_accels_for_action(f"app.{name}", accels)
 
+        open_thread = Gio.SimpleAction.new("open-thread", GLib.VariantType.new("(ssx)"))
+        open_thread.connect("activate", self._open_thread)
+        self.add_action(open_thread)
+
     def do_activate(self):
         if self.window is None:
             from .ui.window import ChanceWindow
+            from .watcher import ThreadWatcher
             self.settings = Settings()
-            self.window = ChanceWindow(self, self.settings)
+            self.storage = Storage()
+            self.watcher = ThreadWatcher(self, self.settings, self.storage)
+            self.window = ChanceWindow(self, self.settings, self.storage)
+            self.watcher.start()
         self.window.present()
+
+    def _open_thread(self, _act, value):
+        self.activate()
+        site, board, thread_id = value.unpack()
+        if site:
+            self.window.open_thread_by_key(site, board, thread_id)
+        else:
+            self.window.show_side("watched")
 
     def _about(self, *_):
         about = Adw.AboutDialog(
@@ -94,4 +119,5 @@ def main(argv=None) -> int:
     if os.environ.get("CHANCE_FIXTURES"):
         # Separate instance when running against test fixtures
         os.environ.setdefault("XDG_CONFIG_HOME", os.path.join(os.environ["CHANCE_FIXTURES"], ".config"))
+        os.environ.setdefault("XDG_DATA_HOME", os.path.join(os.environ["CHANCE_FIXTURES"], ".data"))
     return ChanceApp().run(argv)

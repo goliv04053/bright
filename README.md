@@ -34,6 +34,21 @@ O AppImage vem no final do porte, depois de todas as fases.
   lembrado (M), barra de progresso do download, tela cheia (F), salvar (Ctrl+S), salvar
   todas numa pasta, copiar imagem (Ctrl+C), copiar link, busca reversa (Google Lens, Yandex,
   SauceNAO, IQDB, TinEye) e "Ir para o post".
+- Coisas locais (fase 3):
+  - **Abas** (Ctrl+T, Ctrl+W, Ctrl+PgUp/PgDn, clique do meio num card abre em nova aba),
+    reabertas como estavam ao abrir o app.
+  - Barra lateral com **Boards**, **Vigiadas**, **Salvos** e **Histórico** (Alt+1 a Alt+4), com busca.
+  - **Vigia de threads**: o botão do despertador numa thread vigia; o app confere a cada N minutos,
+    mostra o número de posts novos e manda notificação do GNOME (clicar abre a thread).
+  - **Salvar threads** (estrela, Ctrl+D) com cópia local que continua legível mesmo depois que a
+    thread some do site; **salvar posts** pelo menu do post.
+  - Ao voltar numa thread, ela abre no primeiro post novo, marcado com "● novos".
+  - Atualização automática da thread aberta (60 s por padrão).
+  - Menu do post (botão direito ou toque longo): copiar texto/link, salvar, esconder, filtrar ou
+    destacar o ID, a trip ou a imagem (md5).
+  - Menu do card no catálogo: nova aba, vigiar, salvar, esconder thread, abrir no navegador.
+  - **Filtros por regex** no formato do Chance/4chan X, editáveis em Preferências > Filtros, para
+    esconder, destacar ou pôr no topo.
 - Layout adaptável: em janela estreita vira uma tela por vez, como no celular.
 - Tema claro e escuro do sistema.
 
@@ -41,7 +56,7 @@ O AppImage vem no final do porte, depois de todas as fases.
 
 1. Leitura: sites, boards, catálogo, thread, citações ✔
 2. Mídia: galeria completa, vídeos, salvar em lote ✔
-3. Local: abas, histórico, coleção salva, vigia de threads com notificações, filtros por regex
+3. Local: abas, histórico, coleção salva, vigia de threads com notificações, filtros por regex ✔
 4. Postar: responder e criar threads, upload, captchas (WebKitGTK), cookies e Cloudflare
 5. Demais tipos de site (lynxchan, jschan, foolfuuka, Reddit, Hacker News, 2ch, futaba…) e arquivos
 6. Configurações, temas e tradução; AppImage

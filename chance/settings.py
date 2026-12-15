@@ -18,6 +18,11 @@ DEFAULTS = {
     "catalog_sort": "bump",
     "show_nsfw_boards": True,
     "hide_spoilers": True,
+    "filters": "",
+    "watch_interval_minutes": 5,
+    "watch_notifications": True,
+    "thread_autoupdate_seconds": 60,
+    "gallery_muted": False,
 }
 
 
