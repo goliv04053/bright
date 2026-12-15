@@ -10,6 +10,7 @@ intercept them.
 from __future__ import annotations
 
 import re
+from .i18n import _
 from dataclasses import dataclass, field
 from html import escape, unescape
 from html.parser import HTMLParser
@@ -400,7 +401,7 @@ def to_markup(spans, palette: Palette | None = None, *, op_id: int | None = None
                 if op_id is not None and s.post_id == op_id:
                     extra += " (OP)"
                 if s.post_id in you_ids:
-                    extra += " (Você)"
+                    extra += " " + _("(You)")
                 href = f"quote:{s.board}/{s.thread_id or 0}/{s.post_id}"
                 out.append(f'<a href="{escape(href)}"><span foreground="{p.quotelink}" '
                            f'underline="none">{label}{extra}</span></a>')

@@ -14,6 +14,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 from . import APP_ID, VERSION  # noqa: E402
 from .settings import Settings  # noqa: E402
 from .storage import Storage  # noqa: E402
+from .i18n import _  # noqa: E402
 
 DATA = Path(__file__).parent / "data"
 
@@ -132,7 +133,7 @@ class ChanceApp(Adw.Application):
             old = getattr(self, "_zoom_toast", None)
             if old is not None:
                 old.dismiss()
-            toast = Adw.Toast(title=f"Texto em {new}%", timeout=2, priority=Adw.ToastPriority.HIGH)
+            toast = Adw.Toast(title=_("Text at {percent}%").format(percent=new), timeout=2, priority=Adw.ToastPriority.HIGH)
             self._zoom_toast = toast
             self.window.toasts.add_toast(toast)
         return new
@@ -145,7 +146,7 @@ class ChanceApp(Adw.Application):
         else:
             self.window.show_side("watched")
 
-    def _about(self, *_):
+    def _about(self, *_a):
         about = Adw.AboutDialog(
             application_name="Chance",
             application_icon=APP_ID,
@@ -154,11 +155,11 @@ class ChanceApp(Adw.Application):
             license_type=Gtk.License.GPL_3_0,
             website="https://github.com/moffatman/chan",
             issue_url="https://github.com/goliv04053/chance-gtk/issues",
-            comments="Navegador de imageboards, fóruns, Reddit e Hacker News. Versão nativa para GNOME "
-                     "(GTK 4 + Libadwaita), não oficial, do aplicativo Chance, feito originalmente em Flutter.",
+            comments=_("Browser for imageboards, forums, Reddit and Hacker News. An unofficial native "
+                       "GNOME version (GTK 4 + Libadwaita) of the Chance app, originally made in Flutter."),
         )
-        about.set_developers(["Callum Moffat (Chance original) https://github.com/moffatman"])
-        about.add_credit_section("Porte para GNOME", ["Claude (Anthropic), 2026, a pedido do Gabriel"])
+        about.set_developers([_("Callum Moffat (original Chance)") + " https://github.com/moffatman"])
+        about.add_credit_section(_("GNOME port"), [_("Claude (Anthropic), 2026, at Gabriel's request")])
         about.add_legal_section("Chance", "© Callum Moffat", Gtk.License.GPL_3_0, None)
         about.present(self.window)
 

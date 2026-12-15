@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 from .sites import BUILTIN_SITES
+from .i18n import _
 
 DEFAULTS = {
     # key -> site config (same shape as Chance's sites.json entries)
@@ -17,6 +18,7 @@ DEFAULTS = {
     "favorite_boards": {},        # site key -> [board names]
     "catalog_sort": "bump",
     "catalog_view": "grid",       # grid | list
+    "language": "",               # "" = follow the system; else a code like "pt_BR"
     # window state (not part of backups)
     "window_width": 1200,
     "window_height": 800,
@@ -150,7 +152,7 @@ def import_backup(settings: "Settings", text: str) -> int:
     """Merge a backup into the settings. Returns how many keys were restored."""
     obj = json.loads(text)
     if not isinstance(obj, dict) or "settings" not in obj or not isinstance(obj["settings"], dict):
-        raise ValueError("Este arquivo não é um backup do Chance")
+        raise ValueError(_("This file is not a Chance backup"))
     n = 0
     for k, v in obj["settings"].items():
         if k in BACKUP_KEYS and isinstance(v, type(DEFAULTS[k])):

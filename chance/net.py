@@ -23,6 +23,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 from . import VERSION
+from .i18n import _
 
 USER_AGENT = (f"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
               f"Chrome/131.0 Safari/537.36 ChanceGTK/{VERSION}")
@@ -35,7 +36,7 @@ _lock = threading.Lock()
 
 class HTTPError(Exception):
     def __init__(self, status: int, url: str, body: bytes = b""):
-        super().__init__(f"HTTP {status} em {url}")
+        super().__init__(f"HTTP {status} at {url}")
         self.status = status
         self.url = url
         self.body = body
@@ -52,7 +53,7 @@ class GatewayRequired(HTTPError):
         self.page = f"{u.scheme}://{u.netloc}/"
 
     def __str__(self):
-        return "O site pede uma verificação no navegador"
+        return _("The site asks for a browser check")
 
 
 GATEWAY_MARKERS = (b"cf-chl", b"challenge-platform", b"Just a moment", b"cf_chl_opt", b"DDoS-Guard",

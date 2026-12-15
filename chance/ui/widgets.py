@@ -9,6 +9,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
 
 from .. import errors  # noqa: E402
+from ..i18n import _  # noqa: E402
 
 SPINNER_DELAY_MS = 600
 
@@ -49,17 +50,17 @@ def spinner(size: int = 32) -> Gtk.Widget:
 
 
 def details_button(parent_getter) -> Gtk.Button:
-    """A "Detalhes" button for an error status page; set button.exc first."""
-    btn = Gtk.Button(label="Detalhes", halign=Gtk.Align.CENTER)
+    """A _("Details") button for an error status page; set button.exc first."""
+    btn = Gtk.Button(label=_("Details"), halign=Gtk.Align.CENTER)
     btn.add_css_class("flat")
     btn.exc = None
 
-    def show(*_):
+    def show(*_a):
         if btn.exc is None:
             return
-        dlg = Adw.AlertDialog(heading="Detalhes do erro", body=errors.detail(btn.exc))
+        dlg = Adw.AlertDialog(heading=_("Error Details"), body=errors.detail(btn.exc))
         dlg.set_body_use_markup(False)
-        dlg.add_response("close", "Fechar")
+        dlg.add_response("close", _("Close"))
         dlg.present(parent_getter())
     btn.connect("clicked", show)
     return btn
@@ -69,7 +70,7 @@ def error_page(title: str, retry_cb, parent_getter) -> Adw.StatusPage:
     """Status page for a failed load: plain message, Try Again, Details."""
     page = Adw.StatusPage(icon_name="dialog-error-symbolic", title=title)
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.CENTER)
-    retry = Gtk.Button(label="Tentar de novo", halign=Gtk.Align.CENTER)
+    retry = Gtk.Button(label=_("Try Again"), halign=Gtk.Align.CENTER)
     retry.add_css_class("pill")
     retry.add_css_class("suggested-action")
     retry.connect("clicked", lambda *_: retry_cb())

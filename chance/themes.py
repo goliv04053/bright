@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .i18n import N_, _
+
 
 @dataclass
 class Theme:
@@ -22,8 +24,8 @@ class Theme:
 
 
 THEMES: dict[str, Theme] = {
-    "chance-light": Theme("Chance claro", False, "#ffffff", "#f9f9f9", "#000000", "#f44336"),
-    "chance-dark": Theme("Chance escuro", True, "#141414", "#282828", "#ffffff", "#f44336"),
+    "chance-light": Theme(N_("Chance Light"), False, "#ffffff", "#f9f9f9", "#000000", "#f44336"),
+    "chance-dark": Theme(N_("Chance Dark"), True, "#141414", "#282828", "#ffffff", "#f44336"),
     "yotsuba": Theme("Yotsuba", False, "#ffffee", "#f0e0d6", "#800000", "#cc1105", "#789922", "#f0e0d6"),
     "yotsuba-b": Theme("Yotsuba B", False, "#eef2ff", "#d6daf0", "#000000", "#34345c", "#789922", "#d6daf0"),
     "tomorrow": Theme("Tomorrow", True, "#1d1f21", "#282a2e", "#c5c8c6", "#81a2be", "#b5bd68", "#282a2e"),
@@ -54,7 +56,7 @@ def theme_for(settings_data: dict) -> Theme | None:
     if key == "custom":
         c = settings_data.get("custom_theme") or {}
         try:
-            return Theme("Personalizado", bool(c.get("dark")), c["background"], c["bar"], c["text"], c["accent"])
+            return Theme(_("Custom"), bool(c.get("dark")), c["background"], c["bar"], c["text"], c["accent"])
         except KeyError:
             return None
     return THEMES.get(key)

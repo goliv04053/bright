@@ -8,6 +8,7 @@ import json
 import socket
 import ssl
 import urllib.error
+from .i18n import _  # noqa: E402
 
 
 def is_offline(exc: BaseException) -> bool:
@@ -23,32 +24,32 @@ def is_offline(exc: BaseException) -> bool:
 def describe(exc: BaseException) -> str:
     from . import net
     if isinstance(exc, net.GatewayRequired):
-        return "O site pede uma verificação do navegador"
+        return _("The site asks for a browser check")
     if isinstance(exc, net.HTTPError):
         code = exc.status
         if code == 404:
-            return "Não encontrado no site; pode ter sido apagado"
+            return _("Not found on the site; it may have been deleted")
         if code in (401, 403):
-            return "O site recusou o acesso"
+            return _("The site refused access")
         if code == 429:
-            return "O site recebeu pedidos demais; espere um pouco e tente de novo"
+            return _("The site got too many requests; wait a little and try again")
         if 500 <= code < 600:
-            return "O site está fora do ar ou com problemas"
-        return f"O site respondeu com um erro ({code})"
+            return _("The site is down or having problems")
+        return _("The site answered with an error ({code})").format(code=code)
     if is_offline(exc):
-        return "Sem conexão com a internet"
+        return _("No internet connection")
     reason = getattr(exc, "reason", exc)
     if isinstance(reason, (socket.timeout, TimeoutError)):
-        return "O site demorou demais para responder"
+        return _("The site took too long to answer")
     if isinstance(reason, ssl.SSLError):
-        return "Problema no certificado de segurança do site"
+        return _("Problem with the site's security certificate")
     if isinstance(reason, ConnectionRefusedError):
-        return "O site recusou a conexão"
+        return _("The site refused the connection")
     if isinstance(reason, (ConnectionError, urllib.error.URLError, OSError)):
-        return "Não foi possível falar com o site"
+        return _("Could not reach the site")
     if isinstance(exc, (json.JSONDecodeError, ValueError, KeyError, IndexError, TypeError)):
-        return "O site respondeu algo que o app não entende"
-    return "Algo deu errado"
+        return _("The site answered something the app does not understand")
+    return _("Something went wrong")
 
 
 def detail(exc: BaseException) -> str:

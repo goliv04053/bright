@@ -14,6 +14,7 @@ from ..posting import (CaptchaNeeded, GridCaptcha, ImageCaptcha, PostFailed, Pos
                        post_form, random_password)
 from ..spans import parse_html
 from .base import Site
+from ..i18n import _
 
 
 class SiteJsChan(Site):
@@ -30,8 +31,8 @@ class SiteJsChan(Site):
         self.posting_captcha = data.get("postingCaptcha", "grid")
         self.deleting_captcha = data.get("deletingCaptcha", "grid")
         self.bypass_captcha = data.get("bypassCaptcha", "grid")
-        self.grid_question = data.get("gridCaptchaQuestion") or "Selecione os ícones preenchidos"
-        self.text_question = data.get("textCaptchaQuestion") or "Digite o texto da imagem"
+        self.grid_question = data.get("gridCaptchaQuestion") or _("Select the filled-in icons")
+        self.text_question = data.get("textCaptchaQuestion") or _("Type the text in the image")
         self.files_per_post = 5
         self.max_upload = 40000000
 
@@ -41,7 +42,7 @@ class SiteJsChan(Site):
         return f"https://{self.base_url}{self.favicon_path}"
 
     def format_board(self, board):
-        return "Tudo" if board == "" else f"/{board}/"
+        return _("All") if board == "" else f"/{board}/"
 
     def web_url(self, board, thread_id=None, post_id=None):
         if thread_id is None:
@@ -65,7 +66,7 @@ class SiteJsChan(Site):
             page += 1
             if page <= max_page and net._fixture_path("https://x/") is None:
                 time.sleep(2)       # the server caches pages badly; Chance waits too
-        out.insert(0, Board(name="", title=f"Tudo em {self.name}", is_worksafe=False,
+        out.insert(0, Board(name="", title=_("Everything on {site}").format(site=self.name), is_worksafe=False,
                             max_image_size_bytes=self.max_upload, files_per_post=5))
         return out
 
@@ -135,7 +136,7 @@ class SiteJsChan(Site):
         if kind == "none":
             return None
         if kind.startswith("hcaptcha:"):
-            raise WebPostingRequired("Este site usa hCaptcha")
+            raise WebPostingRequired(_("This site uses hCaptcha"))
 
         def fetch():
             data, final = net.fetch(f"https://{self.base_url}/captcha")
@@ -155,7 +156,8 @@ class SiteJsChan(Site):
     def _error(data) -> str:
         parts = [data.get("error"), *(data.get("errors") or []), data.get("message"), *(data.get("messages") or [])]
         msg = ", ".join(str(p) for p in parts if p)
-        return f"{data.get('title') or 'Erro'}: {msg}" if msg else (data.get("title") or "Erro")
+        title = data.get("title") or _("Error")
+        return f"{title}: {msg}" if msg else title
 
     # --- posting ---------------------------------------------------------------
     supports_posting = True
@@ -188,7 +190,7 @@ class SiteJsChan(Site):
         try:
             data = json.loads(resp.body)
         except ValueError:
-            raise PostFailed(f"Resposta inesperada do site (HTTP {resp.status})") from None
+            raise PostFailed(_("Unexpected answer from the site (HTTP {status})").format(status=resp.status)) from None
         if data.get("postId") is not None:
             pid = int(data["postId"])
             return PostReceipt(draft.board, draft.thread_id or pid, pid, password)
@@ -213,7 +215,7 @@ class SiteJsChan(Site):
 
     def delete_post(self, board, thread_id, post_id, password, file_only=False):
         if self.deleting_captcha != "none":
-            raise PostFailed("Apagar neste site pede captcha; use a página do site")
+            raise PostFailed(_("Deleting on this site needs a captcha; use the site's page"))
         fields = {"checkedposts": str(post_id), "hide_name": "1", "report_reason": "", "postpassword": password}
         fields["unlink_file" if file_only else "delete"] = "1"
         resp = post_form(f"https://{self.base_url}/forms/board/{board}/actions", fields, {},
