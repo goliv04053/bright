@@ -96,7 +96,15 @@ The result is `Chance-x86_64.AppImage`, which uses the system's Python, GTK and 
 3. Add the version to `<releases>` in the metainfo, with a summary of what changed for users.
 4. Check the metadata: `appstreamcli validate --no-net packaging/*.metainfo.xml` and
    `desktop-file-validate packaging/*.desktop`.
-5. Build the AppImage.
+5. Build the AppImage. With `zsyncmake` installed (package `zsync`), the build also writes
+   `Chance-x86_64.AppImage.zsync`.
+6. Create a GitHub release with the tag `v` + the version (for example `v1.2.1`), the CHANGELOG
+   section as its text, and both files attached: `Chance-x86_64.AppImage` and
+   `Chance-x86_64.AppImage.zsync`. The AppImage's update information
+   (`gh-releases-zsync|goliv04053|chance-gtk|latest|Chance-*x86_64.AppImage.zsync`, see
+   `tools/update_info.py`) points AppImage managers such as Gear Lever to the latest release, and
+   they compare its `.zsync` with the installed file. Don't mark it as a pre-release, or they
+   won't see it.
 
 ## Sending changes
 

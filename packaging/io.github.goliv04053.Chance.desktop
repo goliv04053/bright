@@ -13,3 +13,4 @@ Terminal=false
 Categories=Network;GTK;GNOME;
 Keywords=imageboard;chan;forum;4chan;lainchan;
 StartupNotify=true
+StartupWMClass=io.github.goliv04053.Chance

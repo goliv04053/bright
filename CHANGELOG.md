@@ -10,6 +10,14 @@ Fixes brought over from the original Chance name the Chance commit they come fro
 
 ## [Unreleased]
 
+### Added
+- Gear Lever support: the AppImage carries update information pointing to the GitHub releases,
+  ships a `.zsync` file and has its version in the desktop file.
+
+### Fixed
+- GNOME Shell matches the window to the app (`StartupWMClass`), also when an AppImage manager
+  renames the desktop file.
+
 ### Changed
 - README banner with the logo and the name on green-to-black waves.
 
