@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Board catalog (lib/pages/board.dart): grid of thread cards."""
+"""Board catalog (lib/pages/board.dart): thread cards in a grid or a list."""
 from __future__ import annotations
 
 from html import escape
