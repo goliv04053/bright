@@ -15,7 +15,8 @@ Ao lançar uma versão, atualize também `VERSION` em `chance/__init__.py` e a l
   um servidor local de verdade.
 
 ### Mudou
-- Documentação revista: README organizado por assunto, novos CONTRIBUTING.md e CHANGELOG.md.
+- Documentação revista: README organizado por assunto, com capturas e perguntas frequentes (como
+  o README do Chance original), e novos CONTRIBUTING.md e CHANGELOG.md.
 - Metadados do app (metainfo) com cores da marca, links do repositório e o que o app suporta
   (teclado, mouse, toque e telas a partir de 360 px).
 
