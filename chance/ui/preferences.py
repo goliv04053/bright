@@ -23,6 +23,7 @@ def fetch_site_list() -> dict:
 class PreferencesDialog(Adw.PreferencesDialog):
     def __init__(self, window):
         super().__init__(title="Preferências")
+        self.set_search_enabled(True)
         self.window = window
         self.settings = window.settings
 

@@ -13,6 +13,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 from .. import errors, filters, net  # noqa: E402
 from ..models import Thread  # noqa: E402
 from ..spans import plain_text  # noqa: E402
+from ..util import fold  # noqa: E402
 from . import widgets  # noqa: E402
 from .post import PostWidget  # noqa: E402
 
@@ -144,6 +145,7 @@ class ThreadPage(Adw.NavigationPage):
         header.pack_end(window.wide_only(refresh))
         menu = Gio.Menu()
         sec = Gio.Menu()
+        sec.append("Buscar na thread", "thread.search")
         sec.append("Recarregar", "thread.reload")
         sec.append("Salvar ou remover dos salvos", "thread.save")
         menu.append_section(None, sec)
@@ -157,6 +159,8 @@ class ThreadPage(Adw.NavigationPage):
         self.save_btn = Gtk.ToggleButton(icon_name="non-starred-symbolic", tooltip_text="Salvar thread (Ctrl+D)")
         self._save_handler = self.save_btn.connect("toggled", self._on_save_toggled)
         header.pack_end(window.wide_only(self.save_btn))
+        self.search_btn = Gtk.ToggleButton(icon_name="system-search-symbolic", tooltip_text="Buscar na thread (Ctrl+F)")
+        header.pack_start(window.wide_only(self.search_btn))
         self.watch_btn = Gtk.ToggleButton(icon_name="alarm-symbolic", tooltip_text="Vigiar thread (avisa respostas novas)")
         self._watch_handler = self.watch_btn.connect("toggled", self._on_watch_toggled)
         header.pack_end(self.watch_btn)
@@ -165,6 +169,7 @@ class ThreadPage(Adw.NavigationPage):
         self.gate_banner = window.page_banners(tv, lambda: self.reload())
         self.state_banner = Adw.Banner()
         tv.add_top_bar(self.state_banner)
+        tv.add_top_bar(self._build_search())
         self.you_ids = window.storage.you_ids(site.key, board, thread_id)
 
         group = Gio.SimpleActionGroup()
@@ -172,6 +177,9 @@ class ThreadPage(Adw.NavigationPage):
                          ("open-web", self._open_web), ("copy-link", self._copy_link),
                          ("bottom", self._bottom), ("reload", lambda *_: self.reload()),
                          ("media", lambda *_: self._media()),
+                         ("search", lambda *_: self.start_search()),
+                         ("find-next", lambda *_: self.find_step(1)),
+                         ("find-previous", lambda *_: self.find_step(-1)),
                          ("save", lambda *_: self.save_btn.set_active(not self.save_btn.get_active()))):
             act = Gio.SimpleAction.new(name, None)
             act.connect("activate", cb)
@@ -188,7 +196,14 @@ class ThreadPage(Adw.NavigationPage):
                                          Gtk.NamedAction.new("thread.save")))
         sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>e"),
                                          Gtk.NamedAction.new("thread.reply")))
+        sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>f"),
+                                         Gtk.NamedAction.new("thread.search")))
+        sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>g"),
+                                         Gtk.NamedAction.new("thread.find-next")))
+        sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Shift><Control>g"),
+                                         Gtk.NamedAction.new("thread.find-previous")))
         self.add_controller(sc)
+        widgets.add_text_zoom(self, window.app)
 
         self.stack = Gtk.Stack()
         self.spinner = widgets.spinner()
@@ -203,6 +218,12 @@ class ThreadPage(Adw.NavigationPage):
         self.list = Gtk.ListView(model=Gtk.NoSelection(model=self.store), factory=factory)
         self.list.add_css_class("chance-thread")
         self.list.set_show_separators(True)
+        self.list.update_property([Gtk.AccessibleProperty.LABEL], ["Posts da thread"])
+        menu_keys = Gtk.ShortcutController()
+        for trig in ("<Shift>F10", "Menu"):
+            menu_keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string(trig),
+                                                    Gtk.CallbackAction.new(self._menu_key)))
+        self.list.add_controller(menu_keys)
         self.scroller = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.scroller.set_child(Adw.ClampScrollable(maximum_size=1100, tightening_threshold=900,
                                                     child=self.list))
@@ -350,6 +371,13 @@ class ThreadPage(Adw.NavigationPage):
         items = [Boxed(p) for p in thread.posts]
         self.store.splice(0, n, items)
         self.stack.set_visible_child_name("posts")
+        if hasattr(self, "search_entry") and self.search_entry.get_text().strip():
+            # keep the current match after a refresh, and count new posts
+            current = self.matches[self.match_index] if 0 <= self.match_index < len(self.matches) else None
+            q = fold(self.search_entry.get_text().strip())
+            self.matches = [p.id for p in thread.posts if q in self._post_text(p)]
+            self.match_index = self.matches.index(current) if current in self.matches else -1
+            self._sync_matches_ui()
 
     def _op_excerpt(self, thread):
         """Threads without a subject are named by the start of the OP's text
@@ -631,6 +659,119 @@ class ThreadPage(Adw.NavigationPage):
     def _clip(self, text, msg="Link copiado"):
         Gdk.Display.get_default().get_clipboard().set(text)
         self.window.toast(msg)
+
+    def _menu_key(self, *_):
+        row = self.list.get_focus_child()
+        w = row.get_first_child() if row is not None else None
+        if isinstance(w, PostWidget):
+            w.open_menu_from_keyboard()
+            return True
+        return False
+
+    # --- search inside the thread ----------------------------------------------
+    def _build_search(self):
+        self.matches: list[int] = []
+        self.match_index = -1
+        self.search_bar = Gtk.SearchBar()
+        self.search_entry = Gtk.SearchEntry(placeholder_text="Buscar na thread", hexpand=True)
+        self.search_entry.update_property([Gtk.AccessibleProperty.LABEL], ["Buscar na thread"])
+        self.match_label = Gtk.Label(width_chars=8)
+        self.match_label.add_css_class("dim-label")
+        self.match_label.add_css_class("numeric")
+        prev = Gtk.Button(icon_name="go-up-symbolic", tooltip_text="Anterior (Shift+Ctrl+G)")
+        prev.connect("clicked", lambda *_: self.find_step(-1))
+        nxt = Gtk.Button(icon_name="go-down-symbolic", tooltip_text="Próximo (Ctrl+G)")
+        nxt.connect("clicked", lambda *_: self.find_step(1))
+        self.find_buttons = (prev, nxt)
+        nav = Gtk.Box()
+        nav.add_css_class("linked")
+        nav.append(prev)
+        nav.append(nxt)
+        box = Gtk.Box(spacing=6)
+        box.append(self.search_entry)
+        box.append(self.match_label)
+        box.append(nav)
+        self.search_bar.set_child(Adw.Clamp(maximum_size=560, child=box))
+        self.search_bar.connect_entry(self.search_entry)
+        self.search_btn.bind_property("active", self.search_bar, "search-mode-enabled",
+                                      GObject.BindingFlags.BIDIRECTIONAL)
+        self.search_entry.connect("search-changed", lambda *_: self._search_changed())
+        self.search_entry.connect("activate", lambda *_: self.find_step(1))
+        self.search_entry.connect("next-match", lambda *_: self.find_step(1))
+        self.search_entry.connect("previous-match", lambda *_: self.find_step(-1))
+        keys = Gtk.EventControllerKey()
+        keys.connect("key-pressed", self._search_key)
+        self.search_entry.add_controller(keys)
+        self.search_bar.connect("notify::search-mode-enabled", self._search_mode_changed)
+        self._sync_matches_ui()
+        return self.search_bar
+
+    def _search_key(self, _ctl, keyval, _code, state):
+        if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and state & Gdk.ModifierType.SHIFT_MASK:
+            self.find_step(-1)
+            return True
+        return False
+
+    def _search_mode_changed(self, *_):
+        if not self.search_bar.get_search_mode():
+            self.search_entry.set_text("")
+
+    def start_search(self):
+        self.search_bar.set_search_mode(True)
+        self.search_entry.grab_focus()
+        self.search_entry.select_region(0, -1)
+
+    def _post_text(self, post):
+        cached = getattr(post, "_chance_fold", None)
+        if cached is not None:
+            return cached
+        try:
+            body = plain_text(self.site.spans(post))
+        except Exception:
+            body = post.text or ""
+        text = fold(" ".join(filter(None, [post.name, post.poster_id, str(post.id),
+                                           getattr(post, "subject", None) or "", body])))
+        try:
+            post._chance_fold = text
+        except AttributeError:
+            pass
+        return text
+
+    def _search_changed(self):
+        q = fold(self.search_entry.get_text().strip())
+        self.matches = []
+        if q and self.thread is not None:
+            self.matches = [p.id for p in self.thread.posts if q in self._post_text(p)]
+        self.match_index = -1
+        if self.matches:
+            self.find_step(1)
+        else:
+            self._sync_matches_ui()
+
+    def find_step(self, delta):
+        if not self.matches:
+            if self.search_entry.get_text().strip() and not self.search_bar.get_search_mode():
+                self.search_bar.set_search_mode(True)
+            return
+        self.match_index = (self.match_index + delta) % len(self.matches)
+        self.scroll_to_post(self.matches[self.match_index])
+        self._sync_matches_ui()
+
+    def _sync_matches_ui(self):
+        q = self.search_entry.get_text().strip()
+        if not q:
+            text = ""
+        elif not self.matches:
+            text = "Nenhum"
+        else:
+            text = f"{self.match_index + 1} de {len(self.matches)}"
+        self.match_label.set_label(text)
+        for b in self.find_buttons:
+            b.set_sensitive(len(self.matches) > 1)
+        if q and not self.matches:
+            self.search_entry.add_css_class("error")
+        else:
+            self.search_entry.remove_css_class("error")
 
     def _media(self):
         if self.thread is not None:

@@ -118,7 +118,6 @@ def main():
             st0 = w.storage.get(page.site.key, page.board, page.thread_id)
             check(st0.saved_at is None, "antes de desfazer")
             # press the toast's Undo through the same path the button uses
-            from chance.storage import ThreadState  # noqa: F401
             w.storage.restore_state(state["saved"], "saved")
             check(w.storage.get(page.site.key, page.board, page.thread_id).saved_at is not None, "desfazer volta")
         def remember():
