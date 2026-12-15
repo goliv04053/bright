@@ -28,55 +28,55 @@ msgstr ""
 msgid "Claude (Anthropic), 2026, at Gabriel's request"
 msgstr ""
 
-#: chance/errors.py:27 chance/net.py:56
+#: chance/errors.py:30 chance/net.py:56
 msgid "The site asks for a browser check"
 msgstr ""
 
-#: chance/errors.py:31
+#: chance/errors.py:34
 msgid "Not found on the site; it may have been deleted"
 msgstr ""
 
-#: chance/errors.py:33
+#: chance/errors.py:36
 msgid "The site refused access"
 msgstr ""
 
-#: chance/errors.py:35
+#: chance/errors.py:38
 msgid "The site got too many requests; wait a little and try again"
 msgstr ""
 
-#: chance/errors.py:37
+#: chance/errors.py:40
 msgid "The site is down or having problems"
 msgstr ""
 
-#: chance/errors.py:38
+#: chance/errors.py:41
 msgid "The site answered with an error ({code})"
 msgstr ""
 
-#: chance/errors.py:40 chance/ui/window.py:696
+#: chance/errors.py:43 chance/ui/window.py:696
 msgid "No internet connection"
 msgstr ""
 
-#: chance/errors.py:43
+#: chance/errors.py:46
 msgid "The site took too long to answer"
 msgstr ""
 
-#: chance/errors.py:45
+#: chance/errors.py:48
 msgid "Problem with the site's security certificate"
 msgstr ""
 
-#: chance/errors.py:47
+#: chance/errors.py:50
 msgid "The site refused the connection"
 msgstr ""
 
-#: chance/errors.py:49
+#: chance/errors.py:52
 msgid "Could not reach the site"
 msgstr ""
 
-#: chance/errors.py:51
+#: chance/errors.py:54
 msgid "The site answered something the app does not understand"
 msgstr ""
 
-#: chance/errors.py:52
+#: chance/errors.py:55
 msgid "Something went wrong"
 msgstr ""
 
@@ -108,11 +108,11 @@ msgstr ""
 msgid "filter \"{line}\""
 msgstr ""
 
-#: chance/posting.py:92 chance/sites/jschan.py:35 chance/sites/lynxchan.py:211 chance/sites/vichan.py:145 chance/sites/vichan.py:161
+#: chance/posting.py:93 chance/sites/jschan.py:35 chance/sites/lynxchan.py:211 chance/sites/vichan.py:145 chance/sites/vichan.py:161
 msgid "Type the text in the image"
 msgstr ""
 
-#: chance/posting.py:101 chance/sites/jschan.py:34
+#: chance/posting.py:102 chance/sites/jschan.py:34
 msgid "Select the filled-in icons"
 msgstr ""
 
@@ -120,7 +120,7 @@ msgstr ""
 msgid "This file is not a Chance backup"
 msgstr ""
 
-#: chance/spans.py:404 chance/ui/post.py:243
+#: chance/spans.py:406 chance/ui/post.py:243
 msgid "(You)"
 msgstr ""
 
@@ -206,7 +206,7 @@ msgstr ""
 msgid "This kind of site is not supported yet: {type}"
 msgstr ""
 
-#: chance/sites/base.py:104
+#: chance/sites/base.py:121
 msgid "Posting on this site is done through the site's page for now"
 msgstr ""
 
@@ -232,6 +232,10 @@ msgstr ""
 
 #: chance/sites/hackernews.py:25
 msgid "Jobs"
+msgstr ""
+
+#: chance/sites/hackernews.py:111 chance/sites/hackernews.py:112
+msgid "[deleted]"
 msgstr ""
 
 #: chance/sites/jschan.py:45
@@ -464,7 +468,7 @@ msgstr ""
 msgid "Hide Thread"
 msgstr ""
 
-#: chance/ui/catalog.py:388 chance/ui/lists.py:91 chance/ui/thread.py:154 chance/ui/thread.py:533 chance/ui/viewer.py:217 chance/ui/viewer.py:468
+#: chance/ui/catalog.py:388 chance/ui/lists.py:91 chance/ui/thread.py:154 chance/ui/thread.py:533 chance/ui/viewer.py:218 chance/ui/viewer.py:469
 msgid "Open in Browser"
 msgstr ""
 
@@ -480,7 +484,7 @@ msgstr ""
 msgid "Thread hidden"
 msgstr ""
 
-#: chance/ui/catalog.py:413 chance/ui/prefs_pages.py:269 chance/ui/thread.py:576 chance/ui/window.py:851
+#: chance/ui/catalog.py:413 chance/ui/prefs_pages.py:270 chance/ui/thread.py:576 chance/ui/window.py:851
 msgid "Undo"
 msgstr ""
 
@@ -493,6 +497,10 @@ msgid "{n} hidden"
 msgid_plural "{n} hidden"
 msgstr[0] ""
 msgstr[1] ""
+
+#: chance/ui/composer.py:54
+msgid "file is gone"
+msgstr ""
 
 #: chance/ui/composer.py:61
 msgid "Mark as spoiler"
@@ -580,7 +588,7 @@ msgstr ""
 msgid "Anti-spam question"
 msgstr ""
 
-#: chance/ui/composer.py:384 chance/ui/composer.py:432 chance/ui/thread.py:636 chance/ui/viewer.py:300 chance/ui/window.py:290
+#: chance/ui/composer.py:384 chance/ui/composer.py:432 chance/ui/thread.py:636 chance/ui/viewer.py:301 chance/ui/window.py:290
 msgid "Cancel"
 msgstr ""
 
@@ -648,7 +656,7 @@ msgstr ""
 msgid "saved {when}"
 msgstr ""
 
-#: chance/ui/lists.py:243
+#: chance/ui/lists.py:243 chance/ui/search.py:48
 msgid "(no text)"
 msgstr ""
 
@@ -888,7 +896,7 @@ msgstr ""
 msgid "{site} added"
 msgstr ""
 
-#: chance/ui/preferences.py:196 chance/ui/viewer.py:431
+#: chance/ui/preferences.py:196 chance/ui/viewer.py:432
 msgid "Loading…"
 msgstr ""
 
@@ -996,271 +1004,271 @@ msgstr ""
 msgid "Restart Chance to change the language"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:108
+#: chance/ui/prefs_pages.py:109
 msgid "Appearance"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:116
+#: chance/ui/prefs_pages.py:117
 msgid "Theme"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:116
+#: chance/ui/prefs_pages.py:117
 msgid "Themes recolor the app, like Chance's themes"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:118
+#: chance/ui/prefs_pages.py:119
 msgid "Color theme"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:120
+#: chance/ui/prefs_pages.py:121
 msgid "Light or dark"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:121
+#: chance/ui/prefs_pages.py:122
 msgid "Only for the Adwaita theme; the others have their own"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:124
+#: chance/ui/prefs_pages.py:125
 msgid "Custom theme"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:124
+#: chance/ui/prefs_pages.py:125
 msgid "Pick the four colors, as in Chance"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:128
+#: chance/ui/prefs_pages.py:129
 msgid "Background"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:128
+#: chance/ui/prefs_pages.py:129
 msgid "Bars"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:128 chance/ui/shortcuts.py:43
+#: chance/ui/prefs_pages.py:129 chance/ui/shortcuts.py:43
 msgid "Text"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:129
+#: chance/ui/prefs_pages.py:130
 msgid "Accent"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:136
+#: chance/ui/prefs_pages.py:137
 msgid "Dark theme"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:136
+#: chance/ui/prefs_pages.py:137
 msgid "Uses GNOME's dark icons and controls"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:158
+#: chance/ui/prefs_pages.py:159
 msgid "Sizes"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:161
+#: chance/ui/prefs_pages.py:162
 msgid "Post text size (%)"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:169
+#: chance/ui/prefs_pages.py:170
 msgid "Thumbnails in posts"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:170
+#: chance/ui/prefs_pages.py:171
 msgid "Catalog cards"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:170
+#: chance/ui/prefs_pages.py:171
 msgid "Applies to catalogs opened later"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:172
+#: chance/ui/prefs_pages.py:173
 msgid "Posts"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:175
+#: chance/ui/prefs_pages.py:176
 msgid "Show date and time"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:175
+#: chance/ui/prefs_pages.py:176
 msgid "Instead of “5 min ago”"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:176
+#: chance/ui/prefs_pages.py:177
 msgid "Show poster IDs"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:177
+#: chance/ui/prefs_pages.py:178
 msgid "Show flags"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:178
+#: chance/ui/prefs_pages.py:179
 msgid "Hide the default name"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:179
+#: chance/ui/prefs_pages.py:180
 msgid "Hides “Anonymous” and the like; names and tripcodes stay"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:180
+#: chance/ui/prefs_pages.py:181
 msgid "Hide spoiler images"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:180
+#: chance/ui/prefs_pages.py:181
 msgid "They stay blurred until opened"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:186 chance/ui/thread.py:248
+#: chance/ui/prefs_pages.py:187 chance/ui/thread.py:248
 msgid "Media"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:188
+#: chance/ui/prefs_pages.py:189
 msgid "Start videos muted"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:189
+#: chance/ui/prefs_pages.py:190
 msgid "Loop videos"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:190
+#: chance/ui/prefs_pages.py:191
 msgid "Save folder"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:190 chance/ui/prefs_pages.py:193 chance/ui/prefs_pages.py:202
+#: chance/ui/prefs_pages.py:191 chance/ui/prefs_pages.py:194 chance/ui/prefs_pages.py:203
 msgid "Always ask"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:191
+#: chance/ui/prefs_pages.py:192
 msgid "Choose folder"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:206
+#: chance/ui/prefs_pages.py:207
 msgid "Folder for saving images and videos"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:218
+#: chance/ui/prefs_pages.py:219
 msgid "Posting"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:220
+#: chance/ui/prefs_pages.py:221
 msgid "Default name in posts"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:223
+#: chance/ui/prefs_pages.py:224
 msgid "Watch the threads I post in"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:229
+#: chance/ui/prefs_pages.py:230
 msgid "Data"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:231
+#: chance/ui/prefs_pages.py:232
 msgid "Image and video cache"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:233
+#: chance/ui/prefs_pages.py:234
 msgid "Space used"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:233
+#: chance/ui/prefs_pages.py:234
 msgid "Calculating…"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:234
+#: chance/ui/prefs_pages.py:235
 msgid "Clear"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:245
+#: chance/ui/prefs_pages.py:246
 msgid "Cache cleared"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:249 chance/ui/shortcuts.py:35 chance/ui/window.py:133
+#: chance/ui/prefs_pages.py:250 chance/ui/shortcuts.py:35 chance/ui/window.py:133
 msgid "History"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:255
+#: chance/ui/prefs_pages.py:256
 msgid "{n} old thread left the history"
 msgid_plural "{n} old threads left the history"
 msgstr[0] ""
 msgstr[1] ""
 
-#: chance/ui/prefs_pages.py:256
+#: chance/ui/prefs_pages.py:257
 msgid "Keep history for"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:257
+#: chance/ui/prefs_pages.py:258
 msgid "Saved and watched threads always stay"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:258
+#: chance/ui/prefs_pages.py:259
 msgid "Delete all history"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:259 chance/ui/thread.py:640
+#: chance/ui/prefs_pages.py:260 chance/ui/thread.py:640
 msgid "Delete"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:269
+#: chance/ui/prefs_pages.py:270
 msgid "History deleted"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:278
+#: chance/ui/prefs_pages.py:279
 msgid "Settings backup"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:279
+#: chance/ui/prefs_pages.py:280
 msgid "Sites, favorite boards, filters and preferences in a JSON file. It does not include history, cookies or passwords."
 msgstr ""
 
-#: chance/ui/prefs_pages.py:282
+#: chance/ui/prefs_pages.py:283
 msgid "Export"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:284
+#: chance/ui/prefs_pages.py:285
 msgid "Import"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:290
+#: chance/ui/prefs_pages.py:291
 msgid "Chance backup (JSON)"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:297
+#: chance/ui/prefs_pages.py:298
 msgid "Export Settings"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:306
+#: chance/ui/prefs_pages.py:307
 msgid "Settings exported"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:310
+#: chance/ui/prefs_pages.py:311
 msgid "Import Settings"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:320
+#: chance/ui/prefs_pages.py:321
 msgid "Could not import: {error}"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:325
+#: chance/ui/prefs_pages.py:326
 msgid "{n} setting imported"
 msgid_plural "{n} settings imported"
 msgstr[0] ""
 msgstr[1] ""
 
-#: chance/ui/prefs_pages.py:330
+#: chance/ui/prefs_pages.py:331
 msgid "Where the files are"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:334
+#: chance/ui/prefs_pages.py:335
 msgid "Settings"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:334
+#: chance/ui/prefs_pages.py:335
 msgid "History, saved items and drafts"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:335
+#: chance/ui/prefs_pages.py:336
 msgid "Cache"
 msgstr ""
 
-#: chance/ui/prefs_pages.py:337
+#: chance/ui/prefs_pages.py:338
 msgid "Open folder"
 msgstr ""
 
@@ -1302,6 +1310,10 @@ msgstr ""
 
 #: chance/ui/search.py:91
 msgid "Oldest first"
+msgstr ""
+
+#: chance/ui/search.py:94
+msgid "(no archives)"
 msgstr ""
 
 #: chance/ui/search.py:95
@@ -1526,7 +1538,7 @@ msgstr ""
 msgid "Fullscreen"
 msgstr ""
 
-#: chance/ui/shortcuts.py:72 chance/ui/viewer.py:215
+#: chance/ui/shortcuts.py:72 chance/ui/viewer.py:216
 msgid "Copy Image"
 msgstr ""
 
@@ -1542,7 +1554,7 @@ msgstr ""
 msgid "Save or Remove From Saved"
 msgstr ""
 
-#: chance/ui/thread.py:155 chance/ui/thread.py:532 chance/ui/viewer.py:216
+#: chance/ui/thread.py:155 chance/ui/thread.py:532 chance/ui/viewer.py:217
 msgid "Copy Link"
 msgstr ""
 
@@ -1588,6 +1600,10 @@ msgstr ""
 
 #: chance/ui/thread.py:337
 msgid "{site} · archive {archive}"
+msgstr ""
+
+#: chance/ui/thread.py:354
+msgid "reply to a filtered post"
 msgstr ""
 
 #: chance/ui/thread.py:406
@@ -1694,7 +1710,7 @@ msgstr ""
 msgid "Could not delete: {error}"
 msgstr ""
 
-#: chance/ui/thread.py:663 chance/ui/viewer.py:556
+#: chance/ui/thread.py:663 chance/ui/viewer.py:557
 msgid "Link copied"
 msgstr ""
 
@@ -1714,109 +1730,113 @@ msgstr ""
 msgid "None"
 msgstr ""
 
-#: chance/ui/thread.py:771
+#: chance/ui/thread.py:771 chance/ui/viewer.py:421
 msgid "{current} of {total}"
 msgstr ""
 
-#: chance/ui/viewer.py:202
+#: chance/ui/viewer.py:203
 msgid "Previous (←)"
 msgstr ""
 
-#: chance/ui/viewer.py:203
+#: chance/ui/viewer.py:204
 msgid "Next (→)"
 msgstr ""
 
-#: chance/ui/viewer.py:207
+#: chance/ui/viewer.py:208
 msgid "See all (G)"
 msgstr ""
 
-#: chance/ui/viewer.py:213
+#: chance/ui/viewer.py:214
 msgid "Save…"
 msgstr ""
 
-#: chance/ui/viewer.py:214
+#: chance/ui/viewer.py:215
 msgid "Save All…"
 msgstr ""
 
-#: chance/ui/viewer.py:222
+#: chance/ui/viewer.py:223
 msgid "Reverse Search"
 msgstr ""
 
-#: chance/ui/viewer.py:224
+#: chance/ui/viewer.py:225
 msgid "Rotate (R)"
 msgstr ""
 
-#: chance/ui/viewer.py:225
+#: chance/ui/viewer.py:226
 msgid "Actual Size (1)"
 msgstr ""
 
-#: chance/ui/viewer.py:226
+#: chance/ui/viewer.py:227
 msgid "Fit to Window (0)"
 msgstr ""
 
-#: chance/ui/viewer.py:227
+#: chance/ui/viewer.py:228
 msgid "Thumbnails (T)"
 msgstr ""
 
-#: chance/ui/viewer.py:228
+#: chance/ui/viewer.py:229
 msgid "Sound On/Off (M)"
 msgstr ""
 
-#: chance/ui/viewer.py:230
+#: chance/ui/viewer.py:231
 msgid "Go to the Post"
 msgstr ""
 
-#: chance/ui/viewer.py:232
+#: chance/ui/viewer.py:233
 msgid "Image menu"
 msgstr ""
 
-#: chance/ui/viewer.py:233
+#: chance/ui/viewer.py:234
 msgid "Save (Ctrl+S)"
 msgstr ""
 
-#: chance/ui/viewer.py:253 chance/ui/viewer.py:503
+#: chance/ui/viewer.py:254 chance/ui/viewer.py:504
 msgid "Could not open"
 msgstr ""
 
-#: chance/ui/viewer.py:466
+#: chance/ui/viewer.py:467
 msgid "This kind of file opens in the browser"
 msgstr ""
 
-#: chance/ui/viewer.py:546
+#: chance/ui/viewer.py:490
+msgid "{done} of {total}"
+msgstr ""
+
+#: chance/ui/viewer.py:547
 msgid "Sound off"
 msgstr ""
 
-#: chance/ui/viewer.py:546
+#: chance/ui/viewer.py:547
 msgid "Sound on"
 msgstr ""
 
-#: chance/ui/viewer.py:561
+#: chance/ui/viewer.py:562
 msgid "Image copied"
 msgstr ""
 
-#: chance/ui/viewer.py:581 chance/ui/viewer.py:599
+#: chance/ui/viewer.py:582 chance/ui/viewer.py:600
 msgid "Saved to {path}"
 msgstr ""
 
-#: chance/ui/viewer.py:608
+#: chance/ui/viewer.py:609
 msgid "Choose the folder to save them all"
 msgstr ""
 
-#: chance/ui/viewer.py:635
+#: chance/ui/viewer.py:636
 msgid "Stopped: {n} of {total} saved to {path}"
 msgstr ""
 
-#: chance/ui/viewer.py:637
+#: chance/ui/viewer.py:638
 msgid "{n} saved to {path}"
 msgid_plural "{n} saved to {path}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: chance/ui/viewer.py:642
+#: chance/ui/viewer.py:643
 msgid "Could not save: {error}"
 msgstr ""
 
-#: chance/ui/viewer.py:648
+#: chance/ui/viewer.py:649
 msgid "{done} of {total} saved"
 msgstr ""
 

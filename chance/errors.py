@@ -23,6 +23,9 @@ def is_offline(exc: BaseException) -> bool:
 
 def describe(exc: BaseException) -> str:
     from . import net
+    from .sites.base import ArchivesFailed
+    if isinstance(exc, ArchivesFailed):
+        return describe(exc.main)
     if isinstance(exc, net.GatewayRequired):
         return _("The site asks for a browser check")
     if isinstance(exc, net.HTTPError):
