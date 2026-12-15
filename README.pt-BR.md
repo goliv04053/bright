@@ -1,3 +1,5 @@
+![Chance](docs/banner.png)
+
 # Chance para GNOME
 
 [English](README.md) · **Português (Brasil)**
@@ -27,6 +29,10 @@ Versão atual: **1.2.1** (o que mudou em cada versão: [CHANGELOG.md](CHANGELOG.
    chmod +x Chance-x86_64.AppImage
    ./Chance-x86_64.AppImage
    ```
+
+Com o [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) você coloca o AppImage no menu
+de apps com um clique. O AppImage diz ao Gear Lever onde saem as versões novas (as releases do
+repositório no GitHub), e assim o Gear Lever acha e instala as atualizações.
 
 O AppImage usa o Python, o GTK 4 e a Libadwaita (1.5 ou mais nova) do próprio sistema. O
 `webkitgtk6.0` é opcional: sem ele, quando um site exige um captcha de navegador, o app abre a
