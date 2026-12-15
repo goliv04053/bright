@@ -45,7 +45,7 @@ class ResultRow(Gtk.ListBoxRow):
         h.add_css_class("caption")
         texts.append(h)
         body = plain_text(archive.spans(post)).strip()
-        b = Gtk.Label(label=body[:400] or "(sem texto)", xalign=0, wrap=True, lines=4,
+        b = Gtk.Label(label=body[:400] or _("(no text)"), xalign=0, wrap=True, lines=4,
                       ellipsize=Pango.EllipsizeMode.END, wrap_mode=Pango.WrapMode.WORD_CHAR)
         texts.append(b)
         box.append(texts)
@@ -91,7 +91,7 @@ class ArchiveSearchPage(Adw.NavigationPage):
         self.oldest = Gtk.CheckButton(label=_("Oldest first"))
         opts.append(self.oldest)
         names = [a.name for a in site.archives]
-        self.archive_dd = Gtk.DropDown.new_from_strings(names or ["(nenhum arquivo)"])
+        self.archive_dd = Gtk.DropDown.new_from_strings(names or [_("(no archives)")])
         self.archive_dd.set_tooltip_text(_("Archive"))
         opts.append(self.archive_dd)
         form.append(opts)

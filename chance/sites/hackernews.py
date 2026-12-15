@@ -92,7 +92,15 @@ class SiteHackerNews(Site):
         return [self._thread_from_item(board, d) for d in items if d and not d.get("deleted") and not d.get("dead")]
 
     def get_thread(self, board, thread_id):
-        root = net.get_json(f"{ALGOLIA}/items/{thread_id}")
+        # The catalog counts HN's "descendants"; use the same number here, or
+        # the counters would show phantom unread posts (Chance a4ba7374).
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            upstream = pool.submit(net.get_json, f"{FIREBASE}/item/{thread_id}.json")
+            root = net.get_json(f"{ALGOLIA}/items/{thread_id}")
+            try:
+                descendants = (upstream.result() or {}).get("descendants")
+            except Exception:  # noqa: BLE001
+                descendants = None
         op = self._op(board, root)
         posts = [op]
         stack = [(c, 1, op.id) for c in reversed(root.get("children") or [])]
@@ -100,11 +108,12 @@ class SiteHackerNews(Site):
             c, depth, parent = stack.pop()
             if c.get("text") is None and not c.get("children"):
                 continue        # deleted comment without replies
-            p = Post(board=board, thread_id=op.id, id=int(c["id"]), name=c.get("author") or "[apagado]",
-                     time=from_epoch(c.get("created_at_i")), text=hn_html(c.get("text") or "<i>[apagado]</i>"),
+            p = Post(board=board, thread_id=op.id, id=int(c["id"]), name=c.get("author") or _("[deleted]"),
+                     time=from_epoch(c.get("created_at_i")), text=hn_html(c.get("text") or "<i>" + _("[deleted]") + "</i>"),
                      span_format=self.span_format, parent_id=parent, depth=depth)
             posts.append(p)
             stack.extend((k, depth + 1, p.id) for k in reversed(c.get("children") or []))
         t = Thread(board=board, id=op.id, time=op.time, posts=posts, title=self.unescape(root.get("title")),
-                   reply_count=len(posts) - 1, attachments=op.attachments)
+                   reply_count=int(descendants) if descendants is not None else len(posts) - 1,
+                   attachments=op.attachments)
         return self.finish_thread(t)

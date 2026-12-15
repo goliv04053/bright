@@ -351,7 +351,7 @@ class ThreadPage(Adw.NavigationPage):
         if hidden_ids:
             for p in thread.posts:
                 if p.id not in self.filter_results and hidden_ids & set(p.quotes):
-                    self.filter_results[p.id] = filters.FilterResult(hide=True, reason="resposta a post filtrado")
+                    self.filter_results[p.id] = filters.FilterResult(hide=True, reason=_("reply to a filtered post"))
 
     def apply_filters(self):
         if self.thread is not None:

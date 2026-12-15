@@ -51,7 +51,7 @@ class FileChip(Gtk.Box):
         try:
             size = _human(Path(f.path).stat().st_size)
         except OSError:
-            size = "arquivo sumiu"
+            size = _("file is gone")
         lbl = Gtk.Label(label=size, xalign=0)
         lbl.add_css_class("caption")
         lbl.add_css_class("dim-label")
