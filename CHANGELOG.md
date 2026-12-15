@@ -10,6 +10,9 @@ Fixes brought over from the original Chance name the Chance commit they come fro
 
 ## [Unreleased]
 
+### Changed
+- README banner with the logo and the name on green-to-black waves.
+
 ## [1.2.1] - 2026-12-15
 
 ### Fixed
