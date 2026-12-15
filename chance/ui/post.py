@@ -27,13 +27,21 @@ def _is_default_name(name):
 
 def palette() -> Palette:
     from .. import settings, themes
-    if Adw.StyleManager.get_default().get_dark():
+    sm = Adw.StyleManager.get_default()
+    hc = sm.get_high_contrast()
+    if sm.get_dark():
         pal = Palette(quote="#8fbf3f", pink="#f08a96", blue="#8fa2f0", quotelink="#ff7b72",
-                      dim="#9a9996", spoiler_bg="#5e5c64")
+                      dim="#9a9996", spoiler_bg="#5e5c64", link="#78aeed")
+        if hc:
+            pal = Palette(quote="#b5e48c", pink="#ffbec8", blue="#c0caff", quotelink="#ffb3ab",
+                          dim="#deddda", spoiler_bg="#9a9996", link="#99c1f1")
+    elif hc:
+        pal = Palette(quote="#3a5a00", pink="#9b1b3a", blue="#2a3a9c", quotelink="#a51d2d",
+                      dim="#3d3846", spoiler_bg="#241f31", link="#0b4fa8")
     else:
         pal = Palette()
     cur = settings.current()
-    theme = themes.theme_for(cur.data) if cur is not None else None
+    theme = themes.theme_for(cur.data) if cur is not None and not hc else None
     if theme is not None:
         if theme.quote:
             pal.quote = theme.quote
@@ -42,6 +50,25 @@ def palette() -> Palette:
         pal.dim = themes.mix(theme.text, theme.background, 0.45)
         pal.spoiler_bg = theme.text
     return pal
+
+
+def high_contrast() -> bool:
+    return Adw.StyleManager.get_default().get_high_contrast()
+
+
+def header_colors() -> dict:
+    """Name, capcode, (Você) and score colours for the post header. In high
+    contrast they are dropped: the words and bold weight carry the meaning."""
+    sm = Adw.StyleManager.get_default()
+    if sm.get_high_contrast():
+        return {}
+    if sm.get_dark():
+        return {"accent": "#78aeed", "capcode": "#ff7b63", "name": "#8ff0a4", "score": "#ffa348"}
+    return {"accent": "#1c71d8", "capcode": "#c01c28", "name": "#26a269", "score": "#c64600"}
+
+
+def fg(color: str | None, markup: str) -> str:
+    return f'<span foreground="{color}">{markup}</span>' if color else markup
 
 
 def poster_id_color(poster_id: str) -> str:
@@ -61,6 +88,12 @@ class AttachmentThumb(Gtk.Button):
         self.add_css_class("flat")
         self.add_css_class("chance-thumb")
         self.set_tooltip_text(f"{attachment.filename}\n{attachment.size_label}")
+        kind = ("Vídeo" if attachment.type.is_video else "Link" if attachment.type.value == "url"
+                else "Arquivo" if attachment.type.value in ("mp3", "pdf", "swf") else "Imagem")
+        spoken = f"{kind}: {attachment.filename or attachment.url}"
+        if attachment.spoiler:
+            spoken += " (spoiler)"
+        self.update_property([Gtk.AccessibleProperty.LABEL], [spoken])
         overlay = Gtk.Overlay()
         pic = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, can_shrink=True)
         w, h = attachment.width or size, attachment.height or size
@@ -190,35 +223,38 @@ class PostWidget(Gtk.Box):
         thread: Thread | None = ctx.thread
         op_id = thread.id if thread else post.thread_id
 
+        col = header_colors()
         parts = []
         if getattr(ctx, "first_new_id", None) == post.id and not self.in_popover:
-            parts.append('<span foreground="#3584e4"><b>● novos</b></span>')
+            parts.append(fg(col.get("accent"), "<b>● novos</b>"))
+        if fres is not None and fres.highlight is not None:
+            parts.append(fg(col.get("accent"), "<b>Destacado por um filtro</b>"))
         if post.subject and not post.is_op:
             parts.append(f"<b>{escape(post.subject)}</b>")
         name = escape(post.name or "Anonymous")
         if post.capcode is not None:
-            parts.append(f'<span foreground="#e01b24"><b>{name} ## {escape(post.capcode)}</b></span>')
+            parts.append(fg(col.get("capcode"), f"<b>{name} ## {escape(post.capcode)}</b>"))
         elif not (prefs.get("hide_default_names") and _is_default_name(post.name)) or post.trip:
-            parts.append(f'<span foreground="#2ec27e"><b>{name}</b></span>')
+            parts.append(fg(col.get("name"), f"<b>{name}</b>"))
         if post.trip:
-            parts.append(f'<span foreground="#2ec27e">{escape(post.trip)}</span>')
+            parts.append(fg(col.get("name"), escape(post.trip)))
         if post.id in (getattr(ctx, "you_ids", None) or ()):
-            parts.append('<span foreground="#3584e4"><b>(Você)</b></span>')
+            parts.append(fg(col.get("accent"), "<b>(Você)</b>"))
         if post.poster_id and prefs.get("show_ids"):
             c = poster_id_color(post.poster_id)
             parts.append(f'<span background="{c}" foreground="white"> {escape(post.poster_id)} </span>')
         if post.flag and prefs.get("show_flags"):
             parts.append(f'<span foreground="{pal.dim}">[{escape(post.flag.name)}]</span>')
         if post.score is not None:
-            parts.append(f'<span foreground="#e66100">▲ {post.score}</span>')
+            parts.append(fg(col.get("score"), f"▲ {post.score}"))
         parts.append(f'<span foreground="{pal.dim}">{escape(post_time(post.time))}</span>')
         parts.append(f'<a href="post:{post.id}"><span foreground="{pal.dim}" underline="none">'
                      f'Nº {post.id}</span></a>')
         if post.is_op and thread is not None:
             if thread.is_sticky:
-                parts.append("📌")
+                parts.append(f'<span foreground="{pal.dim}">(fixada)</span>')
             if thread.is_locked:
-                parts.append("🔒")
+                parts.append(f'<span foreground="{pal.dim}">(trancada)</span>')
             if thread.is_archived:
                 parts.append(f'<span foreground="{pal.dim}">(arquivada)</span>')
         self.header.set_markup("  ".join(parts))
@@ -254,6 +290,8 @@ class PostWidget(Gtk.Box):
             self.body.set_markup(markup)
         except Exception:  # noqa: BLE001 - never lose a post because of bad markup
             self.body.set_text(post.text)
+        # links in the text are reachable with Tab; plain text stays out of the way
+        self.body.set_focusable("<a " in markup)
         self.body.set_visible(bool(markup.strip()))
 
         n = len(post.replied_by)
@@ -265,6 +303,10 @@ class PostWidget(Gtk.Box):
     def _on_menu_click(self, gesture, _n, x, y):
         gesture.set_state(Gtk.EventSequenceState.CLAIMED)
         self._open_menu(x, y)
+
+    def open_menu_from_keyboard(self):
+        """Shift+F10 or the Menu key: open the post menu by its header."""
+        self._open_menu(24, 12)
 
     def _open_menu(self, x, y):
         if self.post is not None and hasattr(self.ctx, "post_menu"):

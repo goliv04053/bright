@@ -100,11 +100,42 @@ class ChanceApp(Adw.Application):
             self.watcher = ThreadWatcher(self, self.settings, self.storage)
             self.window = ChanceWindow(self, self.settings, self.storage)
             self.watcher.start()
+            sm = Adw.StyleManager.get_default()
+            sm.connect("notify::high-contrast", lambda *_: self._style_changed())
+            sm.connect("notify::dark", lambda *_: self._style_changed())
         self.window.present()
 
     def apply_theme(self):
         from . import themes
         themes.apply(self, self.settings.data)
+
+    def _style_changed(self):
+        # post colours are baked into markup: re-apply the theme and rebind
+        if getattr(self, "_restyling", False):
+            return
+        self._restyling = True
+        try:
+            self.apply_theme()
+            if self.window is not None:
+                self.window.refilter_pages()
+        finally:
+            self._restyling = False
+
+    def change_text_scale(self, step: int):
+        """Ctrl++ / Ctrl+− / Ctrl+0 on posts and cards (step 0 resets)."""
+        cur = int(self.settings["text_scale"] or 100)
+        new = 100 if step == 0 else max(70, min(160, cur + step))
+        if new != cur:
+            self.settings["text_scale"] = new
+            self.apply_theme()
+        if self.window is not None:
+            old = getattr(self, "_zoom_toast", None)
+            if old is not None:
+                old.dismiss()
+            toast = Adw.Toast(title=f"Texto em {new}%", timeout=2, priority=Adw.ToastPriority.HIGH)
+            self._zoom_toast = toast
+            self.window.toasts.add_toast(toast)
+        return new
 
     def _open_thread(self, _act, value):
         self.activate()

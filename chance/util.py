@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from __future__ import annotations
 
+import unicodedata
 from datetime import datetime, timezone
 
 
@@ -33,3 +34,11 @@ def post_time(t: datetime) -> str:
     if settings.get("absolute_time"):
         return t.astimezone().strftime("%d/%m/%Y %H:%M")
     return relative_time(t)
+
+
+def fold(text: str | None) -> str:
+    """Lower-case text without accents, for searches ("Ação" matches "acao")."""
+    if not text:
+        return ""
+    norm = unicodedata.normalize("NFKD", text)
+    return "".join(c for c in norm if not unicodedata.combining(c)).casefold()
