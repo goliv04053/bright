@@ -1,8 +1,12 @@
 [Desktop Entry]
 Type=Application
 Name=Chance
-GenericName=Navegador de imageboards
-Comment=Navegue em imageboards com uma interface nativa do GNOME
+GenericName=Imageboard Browser
+GenericName[pt_BR]=Navegador de imageboards
+GenericName[es]=Navegador de imageboards
+Comment=Browse imageboards with a native GNOME interface
+Comment[pt_BR]=Navegue em imageboards com uma interface nativa do GNOME
+Comment[es]=Navega por imageboards con una interfaz nativa de GNOME
 Exec=chance %U
 Icon=io.github.goliv04053.Chance
 Terminal=false

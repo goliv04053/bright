@@ -13,13 +13,14 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from .. import net, themes  # noqa: E402
 from ..settings import export_backup, import_backup  # noqa: E402
+from ..i18n import NC_, N_, _, ngettext  # noqa: E402
 
-SCHEMES = [("default", "Seguir o sistema"), ("light", "Claro"), ("dark", "Escuro")]
+SCHEMES = [("default", N_("Follow the System")), ("light", N_("Light")), ("dark", N_("Dark"))]
 THEME_KEYS = ["system"] + list(themes.THEMES) + ["custom"]
-THEME_NAMES = (["Adwaita (padrão do GNOME)"] + [t.name for t in themes.THEMES.values()] + ["Personalizado"])
-CARD_SIZES = [(150, "Pequenos"), (190, "Médios"), (240, "Grandes")]
-THUMB_SIZES = [(90, "Pequenas"), (120, "Médias"), (170, "Grandes")]
-HISTORY_DAYS = [(0, "Para sempre"), (7, "1 semana"), (30, "1 mês"), (90, "3 meses"), (365, "1 ano")]
+THEME_NAMES = ([N_("Adwaita (GNOME default)")] + [t.name for t in themes.THEMES.values()] + [N_("Custom")])
+CARD_SIZES = [(150, NC_("cards", "Small")), (190, NC_("cards", "Medium")), (240, NC_("cards", "Large"))]
+THUMB_SIZES = [(90, NC_("thumbnails", "Small")), (120, NC_("thumbnails", "Medium")), (170, NC_("thumbnails", "Large"))]
+HISTORY_DAYS = [(0, N_("Forever")), (7, N_("1 week")), (30, N_("1 month")), (90, N_("3 months")), (365, N_("1 year"))]
 
 
 def _rgba(hexcolor):
@@ -33,7 +34,7 @@ def _hex(rgba):
 
 
 def _threads(n):
-    return "1 thread" if n == 1 else f"{n} threads"
+    return ngettext("{n} thread", "{n} threads", n).format(n=n)
 
 
 def _human(n):
@@ -46,7 +47,7 @@ class _Combo(Adw.ComboRow):
 
     def __init__(self, dlg, key, choices, title, subtitle="", on_change=None):
         super().__init__(title=title, subtitle=subtitle,
-                         model=Gtk.StringList.new([label for _v, label in choices]))
+                         model=Gtk.StringList.new([_(label) for _v, label in choices]))
         self.values = [v for v, _l in choices]
         cur = dlg.settings.data.get(key)
         if cur in self.values:
@@ -77,35 +78,63 @@ def _switch(dlg, key, title, subtitle="", on_change=None):
     return row
 
 
+def language_group(dlg) -> Adw.PreferencesGroup:
+    """Interface language: follow the system or pick one of the translations.
+    Takes effect the next time Chance starts."""
+    from .. import i18n
+    g = Adw.PreferencesGroup(title=_("Language"))
+    codes = [""] + i18n.available_languages()
+    names = [_("Follow the System")] + [i18n.language_name(c) for c in codes[1:]]
+    row = Adw.ComboRow(title=_("Interface language"), model=Gtk.StringList.new(names))
+    cur = dlg.settings.data.get("language") or ""
+    row.set_selected(codes.index(cur) if cur in codes else 0)
+
+    def changed(r, _p):
+        i = r.get_selected()
+        if not 0 <= i < len(codes) or codes[i] == (dlg.settings.data.get("language") or ""):
+            return
+        dlg.settings["language"] = codes[i]
+        # said in the language just picked, since that is the one they read
+        dlg.add_toast(Adw.Toast(title=i18n.translate_to(codes[i], N_("Restart Chance to change the language")),
+                                timeout=6))
+    row.connect("notify::selected", changed)
+    g.add(row)
+    dlg.language_row = row
+    return g
+
+
 def appearance_page(dlg) -> Adw.PreferencesPage:
     s = dlg.settings
     app = dlg.window.app
-    page = Adw.PreferencesPage(title="Aparência", icon_name="applications-graphics-symbolic")
+    page = Adw.PreferencesPage(title=_("Appearance"), icon_name="applications-graphics-symbolic")
 
     def restyle():
         app.apply_theme()
         dlg.window.refilter_pages()
 
-    g = Adw.PreferencesGroup(title="Tema", description="Os temas recolorem o app, como os temas do Chance")
+    page.add(language_group(dlg))
+
+    g = Adw.PreferencesGroup(title=_("Theme"), description=_("Themes recolor the app, like Chance's themes"))
     page.add(g)
-    theme_row = _Combo(dlg, "theme", list(zip(THEME_KEYS, THEME_NAMES)), "Tema de cores")
+    theme_row = _Combo(dlg, "theme", list(zip(THEME_KEYS, THEME_NAMES)), _("Color theme"))
     g.add(theme_row)
-    scheme_row = _Combo(dlg, "color_scheme", SCHEMES, "Claro ou escuro",
-                        "Só para o tema Adwaita; os outros já têm o seu", on_change=restyle)
+    scheme_row = _Combo(dlg, "color_scheme", SCHEMES, _("Light or dark"),
+                        _("Only for the Adwaita theme; the others have their own"), on_change=restyle)
     g.add(scheme_row)
 
-    custom = Adw.ExpanderRow(title="Tema personalizado", subtitle="Escolha as quatro cores, como no Chance")
+    custom = Adw.ExpanderRow(title=_("Custom theme"), subtitle=_("Pick the four colors, as in Chance"))
     g.add(custom)
     ct = dict(s["custom_theme"])
     color_rows = {}
-    for key, label in (("background", "Fundo"), ("bar", "Barras"), ("text", "Texto"), ("accent", "Destaque")):
+    for key, label in (("background", _("Background")), ("bar", _("Bars")), ("text", _("Text")),
+                       ("accent", _("Accent"))):
         row = Adw.ActionRow(title=label)
         btn = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False), valign=Gtk.Align.CENTER)
         btn.set_rgba(_rgba(ct.get(key, "#888888")))
         row.add_suffix(btn)
         custom.add_row(row)
         color_rows[key] = btn
-    dark_row = Adw.SwitchRow(title="Tema escuro", subtitle="Usa os ícones e controles escuros do GNOME",
+    dark_row = Adw.SwitchRow(title=_("Dark theme"), subtitle=_("Uses GNOME's dark icons and controls"),
                              active=bool(ct.get("dark")))
     custom.add_row(dark_row)
 
@@ -127,10 +156,10 @@ def appearance_page(dlg) -> Adw.PreferencesPage:
     theme_row.connect("notify::selected", theme_changed)
     scheme_row.set_sensitive(s["theme"] == "system")
 
-    g2 = Adw.PreferencesGroup(title="Tamanhos")
+    g2 = Adw.PreferencesGroup(title=_("Sizes"))
     page.add(g2)
     scale = Adw.SpinRow.new_with_range(70, 160, 5)
-    scale.set_title("Tamanho do texto dos posts (%)")
+    scale.set_title(_("Post text size (%)"))
     scale.set_value(s["text_scale"])
 
     def scale_changed(r, _p):
@@ -138,31 +167,31 @@ def appearance_page(dlg) -> Adw.PreferencesPage:
         app.apply_theme()
     scale.connect("notify::value", scale_changed)
     g2.add(scale)
-    g2.add(_Combo(dlg, "thumb_size", THUMB_SIZES, "Miniaturas nos posts", on_change=dlg.window.refilter_pages))
-    g2.add(_Combo(dlg, "card_width", CARD_SIZES, "Cartões do catálogo", "Vale para catálogos abertos depois"))
+    g2.add(_Combo(dlg, "thumb_size", THUMB_SIZES, _("Thumbnails in posts"), on_change=dlg.window.refilter_pages))
+    g2.add(_Combo(dlg, "card_width", CARD_SIZES, _("Catalog cards"), _("Applies to catalogs opened later")))
 
-    g3 = Adw.PreferencesGroup(title="Posts")
+    g3 = Adw.PreferencesGroup(title=_("Posts"))
     page.add(g3)
     refresh = dlg.window.refilter_pages
-    g3.add(_switch(dlg, "absolute_time", "Mostrar data e hora", "Em vez de “há 5 min”", refresh))
-    g3.add(_switch(dlg, "show_ids", "Mostrar IDs dos autores", on_change=refresh))
-    g3.add(_switch(dlg, "show_flags", "Mostrar bandeiras", on_change=refresh))
-    g3.add(_switch(dlg, "hide_default_names", "Esconder o nome padrão",
-                   "Não mostra “Anonymous” e parecidos; nomes e tripcodes continuam", refresh))
-    g3.add(_switch(dlg, "hide_spoilers", "Esconder imagens com spoiler", "Ficam borradas até abrir", refresh))
+    g3.add(_switch(dlg, "absolute_time", _("Show date and time"), _("Instead of “5 min ago”"), refresh))
+    g3.add(_switch(dlg, "show_ids", _("Show poster IDs"), on_change=refresh))
+    g3.add(_switch(dlg, "show_flags", _("Show flags"), on_change=refresh))
+    g3.add(_switch(dlg, "hide_default_names", _("Hide the default name"),
+                   _("Hides “Anonymous” and the like; names and tripcodes stay"), refresh))
+    g3.add(_switch(dlg, "hide_spoilers", _("Hide spoiler images"), _("They stay blurred until opened"), refresh))
     return page
 
 
 def behaviour_groups(dlg, page: Adw.PreferencesPage) -> None:
     s = dlg.settings
-    g = Adw.PreferencesGroup(title="Mídia")
+    g = Adw.PreferencesGroup(title=_("Media"))
     page.add(g)
-    g.add(_switch(dlg, "gallery_muted", "Começar vídeos sem som"))
-    g.add(_switch(dlg, "video_loop", "Repetir vídeos"))
-    row = Adw.ActionRow(title="Pasta para salvar", subtitle=s["download_dir"] or "Perguntar sempre")
-    pick = Gtk.Button(icon_name="folder-open-symbolic", valign=Gtk.Align.CENTER, tooltip_text="Escolher pasta")
+    g.add(_switch(dlg, "gallery_muted", _("Start videos muted")))
+    g.add(_switch(dlg, "video_loop", _("Loop videos")))
+    row = Adw.ActionRow(title=_("Save folder"), subtitle=s["download_dir"] or _("Always ask"))
+    pick = Gtk.Button(icon_name="folder-open-symbolic", valign=Gtk.Align.CENTER, tooltip_text=_("Choose folder"))
     pick.add_css_class("flat")
-    clear = Gtk.Button(icon_name="edit-clear-symbolic", valign=Gtk.Align.CENTER, tooltip_text="Perguntar sempre",
+    clear = Gtk.Button(icon_name="edit-clear-symbolic", valign=Gtk.Align.CENTER, tooltip_text=_("Always ask"),
                        visible=bool(s["download_dir"]))
     clear.add_css_class("flat")
     row.add_suffix(pick)
@@ -171,11 +200,11 @@ def behaviour_groups(dlg, page: Adw.PreferencesPage) -> None:
 
     def set_dir(path):
         s["download_dir"] = path
-        row.set_subtitle(path or "Perguntar sempre")
+        row.set_subtitle(path or _("Always ask"))
         clear.set_visible(bool(path))
 
-    def choose(*_):
-        fd = Gtk.FileDialog(title="Pasta para salvar imagens e vídeos")
+    def choose(*_a):
+        fd = Gtk.FileDialog(title=_("Folder for saving images and videos"))
 
         def done(d, res):
             try:
@@ -187,23 +216,23 @@ def behaviour_groups(dlg, page: Adw.PreferencesPage) -> None:
     pick.connect("clicked", choose)
     clear.connect("clicked", lambda *_: set_dir(""))
 
-    g2 = Adw.PreferencesGroup(title="Postar")
+    g2 = Adw.PreferencesGroup(title=_("Posting"))
     page.add(g2)
-    name = Adw.EntryRow(title="Nome padrão nos posts", text=s["post_name"], show_apply_button=True)
+    name = Adw.EntryRow(title=_("Default name in posts"), text=s["post_name"], show_apply_button=True)
     name.connect("apply", lambda r: s.__setitem__("post_name", r.get_text().strip()))
     g2.add(name)
-    g2.add(_switch(dlg, "watch_on_post", "Vigiar as threads em que eu postar"))
+    g2.add(_switch(dlg, "watch_on_post", _("Watch the threads I post in")))
 
 
 def data_page(dlg) -> Adw.PreferencesPage:
     s = dlg.settings
     w = dlg.window
-    page = Adw.PreferencesPage(title="Dados", icon_name="drive-harddisk-symbolic")
+    page = Adw.PreferencesPage(title=_("Data"), icon_name="drive-harddisk-symbolic")
 
-    g = Adw.PreferencesGroup(title="Cache de imagens e vídeos")
+    g = Adw.PreferencesGroup(title=_("Image and video cache"))
     page.add(g)
-    cache = Adw.ActionRow(title="Espaço usado", subtitle="Calculando…")
-    btn = Gtk.Button(label="Limpar", valign=Gtk.Align.CENTER)
+    cache = Adw.ActionRow(title=_("Space used"), subtitle=_("Calculating…"))
+    btn = Gtk.Button(label=_("Clear"), valign=Gtk.Align.CENTER)
     btn.add_css_class("destructive-action")
     cache.add_suffix(btn)
     g.add(cache)
@@ -214,31 +243,31 @@ def data_page(dlg) -> Adw.PreferencesPage:
 
     def cleared(_r):
         show_size(0)
-        dlg.add_toast(Adw.Toast(title="Cache limpo"))
+        dlg.add_toast(Adw.Toast(title=_("Cache cleared")))
     btn.connect("clicked", lambda *_: net.submit(net.clear_media_cache, callback=cleared,
                                                     error=lambda e: dlg.add_toast(Adw.Toast(title=str(e)))))
 
-    g2 = Adw.PreferencesGroup(title="Histórico")
+    g2 = Adw.PreferencesGroup(title=_("History"))
     page.add(g2)
 
     def prune():
         n = w.storage.prune_history(s["history_days"])
         if n:
-            dlg.add_toast(Adw.Toast(title=f"{n} threads antigas saíram do histórico"))
-    g2.add(_Combo(dlg, "history_days", HISTORY_DAYS, "Guardar histórico por",
-                  "Threads salvas e vigiadas ficam sempre", on_change=prune))
-    hist = Adw.ActionRow(title="Apagar todo o histórico", subtitle=_threads(w.storage.history_count()))
-    hbtn = Gtk.Button(label="Apagar", valign=Gtk.Align.CENTER)
+            dlg.add_toast(Adw.Toast(title=ngettext("{n} old thread left the history", "{n} old threads left the history", n).format(n=n)))
+    g2.add(_Combo(dlg, "history_days", HISTORY_DAYS, _("Keep history for"),
+                  _("Saved and watched threads always stay"), on_change=prune))
+    hist = Adw.ActionRow(title=_("Delete all history"), subtitle=_threads(w.storage.history_count()))
+    hbtn = Gtk.Button(label=_("Delete"), valign=Gtk.Align.CENTER)
     hbtn.add_css_class("destructive-action")
     hist.add_suffix(hbtn)
     g2.add(hist)
 
-    def clear(*_):
+    def clear(*_a):
         keys = w.storage.clear_history()
         hist.set_subtitle(_threads(0))
         if not keys:
             return
-        toast = Adw.Toast(title="Histórico apagado", button_label="Desfazer", timeout=6)
+        toast = Adw.Toast(title=_("History deleted"), button_label=_("Undo"), timeout=6)
 
         def undo(*_):
             w.storage.restore_history(keys)
@@ -247,26 +276,26 @@ def data_page(dlg) -> Adw.PreferencesPage:
         dlg.add_toast(toast)
     hbtn.connect("clicked", clear)
 
-    g3 = Adw.PreferencesGroup(title="Backup das configurações",
-                              description="Sites, boards favoritos, filtros e preferências num arquivo JSON. "
-                                          "Não leva histórico, cookies nem senhas.")
+    g3 = Adw.PreferencesGroup(title=_("Settings backup"),
+                              description=_("Sites, favorite boards, filters and preferences in a JSON file. "
+                                            "It does not include history, cookies or passwords."))
     page.add(g3)
-    exp = Adw.ActionRow(title="Exportar", activatable=True)
+    exp = Adw.ActionRow(title=_("Export"), activatable=True)
     exp.add_suffix(Gtk.Image(icon_name="document-save-symbolic"))
-    imp = Adw.ActionRow(title="Importar", activatable=True)
+    imp = Adw.ActionRow(title=_("Import"), activatable=True)
     imp.add_suffix(Gtk.Image(icon_name="document-open-symbolic"))
     g3.add(exp)
     g3.add(imp)
 
     def json_filter():
-        f = Gtk.FileFilter(name="Backup do Chance (JSON)")
+        f = Gtk.FileFilter(name=_("Chance backup (JSON)"))
         f.add_pattern("*.json")
         store = Gio.ListStore.new(Gtk.FileFilter)
         store.append(f)
         return store
 
-    def do_export(*_):
-        fd = Gtk.FileDialog(title="Exportar configurações", initial_name="chance-backup.json",
+    def do_export(*_a):
+        fd = Gtk.FileDialog(title=_("Export Settings"), initial_name="chance-backup.json",
                             filters=json_filter())
 
         def done(d, res):
@@ -275,11 +304,11 @@ def data_page(dlg) -> Adw.PreferencesPage:
             except GLib.Error:
                 return
             Path(f.get_path()).write_text(export_backup(s), encoding="utf-8")
-            dlg.add_toast(Adw.Toast(title="Configurações exportadas"))
+            dlg.add_toast(Adw.Toast(title=_("Settings exported")))
         fd.save(w, None, done)
 
-    def do_import(*_):
-        fd = Gtk.FileDialog(title="Importar configurações", filters=json_filter())
+    def do_import(*_a):
+        fd = Gtk.FileDialog(title=_("Import Settings"), filters=json_filter())
 
         def done(d, res):
             try:
@@ -289,24 +318,24 @@ def data_page(dlg) -> Adw.PreferencesPage:
             try:
                 n = import_backup(s, Path(f.get_path()).read_text(encoding="utf-8"))
             except (OSError, ValueError) as e:
-                dlg.add_toast(Adw.Toast(title=f"Não deu para importar: {e}"))
+                dlg.add_toast(Adw.Toast(title=_("Could not import: {error}").format(error=e)))
                 return
             w.app.apply_theme()
             w.reload_sites()
             w.refilter_pages()
-            dlg.add_toast(Adw.Toast(title=f"{n} configurações importadas"))
+            dlg.add_toast(Adw.Toast(title=ngettext("{n} setting imported", "{n} settings imported", n).format(n=n)))
         fd.open(w, None, done)
     exp.connect("activated", do_export)
     imp.connect("activated", do_import)
 
-    g4 = Adw.PreferencesGroup(title="Onde ficam os arquivos")
+    g4 = Adw.PreferencesGroup(title=_("Where the files are"))
     page.add(g4)
     from ..settings import config_dir
     from ..storage import data_dir
-    for title, path in (("Configurações", config_dir()), ("Histórico, salvos e rascunhos", data_dir()),
-                        ("Cache", net.cache_dir())):
+    for title, path in ((_("Settings"), config_dir()), (_("History, saved items and drafts"), data_dir()),
+                        (_("Cache"), net.cache_dir())):
         r = Adw.ActionRow(title=title, subtitle=str(path), subtitle_selectable=True)
-        o = Gtk.Button(icon_name="folder-open-symbolic", valign=Gtk.Align.CENTER, tooltip_text="Abrir pasta")
+        o = Gtk.Button(icon_name="folder-open-symbolic", valign=Gtk.Align.CENTER, tooltip_text=_("Open folder"))
         o.add_css_class("flat")
         o.connect("clicked", lambda _b, p=path: Gtk.FileLauncher.new(Gio.File.new_for_path(str(p)))
                   .launch(w, None, None, None))

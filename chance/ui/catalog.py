@@ -16,23 +16,24 @@ from ..spans import plain_text  # noqa: E402
 from ..util import fold, post_time  # noqa: E402
 from . import images, widgets  # noqa: E402
 from .thread import Boxed  # noqa: E402
+from ..i18n import NC_, N_, _, ngettext  # noqa: E402
 
 SORTS = {
-    "bump": "Ordem de bump",
-    "replies": "Mais respostas",
-    "images": "Mais imagens",
-    "newest": "Mais novas",
-    "oldest": "Mais antigas",
+    "bump": N_("Bump Order"),
+    "replies": N_("Most Replies"),
+    "images": N_("Most Images"),
+    "newest": N_("Newest"),
+    "oldest": N_("Oldest"),
 }
 
 
 # catalogue card badges: key, symbolic icon (None = short text), spoken name
 BADGES = (
-    ("sticky", "view-pin-symbolic", "Fixada"),
-    ("locked", "changes-prevent-symbolic", "Trancada"),
-    ("watched", "alarm-symbolic", "Vigiada"),
-    ("saved", "starred-symbolic", "Salva"),
-    ("filtered", None, "Destacada por um filtro"),
+    ("sticky", "view-pin-symbolic", NC_("thread", "Pinned")),
+    ("locked", "changes-prevent-symbolic", NC_("thread", "Locked")),
+    ("watched", "alarm-symbolic", NC_("thread", "Watched")),
+    ("saved", "starred-symbolic", NC_("thread", "Saved")),
+    ("filtered", None, N_("Highlighted by a filter")),
 )
 
 
@@ -74,10 +75,12 @@ class ThreadCard(Gtk.Box):
         self.badges.add_css_class("chance-badge")
         self.badge_items = {}
         for key, icon, text in BADGES:
+            text = _(text)
             if icon:
                 w = Gtk.Image(icon_name=icon, pixel_size=12, tooltip_text=text)
             else:
-                w = Gtk.Label(label=text.split()[0].lower())
+                # translators: short badge on a catalogue card highlighted by a filter
+                w = Gtk.Label(label=_("filter"), tooltip_text=text)
             w.update_property([Gtk.AccessibleProperty.LABEL], [text])
             w.set_visible(False)
             self.badges.append(w)
@@ -131,7 +134,7 @@ class ThreadCard(Gtk.Box):
                 link = f"{escape(a.filename or a.url)} · "
             elif a.type.is_video:
                 icon = "video-x-generic-symbolic"
-                link = "vídeo · "
+                link = _("video") + " · "
             a = None
         self.meta_icon.set_visible(icon is not None)
         if icon:
@@ -160,18 +163,19 @@ class ThreadCard(Gtk.Box):
         for key, w in self.badge_items.items():
             w.set_visible(on[key])
         self.badges.set_visible(any(on.values()))
-        page = f" · pág. {thread.current_page}" if thread.current_page else ""
+        page = " · " + _("p. {page}").format(page=thread.current_page) if thread.current_page else ""
         if state is not None and state.post_count and state.opened_at:
             new = max(0, thread.reply_count + 1 - state.post_count)
             if new:
-                page += f" · <b>{new} novas</b>"
+                page += " · <b>" + ngettext("{n} new", "{n} new", new).format(n=new) + "</b>"
         self.meta.set_markup(f"{link}<b>{thread.reply_count}</b> R · <b>{thread.image_count}</b> I{page} · "
                              f"{escape(post_time(thread.time))}")
-        self.meta.set_tooltip_text(f"{thread.reply_count} respostas, {thread.image_count} imagens")
-        name = thread.title or " ".join(txt.split())[:80] or f"Thread {thread.id}"
-        extra = [text for key, _icon, text in BADGES if on[key]]
-        self.accessible_text = ", ".join([name, f"{thread.reply_count} respostas",
-                                          f"{thread.image_count} imagens"] + extra)
+        replies = ngettext("{n} reply", "{n} replies", thread.reply_count).format(n=thread.reply_count)
+        imgs = ngettext("{n} image", "{n} images", thread.image_count).format(n=thread.image_count)
+        self.meta.set_tooltip_text(f"{replies}, {imgs}")
+        name = thread.title or " ".join(txt.split())[:80] or _("Thread {id}").format(id=thread.id)
+        extra = [_(text) for key, _icon, text in BADGES if on[key]]
+        self.accessible_text = ", ".join([name, replies, imgs] + extra)
         self.update_property([Gtk.AccessibleProperty.LABEL], [self.accessible_text])
 
 
@@ -196,29 +200,30 @@ class CatalogPage(Adw.NavigationPage):
         window.decorate_header(header)
 
         if site.supports_posting:
-            new = Gtk.Button(icon_name="document-new-symbolic", tooltip_text="Nova thread (Ctrl+N)")
+            new = Gtk.Button(icon_name="document-new-symbolic", tooltip_text=_("New thread (Ctrl+N)"))
             new.connect("clicked", lambda *_: self.composer.toggle())
             header.pack_start(new)
-        self.search_btn = Gtk.ToggleButton(icon_name="system-search-symbolic", tooltip_text="Buscar (Ctrl+F)")
+        self.search_btn = Gtk.ToggleButton(icon_name="system-search-symbolic", tooltip_text=_("Search (Ctrl+F)"))
         header.pack_end(self.search_btn)
-        refresh = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text="Atualizar (F5)")
+        refresh = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text=_("Refresh (F5)"))
         refresh.connect("clicked", lambda *_: self.reload())
         header.pack_end(window.wide_only(refresh))
 
         sort_menu = Gio.Menu()
         sec = Gio.Menu()
-        sec.append("Recarregar", "catalog.reload")
+        sec.append(_("Reload"), "catalog.reload")
         sort_menu.append_section(None, sec)
         sec = Gio.Menu()
         for key, label in SORTS.items():
+            label = _(label)
             sec.append(label, f"catalog.sort::{key}")
-        sort_menu.append_section("Ordenar por", sec)
+        sort_menu.append_section(_("Sort By"), sec)
         sec = Gio.Menu()
-        sec.append("Grade", "catalog.view::grid")
-        sec.append("Lista", "catalog.view::list")
-        sort_menu.append_section("Mostrar como", sec)
+        sec.append(_("Grid"), "catalog.view::grid")
+        sec.append(_("List"), "catalog.view::list")
+        sort_menu.append_section(_("Show As"), sec)
         header.pack_end(Gtk.MenuButton(icon_name="view-more-symbolic", menu_model=sort_menu,
-                                       tooltip_text="Menu do catálogo"))
+                                       tooltip_text=_("Catalog menu")))
         group = Gio.SimpleActionGroup()
         sort_act = Gio.SimpleAction.new_stateful("sort", GLib.VariantType.new("s"), GLib.Variant("s", self.sort))
         sort_act.connect("activate", self._on_sort)
@@ -249,12 +254,12 @@ class CatalogPage(Adw.NavigationPage):
         self.gate_banner = window.page_banners(tv, lambda: self.reload())
 
         self.search_bar = Gtk.SearchBar()
-        self.search_entry = Gtk.SearchEntry(placeholder_text="Buscar no catálogo…", hexpand=True)
+        self.search_entry = Gtk.SearchEntry(placeholder_text=_("Search the catalog…"), hexpand=True)
         sbox = Gtk.Box(spacing=6)
         sbox.append(self.search_entry)
         if site.archives:
             arch = Gtk.Button(icon_name="document-open-recent-symbolic",
-                              tooltip_text="Buscar nos arquivos (posts antigos e threads apagadas)")
+                              tooltip_text=_("Search the archives (old posts and deleted threads)"))
             arch.connect("clicked", lambda *_: self.open_archive_search())
             sbox.append(arch)
         clamp = Adw.Clamp(maximum_size=560, child=sbox)
@@ -269,9 +274,9 @@ class CatalogPage(Adw.NavigationPage):
 
         self.stack = Gtk.Stack()
         self.stack.add_named(widgets.spinner(), "loading")
-        self.error = widgets.error_page("Não foi possível abrir o catálogo", self.reload, lambda: self.window)
+        self.error = widgets.error_page(_("Could not open the catalog"), self.reload, lambda: self.window)
         self.stack.add_named(self.error, "error")
-        self.stack.add_named(Adw.StatusPage(icon_name="system-search-symbolic", title="Nenhuma thread encontrada"),
+        self.stack.add_named(Adw.StatusPage(icon_name="system-search-symbolic", title=_("No threads found")),
                              "empty")
 
         self.store = Gio.ListStore(item_type=Boxed)
@@ -281,7 +286,7 @@ class CatalogPage(Adw.NavigationPage):
         self.grid = Gtk.GridView(model=Gtk.NoSelection(model=self.store), factory=factory,
                                  max_columns=12, min_columns=1, single_click_activate=True)
         self.grid.add_css_class("chance-catalog")
-        self.grid.update_property([Gtk.AccessibleProperty.LABEL], ["Threads do catálogo"])
+        self.grid.update_property([Gtk.AccessibleProperty.LABEL], [_("Catalog threads")])
         menu_keys = Gtk.ShortcutController()
         for trig in ("<Shift>F10", "Menu"):
             menu_keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string(trig),
@@ -299,7 +304,7 @@ class CatalogPage(Adw.NavigationPage):
         self.listview = Gtk.ListView(model=Gtk.NoSelection(model=self.store), factory=lfactory,
                                      single_click_activate=True, show_separators=True)
         self.listview.add_css_class("chance-catalog-list")
-        self.listview.update_property([Gtk.AccessibleProperty.LABEL], ["Threads do catálogo"])
+        self.listview.update_property([Gtk.AccessibleProperty.LABEL], [_("Catalog threads")])
         list_keys = Gtk.ShortcutController()
         for trig in ("<Shift>F10", "Menu"):
             list_keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string(trig),
@@ -325,7 +330,7 @@ class CatalogPage(Adw.NavigationPage):
         self.window.nav.push(ArchiveSearchPage(self.window, self.site, self.board, self.search_entry.get_text()))
 
     def _posted(self, receipt):
-        self.window.toast("Thread criada")
+        self.window.toast(_("Thread created"))
         self.reload()
         self.window.open_thread(self.site, receipt.board, receipt.thread_id)
 
@@ -376,11 +381,11 @@ class CatalogPage(Adw.NavigationPage):
         t = card.thread
         st = self.window.storage.get(self.site.key, self.board, t.id)
         menu = Gio.Menu()
-        menu.append("Abrir em nova aba", "card.new-tab")
-        menu.append("Parar de vigiar" if st and st.watched else "Vigiar", "card.watch")
-        menu.append("Remover dos salvos" if st and st.saved_at else "Salvar", "card.save")
-        menu.append("Esconder thread", "card.hide")
-        menu.append("Abrir no navegador", "card.web")
+        menu.append(_("Open in New Tab"), "card.new-tab")
+        menu.append(_("Stop Watching") if st and st.watched else _("Watch"), "card.watch")
+        menu.append(_("Remove From Saved") if st and st.saved_at else _("Save"), "card.save")
+        menu.append(_("Hide Thread"), "card.hide")
+        menu.append(_("Open in Browser"), "card.web")
         group = Gio.SimpleActionGroup()
 
         def add(name, cb):
@@ -398,14 +403,14 @@ class CatalogPage(Adw.NavigationPage):
 
         add("watch", lambda: (self.window.unwatch(self.site.key, self.board, t.id) if st and st.watched
                               else with_full_thread(lambda full: (self.window.storage.set_watched(
-                                  self.site, full, True), self.window.toast("Vigiando a thread")))))
+                                  self.site, full, True), self.window.toast(_("Watching the thread"))))))
         add("save", lambda: (self.window.unsave(self.site.key, self.board, t.id) if st and st.saved_at
                              else with_full_thread(lambda full: (self.window.storage.set_saved(
-                                 self.site, full, True), self.window.toast("Thread salva")))))
+                                 self.site, full, True), self.window.toast(_("Thread saved"))))))
 
         def hide():
             self.window.storage.set_thread_hidden(self.site.key, self.board, t.id, True)
-            toast = Adw.Toast(title="Thread escondida", button_label="Desfazer", timeout=5)
+            toast = Adw.Toast(title=_("Thread hidden"), button_label=_("Undo"), timeout=5)
             toast.connect("button-clicked", lambda *_: self.window.storage.set_thread_hidden(
                 self.site.key, self.board, t.id, False))
             self.window.toasts.add_toast(toast)
@@ -449,7 +454,7 @@ class CatalogPage(Adw.NavigationPage):
         if not self.threads:
             self.stack.set_visible_child_name("error")
         elif not errors.is_offline(exc):      # offline: the banner already says it
-            self.window.toast(f"Não deu para atualizar: {errors.describe(exc)}")
+            self.window.toast(_("Could not refresh: {error}").format(error=errors.describe(exc)))
 
     def _on_sort(self, act, value):
         act.set_state(value)
@@ -490,7 +495,7 @@ class CatalogPage(Adw.NavigationPage):
         sub = self.window.boards_by_name.get(self.board)
         base = f"{sub.title} · {self.site.name}" if sub is not None and sub.title else self.site.name
         if self.hidden_count:
-            base += f" · {self.hidden_count} escondidas"
+            base += " · " + ngettext("{n} hidden", "{n} hidden", self.hidden_count).format(n=self.hidden_count)
         self.title_widget.set_subtitle(base)
 
     def _on_activate(self, _grid, pos):

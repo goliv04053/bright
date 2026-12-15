@@ -11,17 +11,18 @@ from urllib.parse import urlsplit
 from .. import net
 from ..models import Attachment, AttachmentType, Board, Post, Thread
 from .base import Site, from_epoch
+from ..i18n import _
 
 FIREBASE = "https://hacker-news.firebaseio.com/v0"
 ALGOLIA = "https://hn.algolia.com/api/v1"
 
 BOARDS = [
-    ("top", "Destaques"),
-    ("new", "Novos"),
-    ("best", "Melhores"),
+    ("top", _("Top")),
+    ("new", _("New")),
+    ("best", _("Best")),
     ("ask", "Ask HN"),
     ("show", "Show HN"),
-    ("job", "Vagas"),
+    ("job", _("Jobs")),
 ]
 
 

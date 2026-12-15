@@ -22,6 +22,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from .i18n import _
+
 DEFAULT_FIELDS = ["subject", "name", "filename", "text"]
 _LINE = re.compile(r"^#?([^/]*)/(.*)/([is]*)((?:;[^;\n]+)*);?$")
 _SEP = re.compile(r"[:,]")
@@ -91,7 +93,7 @@ class Filter:
 def parse_line(line: str) -> Filter:
     m = _LINE.match(line.strip())
     if not m:
-        raise FilterError(f'Sintaxe inválida: "{line}"')
+        raise FilterError(_('Invalid syntax: "{line}"').format(line=line))
     label, pat, flags, rest = m.groups()
     re_flags = 0 if "s" in flags else re.MULTILINE
     if "i" in flags:
@@ -99,7 +101,7 @@ def parse_line(line: str) -> Filter:
     try:
         pattern = re.compile(pat, re_flags)
     except re.error as e:
-        raise FilterError(f'Expressão inválida em "{line}": {e}') from None
+        raise FilterError(_('Invalid expression in "{line}": {error}').format(line=line, error=e)) from None
     f = Filter(line=line, label=label.replace("%2F", "/"), pattern=pattern, disabled=line.startswith("#"))
     r = FilterResult(hide=True)
     for q in [x for x in (rest or "").split(";") if x]:
@@ -110,7 +112,7 @@ def parse_line(line: str) -> Filter:
             if color:
                 color = NAMED_COLORS.get(color.lower(), color)
                 if not re.fullmatch(r"#?[0-9a-fA-F]{3,8}", color):
-                    raise FilterError(f"Cor desconhecida: {parts[-1]}")
+                    raise FilterError(_("Unknown color: {color}").format(color=parts[-1]))
                 if not color.startswith("#"):
                     color = "#" + color
             r.highlight = color
@@ -171,12 +173,13 @@ def parse_line(line: str) -> Filter:
             try:
                 n = int(parts[1])
             except (IndexError, ValueError):
-                raise FilterError(f'Número inválido em "{q}"') from None
+                raise FilterError(_('Invalid number in "{part}"').format(part=q)) from None
             setattr(f, {"minReplyCount": "min_reply_count", "maxReplyCount": "max_reply_count",
                         "minReplied": "min_replied", "maxReplied": "max_replied"}[head], n)
         else:
-            raise FilterError(f'Qualificador desconhecido "{q}"')
-    r.reason = f"filtro {f.label}" if f.label else f'filtro "{line}"'
+            raise FilterError(_('Unknown qualifier "{part}"').format(part=q))
+    r.reason = (_("filter {name}").format(name=f.label) if f.label
+                else _('filter "{line}"').format(line=line))
     f.result = r
     return f
 

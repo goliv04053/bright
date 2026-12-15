@@ -4,6 +4,7 @@
   <name>Chance</name>
   <summary>Imageboard and forum browser</summary>
   <summary xml:lang="pt_BR">Navegador de imageboards e fóruns</summary>
+  <summary xml:lang="es">Navegador de imageboards y foros</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-only</project_license>
   <developer id="io.github.moffatman">
@@ -12,6 +13,7 @@
   <description>
     <p>Chance browses imageboards (4chan, vichan, lainchan, LynxChan, jschan, 2ch, futaba and more), Reddit, Hacker News, forums and archives with a native GNOME interface. Unofficial GTK 4 and libadwaita port of Callum Moffat's Chance, made by Claude (Anthropic).</p>
     <p xml:lang="pt_BR">O Chance navega em imageboards (4chan, vichan, lainchan, LynxChan, jschan, 2ch, futaba e outros), Reddit, Hacker News, fóruns e arquivos com uma interface nativa do GNOME. Porte não oficial em GTK 4 e libadwaita do Chance de Callum Moffat, feito pelo Claude (Anthropic).</p>
+    <p xml:lang="es">Chance navega por imageboards (4chan, vichan, lainchan, LynxChan, jschan, 2ch, futaba y más), Reddit, Hacker News, foros y archivos con una interfaz nativa de GNOME. Port no oficial en GTK 4 y libadwaita del Chance de Callum Moffat, hecho por Claude (Anthropic).</p>
   </description>
   <url type="homepage">https://github.com/moffatman/chan</url>
   <launchable type="desktop-id">io.github.goliv04053.Chance.desktop</launchable>
@@ -22,6 +24,11 @@
     <content_attribute id="social-chat">intense</content_attribute>
   </content_rating>
   <releases>
+    <release version="1.2.0" date="2026-12-15">
+      <description>
+        <p>The interface is available in English, Brazilian Portuguese and Spanish. It follows the system language, and the language can be chosen in Preferences. Dates and file sizes follow the chosen language.</p>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-12-15">
       <description>
         <p>Follows the GNOME Human Interface Guidelines: tab menu and overview, adaptive sidebar, banners and undo instead of dialogs, plain error messages, search inside threads and without accents, keyboard menus, screen reader names, high contrast, text zoom, catalogue as a list, row menus and an SVG icon from the original Chance artwork.</p>

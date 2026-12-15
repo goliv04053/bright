@@ -17,6 +17,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Graphene, GObject, Gtk  # noqa: E
 from .. import net  # noqa: E402
 from ..models import AttachmentType  # noqa: E402
 from . import images  # noqa: E402
+from ..i18n import _, ngettext  # noqa: E402
 
 REVERSE_SEARCH = {
     "google": ("Google Lens", "https://lens.google.com/uploadbyurl?url={}"),
@@ -198,38 +199,38 @@ class MediaViewer(Adw.Window):
         header = Adw.HeaderBar()
         self.wtitle = Adw.WindowTitle()
         header.set_title_widget(self.wtitle)
-        for icon, tip, delta in (("go-previous-symbolic", "Anterior (←)", -1),
-                                 ("go-next-symbolic", "Próxima (→)", 1)):
+        for icon, tip, delta in (("go-previous-symbolic", _("Previous (←)"), -1),
+                                 ("go-next-symbolic", _("Next (→)"), 1)):
             b = Gtk.Button(icon_name=icon, tooltip_text=tip)
             b.connect("clicked", lambda _b, d=delta: self.go(d))
             header.pack_start(b)
-        self.grid_btn = Gtk.ToggleButton(icon_name="view-grid-symbolic", tooltip_text="Ver todas (G)")
+        self.grid_btn = Gtk.ToggleButton(icon_name="view-grid-symbolic", tooltip_text=_("See all (G)"))
         self.grid_btn.connect("toggled", lambda b: self._show_grid(b.get_active()))
         header.pack_start(self.grid_btn)
 
         menu = Gio.Menu()
         main = Gio.Menu()
-        main.append("Salvar…", "gallery.save")
-        main.append("Salvar todas…", "gallery.save-all")
-        main.append("Copiar imagem", "gallery.copy")
-        main.append("Copiar link", "gallery.copy-link")
-        main.append("Abrir no navegador", "gallery.open-web")
+        main.append(_("Save…"), "gallery.save")
+        main.append(_("Save All…"), "gallery.save-all")
+        main.append(_("Copy Image"), "gallery.copy")
+        main.append(_("Copy Link"), "gallery.copy-link")
+        main.append(_("Open in Browser"), "gallery.open-web")
         menu.append_section(None, main)
         rev = Gio.Menu()
         for key, (label, _url) in REVERSE_SEARCH.items():
             rev.append(label, f"gallery.reverse::{key}")
-        menu.append_submenu("Busca reversa", rev)
+        menu.append_submenu(_("Reverse Search"), rev)
         view = Gio.Menu()
-        view.append("Girar (R)", "gallery.rotate")
-        view.append("Tamanho real (1)", "gallery.zoom-1")
-        view.append("Ajustar à janela (0)", "gallery.fit")
-        view.append("Miniaturas (T)", "gallery.thumbs")
-        view.append("Ligar/desligar som (M)", "gallery.mute")
+        view.append(_("Rotate (R)"), "gallery.rotate")
+        view.append(_("Actual Size (1)"), "gallery.zoom-1")
+        view.append(_("Fit to Window (0)"), "gallery.fit")
+        view.append(_("Thumbnails (T)"), "gallery.thumbs")
+        view.append(_("Sound On/Off (M)"), "gallery.mute")
         if on_goto_post:
-            view.append("Ir para o post", "gallery.goto-post")
+            view.append(_("Go to the Post"), "gallery.goto-post")
         menu.append_section(None, view)
-        header.pack_end(Gtk.MenuButton(icon_name="view-more-symbolic", menu_model=menu, tooltip_text="Menu da imagem"))
-        save = Gtk.Button(icon_name="document-save-symbolic", tooltip_text="Salvar (Ctrl+S)")
+        header.pack_end(Gtk.MenuButton(icon_name="view-more-symbolic", menu_model=menu, tooltip_text=_("Image menu")))
+        save = Gtk.Button(icon_name="document-save-symbolic", tooltip_text=_("Save (Ctrl+S)"))
         save.connect("clicked", lambda *_: self.save())
         header.pack_end(save)
         tv.add_top_bar(header)
@@ -249,7 +250,7 @@ class MediaViewer(Adw.Window):
         self.progress.add_css_class("osd")
         loading.append(self.progress)
         self.stack.add_named(loading, "loading")
-        self.err = Adw.StatusPage(icon_name="image-missing-symbolic", title="Não foi possível abrir")
+        self.err = Adw.StatusPage(icon_name="image-missing-symbolic", title=_("Could not open"))
         self.stack.add_named(self.err, "error")
 
         # grid of every attachment
@@ -296,7 +297,7 @@ class MediaViewer(Adw.Window):
         sbox = Gtk.Box(spacing=12, margin_start=12, margin_end=6, margin_top=6, margin_bottom=6)
         self.save_progress = Gtk.ProgressBar(show_text=True, hexpand=True, valign=Gtk.Align.CENTER)
         sbox.append(self.save_progress)
-        cancel = Gtk.Button(icon_name="process-stop-symbolic", tooltip_text="Cancelar")
+        cancel = Gtk.Button(icon_name="process-stop-symbolic", tooltip_text=_("Cancel"))
         cancel.add_css_class("flat")
         cancel.connect("clicked", lambda *_: self._save_cancel.set())
         sbox.append(cancel)
@@ -427,7 +428,7 @@ class MediaViewer(Adw.Window):
         self._stop_video()
         self._texture = None
         self.progress.set_fraction(0)
-        self.progress.set_text("Carregando…")
+        self.progress.set_text(_("Loading…"))
         self.loading_thumb.set_paintable(None)
         if a.thumbnail_url:
             images.set_picture(self.loading_thumb, a.thumbnail_url)
@@ -462,9 +463,9 @@ class MediaViewer(Adw.Window):
                     self.stack.set_visible_child_name("video")
             net.submit(media_path, a.url, a.ext, progress, callback=ok_file, error=fail)
         else:
-            self.err.set_title("Este tipo de arquivo abre no navegador")
+            self.err.set_title(_("This kind of file opens in the browser"))
             self.err.set_description(a.url)
-            btn = Gtk.Button(label="Abrir no navegador", halign=Gtk.Align.CENTER)
+            btn = Gtk.Button(label=_("Open in Browser"), halign=Gtk.Align.CENTER)
             btn.add_css_class("pill")
             btn.add_css_class("suggested-action")
             btn.connect("clicked", lambda *_: self.open_web())
@@ -499,7 +500,7 @@ class MediaViewer(Adw.Window):
                 images.load(a.url, lambda _t: None, lambda _e: None)
 
     def _fail(self, exc):
-        self.err.set_title("Não foi possível abrir")
+        self.err.set_title(_("Could not open"))
         from ..errors import describe
         self.err.set_description(describe(exc))
         self.err.set_child(None)
@@ -542,7 +543,7 @@ class MediaViewer(Adw.Window):
         stream = self.video.get_media_stream()
         if stream is not None:
             stream.set_muted(self.muted)
-        self.toast("Som desligado" if self.muted else "Som ligado")
+        self.toast(_("Sound off") if self.muted else _("Sound on"))
 
     def toast(self, text):
         self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(text), timeout=2))
@@ -552,12 +553,12 @@ class MediaViewer(Adw.Window):
 
     def copy_link(self):
         Gdk.Display.get_default().get_clipboard().set(self.current.url)
-        self.toast("Link copiado")
+        self.toast(_("Link copied"))
 
     def copy_image(self):
         if self._texture is not None:
             Gdk.Display.get_default().get_clipboard().set(self._texture)
-            self.toast("Imagem copiada")
+            self.toast(_("Image copied"))
         else:
             self.copy_link()
 
@@ -577,7 +578,7 @@ class MediaViewer(Adw.Window):
         fixed = _fixed_folder()
         if fixed is not None:
             net.submit(save_many, [a], fixed,
-                       callback=lambda n: self.toast(f"Salvo em {fixed}"), error=self._fail)
+                       callback=lambda n: self.toast(_("Saved to {path}").format(path=fixed)), error=self._fail)
             return
         dlg = Gtk.FileDialog(initial_name=a.filename or (a.id + a.ext))
         folder = _download_folder()
@@ -595,7 +596,7 @@ class MediaViewer(Adw.Window):
                 Path(path).write_bytes(net.cached_bytes(a.url))
                 return path
 
-            net.submit(write, callback=lambda p: self.toast(f"Salvo em {p}"), error=self._fail)
+            net.submit(write, callback=lambda p: self.toast(_("Saved to {path}").format(path=p)), error=self._fail)
 
         dlg.save(self, None, done)
 
@@ -604,7 +605,7 @@ class MediaViewer(Adw.Window):
         if fixed is not None:
             self._save_all_into(list(self.attachments), fixed)
             return
-        dlg = Gtk.FileDialog(title="Escolha a pasta para salvar todas")
+        dlg = Gtk.FileDialog(title=_("Choose the folder to save them all"))
         folder = _download_folder()
         if folder:
             dlg.set_initial_folder(Gio.File.new_for_path(folder))
@@ -631,20 +632,20 @@ class MediaViewer(Adw.Window):
         def finished(n):
             self.save_bar.set_reveal_child(False)
             if n < total:
-                self.toast(f"Parou: {n} de {total} salvas em {target}")
+                self.toast(_("Stopped: {n} of {total} saved to {path}").format(n=n, total=total, path=target))
             else:
-                self.toast(f"{n} salvas em {target}")
+                self.toast(ngettext("{n} saved to {path}", "{n} saved to {path}", n).format(n=n, path=target))
 
         def failed(exc):
             self.save_bar.set_reveal_child(False)
             from ..errors import describe
-            self.toast(f"Não deu para salvar: {describe(exc)}")
+            self.toast(_("Could not save: {error}").format(error=describe(exc)))
         net.submit(save_many, items, target, progress=progress, cancel=self._save_cancel,
                    callback=finished, error=failed)
 
     def _save_progress(self, done, total):
         self.save_progress.set_fraction(done / total if total else 1)
-        self.save_progress.set_text(f"{done} de {total} salvas")
+        self.save_progress.set_text(_("{done} of {total} saved").format(done=done, total=total))
 
 
 def save_many(items, target: Path, progress=None, cancel=None) -> int:

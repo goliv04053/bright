@@ -15,6 +15,7 @@ from ..models import Attachment, Board, Flag, Post, Thread
 from ..posting import ImageCaptcha, CaptchaNeeded, PostFailed, PostReceipt, WebPostingRequired, post_form, random_password
 from ..spans import parse_html
 from .base import Site, attachment_type
+from ..i18n import _
 
 _LINK_RE = re.compile(r"^/([^/]+)/ - (.*)$")
 
@@ -207,7 +208,7 @@ class SiteLynxchan(Site):
                 if isinstance(info.get("error"), dict):
                     raise RuntimeError(info["error"].get("message"))
             return data, {"captchaId": cid}
-        return ImageCaptcha(fetch=fetch, field="captcha", question="Digite o texto da imagem")
+        return ImageCaptcha(fetch=fetch, field="captcha", question=_("Type the text in the image"))
 
     def submit_post(self, draft, answers=None):
         answers = answers or {}
@@ -249,17 +250,17 @@ class SiteLynxchan(Site):
             doc = parse_html(resp.body)
             if resp.status != 200:
                 err = doc.select_one("#errorLabel")
-                raise PostFailed(err.inner_text().strip() if err else f"Erro HTTP {resp.status}") from None
+                raise PostFailed(err.inner_text().strip() if err else _("HTTP error {status}").format(status=resp.status)) from None
             link = doc.select_one("#linkRedirect")
             m = re.search(r"(\d+)\.html(?:#(\d+))?", link.attr("href") if link else "")
             if m:
                 pid = int(m.group(2) or m.group(1))
                 return PostReceipt(draft.board, draft.thread_id or pid, pid, password)
             t = doc.select_one("title")
-            raise PostFailed(t.inner_text().strip() if t else "Erro desconhecido") from None
+            raise PostFailed(t.inner_text().strip() if t else _("Unknown error")) from None
         if data.get("status") != "ok":
             if data.get("status") == "bypassable":
-                raise WebPostingRequired("O site pede um bloqueio de verificação (block bypass)")
+                raise WebPostingRequired(_("The site asks for a verification block (block bypass)"))
             raise PostFailed(str(data.get("error") or data.get("data") or data))
         pid = int(data["data"])
         return PostReceipt(draft.board, draft.thread_id or pid, pid, password)
@@ -274,7 +275,7 @@ class SiteLynxchan(Site):
         try:
             data = json.loads(resp.body)
         except ValueError:
-            raise PostFailed(f"Resposta inesperada (HTTP {resp.status})") from None
+            raise PostFailed(_("Unexpected answer (HTTP {status})").format(status=resp.status)) from None
         d = data.get("data") if isinstance(data.get("data"), dict) else {}
         if data.get("status") == "ok" and (d.get("removedThreads", 0) + d.get("removedPosts", 0)) > 0:
             return True

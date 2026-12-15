@@ -15,6 +15,7 @@ from ..spans import Palette, to_markup  # noqa: E402
 from .. import settings as prefs  # noqa: E402
 from ..util import local_time, post_time  # noqa: E402
 from . import images  # noqa: E402
+from ..i18n import _, ngettext  # noqa: E402
 
 
 _DEFAULT_NAMES = {"anonymous", "anonyme", "anonymer", "anônimo", "anonimo", "anon", "аноним", "anonim",
@@ -88,11 +89,11 @@ class AttachmentThumb(Gtk.Button):
         self.add_css_class("flat")
         self.add_css_class("chance-thumb")
         self.set_tooltip_text(f"{attachment.filename}\n{attachment.size_label}")
-        kind = ("Vídeo" if attachment.type.is_video else "Link" if attachment.type.value == "url"
-                else "Arquivo" if attachment.type.value in ("mp3", "pdf", "swf") else "Imagem")
+        kind = (_("Video") if attachment.type.is_video else _("Link") if attachment.type.value == "url"
+                else _("File") if attachment.type.value in ("mp3", "pdf", "swf") else _("Image"))
         spoken = f"{kind}: {attachment.filename or attachment.url}"
         if attachment.spoiler:
-            spoken += " (spoiler)"
+            spoken += " " + _("(spoiler)")
         self.update_property([Gtk.AccessibleProperty.LABEL], [spoken])
         overlay = Gtk.Overlay()
         pic = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, can_shrink=True)
@@ -120,7 +121,7 @@ class AttachmentThumb(Gtk.Button):
             badge.set_valign(Gtk.Align.END)
             overlay.add_overlay(badge)
         if attachment.spoiler and prefs.get("hide_spoilers"):
-            sp = Gtk.Label(label="Spoiler")
+            sp = Gtk.Label(label=_("Spoiler"))
             sp.add_css_class("chance-badge")
             sp.set_halign(Gtk.Align.CENTER)
             sp.set_valign(Gtk.Align.CENTER)
@@ -172,7 +173,7 @@ class PostWidget(Gtk.Box):
         self.stub.add_css_class("chance-hidden-stub")
         self.stub_label = Gtk.Label(xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END)
         self.stub_label.add_css_class("caption")
-        show = Gtk.Button(label="Mostrar")
+        show = Gtk.Button(label=_("Show"))
         show.add_css_class("flat")
         show.add_css_class("caption")
         show.connect("clicked", lambda *_: self.post and self.ctx.reveal(self.post))
@@ -210,7 +211,7 @@ class PostWidget(Gtk.Box):
         for w in (self.header, self.content, self.replies_btn):
             w.set_visible(reason is None)
         if reason is not None:
-            self.stub_label.set_label(f"Nº {post.id} escondido ({reason})")
+            self.stub_label.set_label(_("No. {id} hidden ({reason})").format(id=post.id, reason=reason))
             return
         # page marker of a forum thread (pages not loaded): only the text
         self.header.set_visible(post.id > 0)
@@ -226,9 +227,9 @@ class PostWidget(Gtk.Box):
         col = header_colors()
         parts = []
         if getattr(ctx, "first_new_id", None) == post.id and not self.in_popover:
-            parts.append(fg(col.get("accent"), "<b>● novos</b>"))
+            parts.append(fg(col.get("accent"), "<b>● " + _("new") + "</b>"))
         if fres is not None and fres.highlight is not None:
-            parts.append(fg(col.get("accent"), "<b>Destacado por um filtro</b>"))
+            parts.append(fg(col.get("accent"), "<b>" + _("Highlighted by a filter") + "</b>"))
         if post.subject and not post.is_op:
             parts.append(f"<b>{escape(post.subject)}</b>")
         name = escape(post.name or "Anonymous")
@@ -239,7 +240,7 @@ class PostWidget(Gtk.Box):
         if post.trip:
             parts.append(fg(col.get("name"), escape(post.trip)))
         if post.id in (getattr(ctx, "you_ids", None) or ()):
-            parts.append(fg(col.get("accent"), "<b>(Você)</b>"))
+            parts.append(fg(col.get("accent"), "<b>" + _("(You)") + "</b>"))
         if post.poster_id and prefs.get("show_ids"):
             c = poster_id_color(post.poster_id)
             parts.append(f'<span background="{c}" foreground="white"> {escape(post.poster_id)} </span>')
@@ -249,14 +250,14 @@ class PostWidget(Gtk.Box):
             parts.append(fg(col.get("score"), f"▲ {post.score}"))
         parts.append(f'<span foreground="{pal.dim}">{escape(post_time(post.time))}</span>')
         parts.append(f'<a href="post:{post.id}"><span foreground="{pal.dim}" underline="none">'
-                     f'Nº {post.id}</span></a>')
+                     + _("No. {id}").format(id=post.id) + '</span></a>')
         if post.is_op and thread is not None:
             if thread.is_sticky:
-                parts.append(f'<span foreground="{pal.dim}">(fixada)</span>')
+                parts.append(f'<span foreground="{pal.dim}">' + _("(pinned)") + "</span>")
             if thread.is_locked:
-                parts.append(f'<span foreground="{pal.dim}">(trancada)</span>')
+                parts.append(f'<span foreground="{pal.dim}">' + _("(locked)") + "</span>")
             if thread.is_archived:
-                parts.append(f'<span foreground="{pal.dim}">(arquivada)</span>')
+                parts.append(f'<span foreground="{pal.dim}">' + _("(archived)") + "</span>")
         self.header.set_markup("  ".join(parts))
         self.header.set_tooltip_text(local_time(post.time))
 
@@ -276,7 +277,7 @@ class PostWidget(Gtk.Box):
             box.append(info)
             self.media.append(box)
         if post.attachment_deleted and not post.attachments:
-            gone = Gtk.Label(label="Arquivo apagado", xalign=0)
+            gone = Gtk.Label(label=_("File deleted"), xalign=0)
             gone.add_css_class("dim-label")
             self.media.append(gone)
         hide_thumbs = fres is not None and fres.hide_thumbnails
@@ -297,7 +298,7 @@ class PostWidget(Gtk.Box):
         n = len(post.replied_by)
         self.replies_btn.set_visible(n > 0)
         if n:
-            self.replies_btn.set_label(f"{n} resposta" + ("s" if n > 1 else ""))
+            self.replies_btn.set_label(ngettext("{n} reply", "{n} replies", n).format(n=n))
 
     # --- interaction -----------------------------------------------------
     def _on_menu_click(self, gesture, _n, x, y):

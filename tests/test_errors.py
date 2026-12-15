@@ -4,9 +4,10 @@ import unittest
 import urllib.error
 
 from chance import errors, net
+from langs import InLanguage
 
 
-class ErrorTextTests(unittest.TestCase):
+class ErrorTextTests(InLanguage, unittest.TestCase):
     def test_http(self):
         self.assertIn("fora do ar", errors.describe(net.HTTPError(503, "https://x/")))
         self.assertIn("apagado", errors.describe(net.HTTPError(404, "https://x/")))

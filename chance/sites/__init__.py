@@ -15,6 +15,7 @@ from .lynxchan import Site8Chan, SiteLynxchan
 from .reddit import SiteReddit
 from .vichan import (Site8Kun, SiteErischan, SiteFrenschan, SiteLainchan2, SiteLainchanOrg, SiteSoyjak,
                      SiteWizchan)
+from ..i18n import _
 
 TYPES: dict[str, type[Site]] = {
     "lainchan": SiteLainchan,
@@ -66,7 +67,7 @@ class UnsupportedSite(Exception):
 def make_site(key: str, data: dict) -> Site:
     cls = TYPES.get(data.get("type", ""))
     if cls is None:
-        raise UnsupportedSite(f"Tipo de site ainda não suportado: {data.get('type')}")
+        raise UnsupportedSite(_("This kind of site is not supported yet: {type}").format(type=data.get("type")))
     return cls(key, data)
 
 

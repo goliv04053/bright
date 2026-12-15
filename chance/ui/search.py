@@ -16,6 +16,7 @@ from ..sites.archives import SearchQuery  # noqa: E402
 from ..spans import plain_text  # noqa: E402
 from ..util import post_time  # noqa: E402
 from . import images, widgets  # noqa: E402
+from ..i18n import _, ngettext  # noqa: E402
 
 
 class ResultRow(Gtk.ListBoxRow):
@@ -53,7 +54,7 @@ class ResultRow(Gtk.ListBoxRow):
 
 class ArchiveSearchPage(Adw.NavigationPage):
     def __init__(self, window, site, board: str | None, text: str = ""):
-        super().__init__(title="Buscar nos arquivos", tag=f"search-{site.key}")
+        super().__init__(title=_("Search the Archives"), tag=f"search-{site.key}")
         self.window = window
         self.site = site
         self.board = board
@@ -63,42 +64,42 @@ class ArchiveSearchPage(Adw.NavigationPage):
 
         tv = Adw.ToolbarView()
         header = Adw.HeaderBar()
-        self.wtitle = Adw.WindowTitle(title="Buscar nos arquivos", subtitle=site.name)
+        self.wtitle = Adw.WindowTitle(title=_("Search the Archives"), subtitle=site.name)
         header.set_title_widget(self.wtitle)
         tv.add_top_bar(header)
 
         form = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_start=12, margin_end=12,
                        margin_top=6, margin_bottom=6)
         row = Gtk.Box(spacing=6)
-        self.entry = Gtk.SearchEntry(placeholder_text="Texto, ou deixe vazio e use os filtros", hexpand=True)
+        self.entry = Gtk.SearchEntry(placeholder_text=_("Text, or leave it empty and use the filters"), hexpand=True)
         self.entry.set_text(text)
         self.entry.connect("activate", lambda *_: self.search(1))
         row.append(self.entry)
-        go = Gtk.Button(label="Buscar")
+        go = Gtk.Button(label=_("Search"))
         go.add_css_class("suggested-action")
         go.connect("clicked", lambda *_: self.search(1))
         row.append(go)
         form.append(row)
         opts = Gtk.Box(spacing=8)
-        self.only_board = Gtk.CheckButton(label=f"Só em {site.format_board(board)}" if board else "Todos os boards",
+        self.only_board = Gtk.CheckButton(label=_("Only in {board}").format(board=site.format_board(board)) if board else _("All boards"),
                                           active=bool(board), sensitive=bool(board))
         opts.append(self.only_board)
-        self.only_ops = Gtk.CheckButton(label="Só threads")
+        self.only_ops = Gtk.CheckButton(label=_("Only threads"))
         opts.append(self.only_ops)
-        self.media = Gtk.DropDown.new_from_strings(["Com ou sem mídia", "Só com mídia", "Só texto"])
+        self.media = Gtk.DropDown.new_from_strings([_("With or without media"), _("Only with media"), _("Only text")])
         opts.append(self.media)
-        self.oldest = Gtk.CheckButton(label="Mais antigos primeiro")
+        self.oldest = Gtk.CheckButton(label=_("Oldest first"))
         opts.append(self.oldest)
         names = [a.name for a in site.archives]
         self.archive_dd = Gtk.DropDown.new_from_strings(names or ["(nenhum arquivo)"])
-        self.archive_dd.set_tooltip_text("Arquivo")
+        self.archive_dd.set_tooltip_text(_("Archive"))
         opts.append(self.archive_dd)
         form.append(opts)
         tv.add_top_bar(form)
 
         self.stack = Gtk.Stack()
-        self.status = Adw.StatusPage(icon_name="system-search-symbolic", title="Busca nos arquivos",
-                                     description="Procura posts antigos e threads que já sumiram do site")
+        self.status = Adw.StatusPage(icon_name="system-search-symbolic", title=_("Archive search"),
+                                     description=_("Finds old posts and threads that are already gone from the site"))
         self.stack.add_named(self.status, "status")
         self.stack.add_named(widgets.spinner(), "loading")
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
@@ -111,9 +112,9 @@ class ArchiveSearchPage(Adw.NavigationPage):
         tv.set_content(self.stack)
 
         bottom = Gtk.Box(spacing=6, margin_start=12, margin_end=12, margin_top=4, margin_bottom=4)
-        self.prev_btn = Gtk.Button(icon_name="go-previous-symbolic", tooltip_text="Página anterior", sensitive=False)
+        self.prev_btn = Gtk.Button(icon_name="go-previous-symbolic", tooltip_text=_("Previous page"), sensitive=False)
         self.prev_btn.connect("clicked", lambda *_: self.search(self.page - 1))
-        self.next_btn = Gtk.Button(icon_name="go-next-symbolic", tooltip_text="Próxima página", sensitive=False)
+        self.next_btn = Gtk.Button(icon_name="go-next-symbolic", tooltip_text=_("Next page"), sensitive=False)
         self.next_btn.connect("clicked", lambda *_: self.search(self.page + 1))
         self.info = Gtk.Label(hexpand=True)
         self.info.add_css_class("caption")
@@ -143,7 +144,7 @@ class ArchiveSearchPage(Adw.NavigationPage):
         if arch is None:
             return
         self.stack.set_visible_child_name("loading")
-        self.info.set_label("Buscando…")
+        self.info.set_label(_("Searching…"))
         net.submit(arch.search, self.query(), page, callback=self._done, error=self._fail)
 
     def _done(self, res):
@@ -153,20 +154,21 @@ class ArchiveSearchPage(Adw.NavigationPage):
         for item in res.results:
             self.list.append(ResultRow(res.archive, item))
         if not res.results:
-            self.status.set_title("Nada encontrado")
-            self.status.set_description("Tente outras palavras ou outro arquivo")
+            self.status.set_title(_("Nothing found"))
+            self.status.set_description(_("Try other words or another archive"))
             self.stack.set_visible_child_name("status")
         else:
             self.stack.set_visible_child_name("results")
-        total = f"{res.count} resultados · " if res.count >= 0 else ""
-        self.info.set_label(f"{total}página {res.page} de {res.max_page} · {res.archive.name}")
+        total = ngettext("{n} result", "{n} results", res.count).format(n=res.count) + " · " if res.count >= 0 else ""
+        self.info.set_label(total + _("page {page} of {pages}").format(page=res.page, pages=res.max_page)
+                            + f" · {res.archive.name}")
         self.prev_btn.set_sensitive(res.page > 1)
         self.next_btn.set_sensitive(res.page < res.max_page)
 
     def _fail(self, exc):
         if self.window.handle_gateway(exc, lambda: self.search(self.page), self.archive.name):
             return
-        self.status.set_title("A busca falhou")
+        self.status.set_title(_("The search failed"))
         self.status.set_description(errors.describe(exc))
         self.stack.set_visible_child_name("status")
         self.info.set_label("")

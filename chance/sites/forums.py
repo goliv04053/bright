@@ -14,6 +14,7 @@ from .. import net
 from ..models import Attachment, AttachmentType, Board, Post, Thread
 from ..spans import inner_html, parse_html
 from .base import Site, from_epoch
+from ..i18n import _
 
 
 def _elements(node):
@@ -62,10 +63,11 @@ class ForumSite(Site):
 
     def _gap(self, board, thread_id, first, last) -> Post:
         url = self.page_url(board, thread_id, first)
-        text = (f"<i>Páginas {first} a {last} não carregadas.</i> "
-                f'<a href="{escape(url)}">Abrir a página {first} no navegador</a>'
+        href = escape(url)
+        text = (_('<i>Pages {first} to {last} not loaded.</i> <a href="{href}">Open page {first} in the browser</a>')
+                .format(first=first, last=last, href=href)
                 if last > first else
-                f'<i>Página {first} não carregada.</i> <a href="{escape(url)}">Abrir no navegador</a>')
+                _('<i>Page {first} not loaded.</i> <a href="{href}">Open in the browser</a>').format(first=first, href=href))
         return Post(board=board, thread_id=thread_id, id=-first, time=from_epoch(0), name="",
                     text=text, span_format=self.span_format)
 

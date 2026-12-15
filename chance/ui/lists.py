@@ -14,6 +14,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 from ..util import fold, relative_time  # noqa: E402
 from . import images  # noqa: E402
+from ..i18n import _  # noqa: E402
 
 
 def _ago(ts: float | None) -> str:
@@ -23,7 +24,7 @@ def _ago(ts: float | None) -> str:
 
 
 class ThreadRow(Gtk.ListBoxRow):
-    def __init__(self, window, st, subtitle: str, *, badge: str = "", on_remove=None, remove_label="Remover"):
+    def __init__(self, window, st, subtitle: str, *, badge: str = "", on_remove=None, remove_label=_("Remove")):
         super().__init__()
         self.st = st
         box = Gtk.Box(spacing=10, margin_top=6, margin_bottom=6, margin_start=8, margin_end=4)
@@ -34,7 +35,7 @@ class ThreadRow(Gtk.ListBoxRow):
             images.set_picture(pic, st.thumb_url)
         box.append(pic)
         texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True, valign=Gtk.Align.CENTER)
-        title = st.title or st.excerpt or f"Thread {st.thread_id}"
+        title = st.title or st.excerpt or _("Thread {id}").format(id=st.thread_id)
         t = Gtk.Label(label=title, xalign=0, ellipsize=Pango.EllipsizeMode.END, lines=1)
         if st.dead:
             t.set_markup(f"<s>{escape(title)}</s>")
@@ -82,18 +83,18 @@ class ThreadRow(Gtk.ListBoxRow):
 
     def open_menu(self, x, y):
         w, st = self.window, self.window.storage.get(self.st.site, self.st.board, self.st.thread_id) or self.st
-        watch_label = "Parar de vigiar" if st.watched else "Vigiar"
-        save_label = "Remover dos salvos" if st.saved_at else "Salvar"
+        watch_label = _("Stop Watching") if st.watched else _("Watch")
+        save_label = _("Remove From Saved") if st.saved_at else _("Save")
         menu = Gio.Menu()
         sec = Gio.Menu()
-        sec.append("Abrir em nova aba", "row.new-tab")
-        sec.append("Abrir no navegador", "row.web")
+        sec.append(_("Open in New Tab"), "row.new-tab")
+        sec.append(_("Open in Browser"), "row.web")
         menu.append_section(None, sec)
         sec = Gio.Menu()
         sec.append(watch_label, "row.watch")
         sec.append(save_label, "row.save")
-        if self.on_remove and self.remove_label not in (watch_label, save_label, "Parar de vigiar",
-                                                         "Remover dos salvos"):
+        if self.on_remove and self.remove_label not in (watch_label, save_label, _("Stop Watching"),
+                                                         _("Remove From Saved")):
             sec.append(self.remove_label, "row.remove")
         menu.append_section(None, sec)
         group = Gio.SimpleActionGroup()
@@ -125,7 +126,7 @@ class SideList(Gtk.Box):
     def __init__(self, window, empty_icon, empty_title, empty_desc):
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.window = window
-        self.search = Gtk.SearchEntry(placeholder_text="Buscar…", margin_start=8, margin_end=8, margin_bottom=6)
+        self.search = Gtk.SearchEntry(placeholder_text=_("Search…"), margin_start=8, margin_end=8, margin_bottom=6)
         self.search.connect("search-changed", lambda *_: self._search_changed())
         self.append(self.search)
         self.stack = Gtk.Stack(vexpand=True)
@@ -139,8 +140,8 @@ class SideList(Gtk.Box):
         empty = Adw.StatusPage(icon_name=empty_icon, title=empty_title, description=empty_desc)
         empty.add_css_class("compact")
         self.stack.add_named(empty, "empty")
-        none = Adw.StatusPage(icon_name="edit-find-symbolic", title="Nenhum resultado",
-                              description="Tente outras palavras")
+        none = Adw.StatusPage(icon_name="edit-find-symbolic", title=_("No results"),
+                              description=_("Try other words"))
         none.add_css_class("compact")
         self.stack.add_named(none, "no-results")
         self.append(self.stack)
@@ -196,9 +197,9 @@ class SideList(Gtk.Box):
 
 class WatchedList(SideList):
     def __init__(self, window):
-        super().__init__(window, "alarm-symbolic", "Nenhuma thread vigiada",
-                         "Use o botão de alarme no topo de uma thread para ser avisado de respostas novas")
-        check = Gtk.Button(label="Verificar agora", hexpand=True)
+        super().__init__(window, "alarm-symbolic", _("No watched threads"),
+                         _("Use the alarm button at the top of a thread to be told about new replies"))
+        check = Gtk.Button(label=_("Check Now"), hexpand=True)
         check.connect("clicked", lambda *_: window.app.watcher.check_now())
         self.footer.append(check)
 
@@ -211,7 +212,7 @@ class WatchedList(SideList):
                 parts.append("morta")
             rows.append(ThreadRow(self.window, st, " · ".join(parts),
                                   badge=str(st.unseen) if st.unseen else "",
-                                  on_remove=self._unwatch, remove_label="Parar de vigiar"))
+                                  on_remove=self._unwatch, remove_label=_("Stop Watching")))
         self.set_rows(rows)
 
     def _unwatch(self, st):
@@ -220,17 +221,17 @@ class WatchedList(SideList):
 
 class SavedList(SideList):
     def __init__(self, window):
-        super().__init__(window, "starred-symbolic", "Nada salvo ainda",
-                         "Salve threads pela estrela no topo da thread (ou pelo menu dela) e posts pelo menu do post. "
-                         "Threads salvas continuam legíveis mesmo depois de apagadas no site.")
+        super().__init__(window, "starred-symbolic", _("Nothing saved yet"),
+                         _("Save threads with the star at the top of the thread (or from its menu) and posts from "
+                           "the post menu. Saved threads stay readable even after they are deleted on the site."))
 
     def refresh(self):
         s = self.window.storage
         rows = []
         for st in s.saved_threads():
             rows.append(ThreadRow(self.window, st, f"{self.board_label(st.site, st.board)} · {self.site_label(st.site)} · "
-                                                   f"salva {_ago(st.saved_at)}",
-                                  on_remove=self._unsave, remove_label="Remover dos salvos"))
+                                                   + _("saved {when}").format(when=_ago(st.saved_at)),
+                                  on_remove=self._unsave, remove_label=_("Remove From Saved")))
         posts = s.saved_posts()
         if posts:
             for site_key, post, saved_at in posts:
@@ -239,9 +240,9 @@ class SavedList(SideList):
                               margin_start=10, margin_end=10)
                 from ..spans import make_spans, plain_text
                 text = plain_text(make_spans(post.text, post.board, post.thread_id, post.span_format)).strip()
-                lbl = Gtk.Label(label=text or "(sem texto)", xalign=0, wrap=True, lines=3,
+                lbl = Gtk.Label(label=text or _("(no text)"), xalign=0, wrap=True, lines=3,
                                 ellipsize=Pango.EllipsizeMode.END)
-                sub = Gtk.Label(label=f"Post {post.id} · /{post.board}/ · {self.site_label(site_key)}", xalign=0)
+                sub = Gtk.Label(label=_("Post {id}").format(id=post.id) + f" · /{post.board}/ · {self.site_label(site_key)}", xalign=0)
                 sub.add_css_class("caption")
                 sub.add_css_class("dim-label")
                 box.append(lbl)
@@ -259,9 +260,9 @@ class SavedList(SideList):
 
 class HistoryList(SideList):
     def __init__(self, window):
-        super().__init__(window, "document-open-recent-symbolic", "Histórico vazio",
-                         "As threads que você abrir aparecem aqui")
-        clear = Gtk.Button(label="Limpar histórico", hexpand=True)
+        super().__init__(window, "document-open-recent-symbolic", _("History is empty"),
+                         _("The threads you open show up here"))
+        clear = Gtk.Button(label=_("Clear History"), hexpand=True)
         clear.add_css_class("destructive-action")
         clear.connect("clicked", self._clear)
         self.footer.append(clear)
@@ -270,7 +271,7 @@ class HistoryList(SideList):
         s = self.window.storage
         rows = [ThreadRow(self.window, st, f"{self.board_label(st.site, st.board)} · {self.site_label(st.site)} · {_ago(st.opened_at)}",
                           on_remove=self._remove,
-                          remove_label="Tirar do histórico")
+                          remove_label=_("Remove From History"))
                 for st in s.history()]
         self.set_rows(rows)
 
@@ -278,10 +279,10 @@ class HistoryList(SideList):
         s = self.window.storage
         s.remove_from_history(st.site, st.board, st.thread_id)
         key = [(st.site, st.board, st.thread_id)]
-        self.window.undo_toast("Thread tirada do histórico", lambda: s.restore_history(key))
+        self.window.undo_toast(_("Thread removed from history"), lambda: s.restore_history(key))
 
-    def _clear(self, *_):
+    def _clear(self, *_a):
         s = self.window.storage
         keys = s.clear_history()
         if keys:
-            self.window.undo_toast("Histórico limpo", lambda: s.restore_history(keys))
+            self.window.undo_toast(_("History cleared"), lambda: s.restore_history(keys))

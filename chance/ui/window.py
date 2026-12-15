@@ -19,6 +19,7 @@ from .lists import HistoryList, SavedList, WatchedList  # noqa: E402
 from .thread import ThreadPage  # noqa: E402
 from .viewer import MediaViewer  # noqa: E402
 from . import widgets  # noqa: E402
+from ..i18n import _  # noqa: E402
 
 
 class _WindowState(GObject.Object):
@@ -42,7 +43,7 @@ class BoardRow(Adw.ActionRow):
             self.add_suffix(tag)
         self.star = Gtk.ToggleButton(icon_name="starred-symbolic" if favorite else "non-starred-symbolic",
                                      active=favorite, valign=Gtk.Align.CENTER,
-                                     tooltip_text="Favoritar board")
+                                     tooltip_text=_("Add board to favorites"))
         self.star.add_css_class("flat")
         self.star.connect("toggled", lambda b: window.toggle_favorite(board.name))
         self.add_suffix(self.star)
@@ -54,8 +55,8 @@ def _empty_page(window):
     window.decorate_header(header)
     tv.add_top_bar(header)
     tv.set_content(Adw.StatusPage(icon_name="io.github.goliv04053.Chance", title="Chance",
-                                  description="Escolha um board na barra lateral"))
-    return Adw.NavigationPage(title="Nova aba", tag="empty", child=tv)
+                                  description=_("Pick a board in the sidebar")))
+    return Adw.NavigationPage(title=_("New Tab"), tag="empty", child=tv)
 
 
 class ChanceWindow(Adw.ApplicationWindow):
@@ -103,33 +104,33 @@ class ChanceWindow(Adw.ApplicationWindow):
         side_tv = Adw.ToolbarView()
         side_header = Adw.HeaderBar()
         self.site_model = Gtk.StringList()
-        self.site_dd = Gtk.DropDown(model=self.site_model, tooltip_text="Trocar de site")
+        self.site_dd = Gtk.DropDown(model=self.site_model, tooltip_text=_("Switch site"))
         self.site_dd.add_css_class("flat")
         self._site_dd_handler = self.site_dd.connect("notify::selected", self._on_site_selected)
         side_header.set_title_widget(self.site_dd)
         menu = Gio.Menu()
         sec = Gio.Menu()
-        sec.append("Nova aba", "win.new-tab")
-        sec.append("Abrir endereço…", "win.open-location")
+        sec.append(_("New Tab"), "win.new-tab")
+        sec.append(_("Open Address…"), "win.open-location")
         menu.append_section(None, sec)
         sec = Gio.Menu()
-        sec.append("Preferências", "app.preferences")
-        sec.append("Atalhos de teclado", "app.shortcuts")
-        sec.append("Sobre o Chance", "app.about")
+        sec.append(_("Preferences"), "app.preferences")
+        sec.append(_("Keyboard Shortcuts"), "app.shortcuts")
+        sec.append(_("About Chance"), "app.about")
         menu.append_section(None, sec)
         side_header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu,
-                                            primary=True, tooltip_text="Menu principal"))
+                                            primary=True, tooltip_text=_("Main Menu")))
         side_tv.add_top_bar(side_header)
 
         self.side_views = Adw.ViewStack()
-        self.side_views.add_titled_with_icon(self._make_board_panel(), "boards", "Boards", "view-list-symbolic")
+        self.side_views.add_titled_with_icon(self._make_board_panel(), "boards", _("Boards"), "view-list-symbolic")
         self.watched_list = WatchedList(self)
-        self.watched_page = self.side_views.add_titled_with_icon(self.watched_list, "watched", "Vigiadas",
+        self.watched_page = self.side_views.add_titled_with_icon(self.watched_list, "watched", _("Watched"),
                                                                  "alarm-symbolic")
         self.saved_list = SavedList(self)
-        self.side_views.add_titled_with_icon(self.saved_list, "saved", "Salvos", "starred-symbolic")
+        self.side_views.add_titled_with_icon(self.saved_list, "saved", _("Saved"), "starred-symbolic")
         self.history_list = HistoryList(self)
-        self.side_views.add_titled_with_icon(self.history_list, "history", "Histórico",
+        self.side_views.add_titled_with_icon(self.history_list, "history", _("History"),
                                              "document-open-recent-symbolic")
         side_tv.set_content(self.side_views)
         switcher = Adw.ViewSwitcherBar(stack=self.side_views, reveal=True)
@@ -156,7 +157,7 @@ class ChanceWindow(Adw.ApplicationWindow):
         self.tab_actions = tab_group
         self.insert_action_group("tab", tab_group)
         self.tab_bar = Adw.TabBar(view=self.tab_view, autohide=True)
-        new_tab = Gtk.Button(icon_name="tab-new-symbolic", tooltip_text="Nova aba")
+        new_tab = Gtk.Button(icon_name="tab-new-symbolic", tooltip_text=_("New Tab"))
         new_tab.add_css_class("flat")
         new_tab.connect("clicked", lambda *_: self.new_tab())
         self.tab_bar.set_end_action_widget(new_tab)
@@ -194,7 +195,7 @@ class ChanceWindow(Adw.ApplicationWindow):
     # --- sidebar: boards ------------------------------------------------------
     def _make_board_panel(self):
         side_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self.board_search = Gtk.SearchEntry(placeholder_text="Filtrar boards…", margin_start=8, margin_end=8,
+        self.board_search = Gtk.SearchEntry(placeholder_text=_("Filter boards…"), margin_start=8, margin_end=8,
                                             margin_top=4, margin_bottom=8)
         self.board_search.connect("search-changed", lambda *_: self._board_search_changed())
         side_box.append(self.board_search)
@@ -208,13 +209,13 @@ class ChanceWindow(Adw.ApplicationWindow):
         sw.set_child(self.board_list)
         self.side_stack.add_named(sw, "list")
         self.side_stack.add_named(widgets.spinner(24), "loading")
-        none = Adw.StatusPage(icon_name="edit-find-symbolic", title="Nenhum board encontrado",
-                              description="Tente outro nome")
+        none = Adw.StatusPage(icon_name="edit-find-symbolic", title=_("No boards found"),
+                              description=_("Try another name"))
         none.add_css_class("compact")
         self.side_stack.add_named(none, "no-results")
-        self.side_error = Adw.StatusPage(icon_name="network-error-symbolic", title="Sem boards")
+        self.side_error = Adw.StatusPage(icon_name="network-error-symbolic", title=_("No boards"))
         self.side_error.add_css_class("compact")
-        retry = Gtk.Button(label="Tentar de novo", halign=Gtk.Align.CENTER)
+        retry = Gtk.Button(label=_("Try Again"), halign=Gtk.Align.CENTER)
         retry.add_css_class("pill")
         retry.connect("clicked", lambda *_: self.load_boards())
         self.side_error.set_child(retry)
@@ -250,11 +251,11 @@ class ChanceWindow(Adw.ApplicationWindow):
     def decorate_header(self, header: Adw.HeaderBar):
         """Add the sidebar toggle (start) and, on narrow windows, the tab
         overview button (end) to a page's header bar."""
-        toggle = Gtk.ToggleButton(icon_name="sidebar-show-symbolic", tooltip_text="Barra lateral")
+        toggle = Gtk.ToggleButton(icon_name="sidebar-show-symbolic", tooltip_text=_("Sidebar"))
         self.split.bind_property("show-sidebar", toggle, "active",
                                  GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE)
         header.pack_start(toggle)
-        tabs = Adw.TabButton(view=self.tab_view, action_name="overview.open", tooltip_text="Ver abas")
+        tabs = Adw.TabButton(view=self.tab_view, action_name="overview.open", tooltip_text=_("Show tabs"))
         self.state.bind_property("narrow", tabs, "visible", GObject.BindingFlags.SYNC_CREATE)
         header.pack_end(tabs)
 
@@ -271,8 +272,8 @@ class ChanceWindow(Adw.ApplicationWindow):
 
     # --- open a pasted address (Ctrl+L) ------------------------------------------
     def ask_location(self):
-        dlg = Adw.AlertDialog(heading="Abrir endereço",
-                              body="Cole o endereço de um board ou de uma thread de um dos seus sites")
+        dlg = Adw.AlertDialog(heading=_("Open Address"),
+                              body=_("Paste the address of a board or a thread from one of your sites"))
         entry = Gtk.Entry(placeholder_text="https://…", activates_default=True)
         clip = self.get_clipboard()
 
@@ -286,8 +287,8 @@ class ChanceWindow(Adw.ApplicationWindow):
                 entry.select_region(0, -1)
         clip.read_text_async(None, got_text)
         dlg.set_extra_child(entry)
-        dlg.add_response("cancel", "Cancelar")
-        dlg.add_response("open", "Abrir")
+        dlg.add_response("cancel", _("Cancel"))
+        dlg.add_response("open", _("Open"))
         dlg.set_response_appearance("open", Adw.ResponseAppearance.SUGGESTED)
         dlg.set_default_response("open")
         dlg.set_close_response("cancel")
@@ -304,9 +305,9 @@ class ChanceWindow(Adw.ApplicationWindow):
         if target is None:
             if "://" in url or "." in url.split("/")[0]:
                 Gtk.UriLauncher.new(url if "://" in url else "https://" + url).launch(self, None, None, None)
-                self.toast("Esse endereço não é de nenhum dos seus sites; abri no navegador")
+                self.toast(_("That address is not from any of your sites, so it was opened in the browser"))
             else:
-                self.toast("Isso não parece um endereço")
+                self.toast(_("That doesn't look like an address"))
             return False
         if target.thread_id is not None:
             self.open_thread(target.site, target.board, target.thread_id, target.post_id, new_tab=new_tab)
@@ -352,7 +353,7 @@ class ChanceWindow(Adw.ApplicationWindow):
     def select_site(self, key, open_last_board=True):
         site = self.site_for(key)
         if site is None:
-            self.toast(f"Site não suportado: {key}")
+            self.toast(_("Site not supported: {site}").format(site=key))
             return
         if self.site is not None and self.site.key == key and self.boards:
             return
@@ -434,9 +435,9 @@ class ChanceWindow(Adw.ApplicationWindow):
         sec = getattr(row, "_section", "all")
         if before is None or getattr(before, "_section", "all") != sec:
             if sec == "fav":
-                lbl = Gtk.Label(label="Favoritos", xalign=0, margin_start=12, margin_top=6, margin_bottom=2)
+                lbl = Gtk.Label(label=_("Favorites"), xalign=0, margin_start=12, margin_top=6, margin_bottom=2)
             elif before is not None:
-                lbl = Gtk.Label(label="Todos os boards", xalign=0, margin_start=12, margin_top=12, margin_bottom=2)
+                lbl = Gtk.Label(label=_("All boards"), xalign=0, margin_start=12, margin_top=12, margin_bottom=2)
             else:
                 row.set_header(None)
                 return
@@ -484,7 +485,7 @@ class ChanceWindow(Adw.ApplicationWindow):
         if self.filter_errors:
             self.toast(self.filter_errors[-1])
         else:
-            self.toast("Filtro adicionado (veja em Preferências > Filtros)")
+            self.toast(_("Filter added (see Preferences > Filters)"))
 
     # --- tabs -------------------------------------------------------------------
     @property
@@ -499,7 +500,7 @@ class ChanceWindow(Adw.ApplicationWindow):
         nav.add(_empty_page(self))
         nav.connect("notify::visible-page", self._on_nav_changed)
         page = self.tab_view.append(nav)
-        page.set_title("Nova aba")
+        page.set_title(_("New Tab"))
         if select:
             self.tab_view.set_selected_page(page)
         return page
@@ -560,12 +561,12 @@ class ChanceWindow(Adw.ApplicationWindow):
             return
         self._tab_menu.remove_all()
         sec = Gio.Menu()
-        sec.append("Desafixar" if tab.get_pinned() else "Fixar", "tab.pin")
-        sec.append("Duplicar", "tab.duplicate")
-        sec.append("Recarregar", "tab.reload")
+        sec.append(_("Unpin") if tab.get_pinned() else _("Pin"), "tab.pin")
+        sec.append(_("Duplicate"), "tab.duplicate")
+        sec.append(_("Reload"), "tab.reload")
         self._tab_menu.append_section(None, sec)
         sec = Gio.Menu()
-        sec.append("Fechar", "tab.close")
+        sec.append(_("Close"), "tab.close")
         self._tab_menu.append_section(None, sec)
 
     def _tab_pin(self, *_):
@@ -692,11 +693,11 @@ class ChanceWindow(Adw.ApplicationWindow):
     def page_banners(self, tv, retry):
         """Banners under a page's header bar: no connection (shared by every
         page) and the site's browser check. Returns the browser-check banner."""
-        offline = Adw.Banner(title="Sem conexão com a internet", button_label="Tentar de novo")
+        offline = Adw.Banner(title=_("No internet connection"), button_label=_("Try Again"))
         offline.connect("button-clicked", lambda *_: retry())
         self.state.bind_property("offline", offline, "revealed", GObject.BindingFlags.SYNC_CREATE)
         tv.add_top_bar(offline)
-        gate = Adw.Banner(button_label="Verificar")
+        gate = Adw.Banner(button_label=_("Verify"))
         gate.pending = None
 
         def verify(b):
@@ -717,7 +718,7 @@ class ChanceWindow(Adw.ApplicationWindow):
         if not isinstance(exc, net.GatewayRequired):
             return False
         if banner is not None:
-            banner.set_title(f"{site_name or 'O site'} pede uma verificação do navegador")
+            banner.set_title(_("{site} asks for a browser check").format(site=site_name or _("The site")))
             banner.pending = (exc, retry, site_name)
             banner.set_revealed(True)
             return True
@@ -727,7 +728,7 @@ class ChanceWindow(Adw.ApplicationWindow):
         from . import webpost
         if not webpost.available():
             Gtk.UriLauncher.new(exc.page).launch(self, None, None, None)
-            self.toast("O site pede verificação no navegador; instale o webkitgtk6.0 para fazer isso no app")
+            self.toast(_("The site asks for a browser check; install webkitgtk6.0 to do it inside the app"))
             return False
         if getattr(self, "_gateway_open", False):
             return True
@@ -775,7 +776,7 @@ class ChanceWindow(Adw.ApplicationWindow):
     def open_thread_by_key(self, site_key, board, thread_id, post_id=None, new_tab=False):
         site = self.site_for(site_key)
         if site is None:
-            self.toast("Esse site não está mais configurado")
+            self.toast(_("That site is no longer set up"))
             return
         st = self.storage.get(site_key, board, thread_id)
         preview = st.snapshot if st else None
@@ -801,7 +802,7 @@ class ChanceWindow(Adw.ApplicationWindow):
             if attachment is not None and attachment not in items:
                 items = [attachment]
         if not items:
-            self.toast("Esta thread não tem mídia")
+            self.toast(_("This thread has no media"))
             return
 
         def goto(a):
@@ -847,7 +848,7 @@ class ChanceWindow(Adw.ApplicationWindow):
     def undo_toast(self, text, undo):
         """Toast with an Undo button, used instead of asking for confirmation
         (HIG: let people undo instead of confirming)."""
-        toast = Adw.Toast(title=GLib.markup_escape_text(text), button_label="Desfazer", timeout=6)
+        toast = Adw.Toast(title=GLib.markup_escape_text(text), button_label=_("Undo"), timeout=6)
         toast.connect("button-clicked", lambda *_: undo())
         self.toasts.add_toast(toast)
 
@@ -857,12 +858,12 @@ class ChanceWindow(Adw.ApplicationWindow):
             return
         self.storage._upsert(site_key, board, thread_id, watched=0)
         self.storage._changed("watch")
-        self.undo_toast("Parou de vigiar a thread", lambda: self.storage.restore_state(st, "watch"))
+        self.undo_toast(_("Stopped watching the thread"), lambda: self.storage.restore_state(st, "watch"))
 
     def _with_thread(self, site_key, board, thread_id, fn):
         site = self.site_for(site_key)
         if site is None:
-            self.toast("Esse site não está mais configurado")
+            self.toast(_("That site is no longer set up"))
             return
         net.submit(site.get_thread, board, thread_id, callback=lambda t: fn(site, t),
                    error=lambda e: self.toast(errors.describe(e)))
@@ -873,7 +874,7 @@ class ChanceWindow(Adw.ApplicationWindow):
             self.unwatch(site_key, board, thread_id)
             return
         self._with_thread(site_key, board, thread_id, lambda site, t: (
-            self.storage.set_watched(site, t, True), self.toast("Vigiando a thread")))
+            self.storage.set_watched(site, t, True), self.toast(_("Watching the thread"))))
 
     def toggle_save(self, site_key, board, thread_id):
         st = self.storage.get(site_key, board, thread_id)
@@ -881,7 +882,7 @@ class ChanceWindow(Adw.ApplicationWindow):
             self.unsave(site_key, board, thread_id)
             return
         self._with_thread(site_key, board, thread_id, lambda site, t: (
-            self.storage.set_saved(site, t, True), self.toast("Thread salva")))
+            self.storage.set_saved(site, t, True), self.toast(_("Thread saved"))))
 
     def open_state_in_browser(self, st):
         site = self.site_for(st.site)
@@ -894,4 +895,4 @@ class ChanceWindow(Adw.ApplicationWindow):
             return
         self.storage._upsert(site_key, board, thread_id, saved_at=None, data=None)
         self.storage._changed("saved")
-        self.undo_toast("Thread removida dos salvos", lambda: self.storage.restore_state(st, "saved"))
+        self.undo_toast(_("Thread removed from saved"), lambda: self.storage.restore_state(st, "saved"))
