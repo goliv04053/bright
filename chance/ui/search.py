@@ -10,12 +10,12 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk, Pango  # noqa: E402
 
-from .. import net  # noqa: E402
+from .. import errors, net  # noqa: E402
 from ..models import Thread  # noqa: E402
 from ..sites.archives import SearchQuery  # noqa: E402
 from ..spans import plain_text  # noqa: E402
 from ..util import post_time  # noqa: E402
-from . import images  # noqa: E402
+from . import images, widgets  # noqa: E402
 
 
 class ResultRow(Gtk.ListBoxRow):
@@ -100,8 +100,7 @@ class ArchiveSearchPage(Adw.NavigationPage):
         self.status = Adw.StatusPage(icon_name="system-search-symbolic", title="Busca nos arquivos",
                                      description="Procura posts antigos e threads que já sumiram do site.")
         self.stack.add_named(self.status, "status")
-        self.stack.add_named(Gtk.Spinner(spinning=True, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER,
-                                         width_request=32, height_request=32), "loading")
+        self.stack.add_named(widgets.spinner(), "loading")
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         self.list.add_css_class("boxed-list")
         self.list.connect("row-activated", self._open)
@@ -168,7 +167,7 @@ class ArchiveSearchPage(Adw.NavigationPage):
         if self.window.handle_gateway(exc, lambda: self.search(self.page), self.archive.name):
             return
         self.status.set_title("A busca falhou")
-        self.status.set_description(str(exc))
+        self.status.set_description(errors.describe(exc))
         self.stack.set_visible_child_name("status")
         self.info.set_label("")
 

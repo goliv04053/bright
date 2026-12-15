@@ -161,9 +161,23 @@ class Storage:
         self._upsert(site, board, thread_id, in_history=0)
         self._changed("history")
 
-    def clear_history(self):
+    def clear_history(self) -> list[tuple]:
+        """Empty the history; returns the keys so the change can be undone."""
+        keys = [tuple(r) for r in self.db.execute(
+            "SELECT site, board, thread_id FROM thread_state WHERE in_history=1")]
         self.db.execute("UPDATE thread_state SET in_history=0")
         self._changed("history")
+        return keys
+
+    def restore_history(self, keys):
+        self.db.executemany("UPDATE thread_state SET in_history=1 WHERE site=? AND board=? AND thread_id=?", keys)
+        self._changed("history")
+
+    def restore_state(self, st: "ThreadState", what: str = "all"):
+        """Put a thread's row back exactly as it was (undo)."""
+        fields = {k: v for k, v in st.__dict__.items() if k not in ("site", "board", "thread_id")}
+        self._upsert(st.site, st.board, st.thread_id, **fields)
+        self._changed(what)
 
     def prune_history(self, days: int) -> int:
         """Drop history entries older than `days` (saved/watched threads stay)."""

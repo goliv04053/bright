@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import threading
 import urllib.parse
 from pathlib import Path
 
@@ -290,6 +291,19 @@ class MediaViewer(Adw.Window):
         self.strip_bar.set_child(self.strip_sw)
         tv.add_bottom_bar(self.strip_bar)
 
+        # progress of "Salvar todas" (HIG Progress Bars: inline, with cancel)
+        self.save_bar = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_UP)
+        sbox = Gtk.Box(spacing=12, margin_start=12, margin_end=6, margin_top=6, margin_bottom=6)
+        self.save_progress = Gtk.ProgressBar(show_text=True, hexpand=True, valign=Gtk.Align.CENTER)
+        sbox.append(self.save_progress)
+        cancel = Gtk.Button(icon_name="process-stop-symbolic", tooltip_text="Cancelar")
+        cancel.add_css_class("flat")
+        cancel.connect("clicked", lambda *_: self._save_cancel.set())
+        sbox.append(cancel)
+        self.save_bar.set_child(sbox)
+        tv.add_bottom_bar(self.save_bar)
+        self._save_cancel = threading.Event()
+
         self.toasts.set_child(tv)
         self.set_content(self.toasts)
 
@@ -486,7 +500,8 @@ class MediaViewer(Adw.Window):
 
     def _fail(self, exc):
         self.err.set_title("Não foi possível abrir")
-        self.err.set_description(str(exc))
+        from ..errors import describe
+        self.err.set_description(describe(exc))
         self.err.set_child(None)
         self.stack.set_visible_child_name("error")
 
@@ -587,10 +602,7 @@ class MediaViewer(Adw.Window):
     def save_all(self):
         fixed = _fixed_folder()
         if fixed is not None:
-            items = list(self.attachments)
-            self.toast(f"Salvando {len(items)} arquivos…")
-            net.submit(save_many, items, fixed,
-                       callback=lambda n: self.toast(f"{n} arquivos salvos em {fixed}"), error=self._fail)
+            self._save_all_into(list(self.attachments), fixed)
             return
         dlg = Gtk.FileDialog(title="Escolha a pasta para salvar todas")
         folder = _download_folder()
@@ -603,19 +615,46 @@ class MediaViewer(Adw.Window):
                 f = d.select_folder_finish(res)
             except GLib.Error:
                 return
-            target = Path(f.get_path())
-            self.toast(f"Salvando {len(items)} arquivos…")
-            net.submit(save_many, items, target,
-                       callback=lambda n: self.toast(f"{n} arquivos salvos em {target}"), error=self._fail)
+            self._save_all_into(items, Path(f.get_path()))
 
         dlg.select_folder(self, None, done)
 
+    def _save_all_into(self, items, target: Path):
+        total = len(items)
+        self._save_cancel.clear()
 
-def save_many(items, target: Path) -> int:
-    """Save every attachment into target, never overwriting existing files."""
+        def progress(done):
+            GLib.idle_add(lambda: (self._save_progress(done, total), False)[1])
+        self._save_progress(0, total)
+        self.save_bar.set_reveal_child(True)
+
+        def finished(n):
+            self.save_bar.set_reveal_child(False)
+            if n < total:
+                self.toast(f"Parou: {n} de {total} salvas em {target}")
+            else:
+                self.toast(f"{n} salvas em {target}")
+
+        def failed(exc):
+            self.save_bar.set_reveal_child(False)
+            from ..errors import describe
+            self.toast(f"Não deu para salvar: {describe(exc)}")
+        net.submit(save_many, items, target, progress=progress, cancel=self._save_cancel,
+                   callback=finished, error=failed)
+
+    def _save_progress(self, done, total):
+        self.save_progress.set_fraction(done / total if total else 1)
+        self.save_progress.set_text(f"{done} de {total} salvas")
+
+
+def save_many(items, target: Path, progress=None, cancel=None) -> int:
+    """Save every attachment into target, never overwriting existing files.
+    progress(n) is called after each file; cancel (a threading.Event) stops."""
     n = 0
     used = set()
     for a in items:
+        if cancel is not None and cancel.is_set():
+            break
         name = (a.filename or (a.id + a.ext)).replace("/", "_")
         stem, ext = Path(name).stem, Path(name).suffix
         i = 1
@@ -625,6 +664,8 @@ def save_many(items, target: Path) -> int:
         used.add(name)
         (target / name).write_bytes(net.cached_bytes(a.url))
         n += 1
+        if progress is not None:
+            progress(n)
     return n
 
 

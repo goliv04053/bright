@@ -224,6 +224,25 @@ def cached_path(url: str) -> Path:
     return cache_dir() / "media" / key[:2] / key
 
 
+_offline = False
+_offline_listeners = []
+
+
+def on_offline_changed(cb):
+    """cb(offline: bool) on the GTK main loop whenever requests start failing
+    because the network is down, or work again."""
+    _offline_listeners.append(cb)
+
+
+def _set_offline(value: bool):
+    global _offline
+    if value == _offline:
+        return
+    _offline = value
+    for cb in list(_offline_listeners):
+        cb(value)
+
+
 def submit(fn, *args, callback=None, error=None, **kw) -> Future:
     """Run fn(*args, **kw) on the pool; call callback(result) or error(exc)
     on the GTK main loop."""
@@ -236,12 +255,17 @@ def submit(fn, *args, callback=None, error=None, **kw) -> Future:
             res = f.result()
         except BaseException as e:  # noqa: BLE001 - report everything to the UI
             exc = e
+            from .errors import is_offline
+            if is_offline(exc):
+                GLib.idle_add(lambda: (_set_offline(True), False)[1])
             if error is not None:
                 GLib.idle_add(lambda: (error(exc), False)[1])
             else:
                 import traceback
                 traceback.print_exception(exc)
             return
+        if _offline:
+            GLib.idle_add(lambda: (_set_offline(False), False)[1])
         if callback is not None:
             GLib.idle_add(lambda: (callback(res), False)[1])
 
