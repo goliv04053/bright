@@ -281,6 +281,33 @@ class Storage:
         self.db.execute("INSERT OR REPLACE INTO kv VALUES (?, ?)", (key, json.dumps(value)))
         self.db.commit()
 
+    # --- board switcher -------------------------------------------------
+    def cache_boards(self, site, boards):
+        """Remember a site's board list so the switcher can search it offline."""
+        self.set_value(f"boards:{site}", [dict(name=b.name, title=b.title, is_worksafe=b.is_worksafe)
+                                          for b in boards])
+
+    def cached_boards(self, site):
+        from .models import Board
+        return [Board(**d) for d in self.get_value(f"boards:{site}") or []]
+
+    def board_opened(self, site, board):
+        uses = self.get_value("board_uses") or {}
+        key = f"{site}/{board}"
+        uses[key] = uses.get(key, 0) + 1
+        self.set_value("board_uses", uses)
+
+    def board_uses(self) -> dict[tuple[str, str], int]:
+        """How often each (site, board) was used: catalogs opened plus threads in the history."""
+        out: dict[tuple[str, str], int] = {}
+        for key, n in (self.get_value("board_uses") or {}).items():
+            site, _, board = key.partition("/")
+            out[(site, board)] = out.get((site, board), 0) + n
+        for r in self.db.execute("SELECT site, board, COUNT(*) FROM thread_state WHERE in_history=1 "
+                                 "AND opened_at IS NOT NULL GROUP BY site, board"):
+            out[(r[0], r[1])] = out.get((r[0], r[1]), 0) + r[2]
+        return out
+
     # --- your own posts ("(You)") ---------------------------------------
     def add_you(self, site, receipt):
         self.db.execute("INSERT OR REPLACE INTO you_post VALUES (?, ?, ?, ?, ?, ?)",
