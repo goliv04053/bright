@@ -122,8 +122,10 @@ The result is `Bright-x86_64.AppImage`, which uses the system's Python, GTK and 
 - Changed the look? Replace the README screenshots in `docs/screenshots/en/` and
   `docs/screenshots/pt_BR/`. They come from `tests/drive11.py`, run once with `BRIGHT_LANG=en` and
   once with `BRIGHT_LANG=pt_BR` (files `80-catalogo-*.png` and `81-thread-*.png`).
-- Changed the icon? Run `python3 tools/banner.py` to redraw `docs/banner.svg`, the README banner,
-  and render it again to `docs/banner.png` (the steps are at the top of the script).
+- Changed the icon? Edit `tools/icon.py` and run it, render the PNG sizes again, then run
+  `python3 tools/banner.py` to redraw `docs/banner.svg` and render it to `docs/banner.png` (the
+  steps are at the top of each script). Draw art yourself or use art under a free license, and
+  say where it came from.
 
 ## Credits and license
 

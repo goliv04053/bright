@@ -21,10 +21,14 @@ msgid "Claude (Anthropic), 2026, at Gabriel's request"
 msgstr "Claude (Anthropic), 2026, a pedido de Gabriel"
 
 #: bright/app.py:162
+msgid "Icon and banner: Claude (Anthropic), from Gabriel's design"
+msgstr "Icono y banner: Claude (Anthropic), a partir del diseño de Gabriel"
+
+#: bright/app.py:163
 msgid "Based on"
 msgstr "Basado en"
 
-#: bright/app.py:162
+#: bright/app.py:163
 msgid "Chance, by Callum Moffat"
 msgstr "Chance, de Callum Moffat"
 
@@ -1987,38 +1991,3 @@ msgstr "Dejaste de vigilar el hilo"
 #: bright/ui/window.py:898
 msgid "Thread removed from saved"
 msgstr "Hilo quitado de guardados"
-
-#~ msgid "Browser for imageboards, forums, Reddit and Hacker News. An unofficial native GNOME version (GTK 4 + Libadwaita) of the Chance app, originally made in Flutter."
-#~ msgstr "Navegador de imageboards, foros, Reddit y Hacker News. Una versión nativa no oficial para GNOME (GTK 4 + Libadwaita) de la app Chance, hecha originalmente en Flutter."
-
-#~ msgid "Callum Moffat (original Chance)"
-#~ msgstr "Callum Moffat (Chance original)"
-
-#~ msgid "GNOME port"
-#~ msgstr "Port para GNOME"
-
-#~ msgid "This file is not a Chance backup"
-#~ msgstr "Este archivo no es una copia de seguridad de Chance"
-
-#~ msgid "Sites known to Chance"
-#~ msgstr "Sitios que Chance conoce"
-
-#~ msgid "Chance's official list (needs internet)"
-#~ msgstr "Lista oficial de Chance (necesita internet)"
-
-#~ msgid "{n} more site of a type this port can't open yet"
-#~ msgid_plural "{n} more sites of types this port can't open yet"
-#~ msgstr[0] "{n} sitio más de un tipo que este port aún no abre"
-#~ msgstr[1] "{n} sitios más de tipos que este port aún no abre"
-
-#~ msgid "Could not load the list"
-#~ msgstr "No se pudo cargar la lista"
-
-#~ msgid "Restart Chance to change the language"
-#~ msgstr "Reinicia Chance para cambiar el idioma"
-
-#~ msgid "Chance backup (JSON)"
-#~ msgstr "Copia de seguridad de Chance (JSON)"
-
-#~ msgid "About Chance"
-#~ msgstr "Acerca de Chance"
