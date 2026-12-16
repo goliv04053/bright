@@ -3,7 +3,7 @@
 """Builds offline sample data in the same JSON shapes the real sites serve.
 
 Usage: python3 tests/make_fixtures.py OUTDIR
-Then:  CHANCE_FIXTURES=OUTDIR python3 -m chance
+Then:  BRIGHT_FIXTURES=OUTDIR python3 -m bright
 """
 import json
 import random
@@ -77,9 +77,9 @@ BODIES = [
     '<span class="heading">Aviso da moderação</span><br>Sem spam.',
 ]
 
-# --- testchan (vichan / lainchan) ------------------------------------------
+# --- examplechan (vichan / lainchan) ------------------------------------------
 lain_boards = [("b", "Aleatório", 0), ("tech", "Tecnologia", 1), ("art", "Arte", 1), ("meta", "Sobre o site", 1)]
-put("boards.chance.surf/boards.json", {"boards": [
+put("boards.example.test/boards.json", {"boards": [
     {"board": b, "title": t, "ws_board": ws, "webm_audio": 1} for b, t, ws in lain_boards]})
 
 
@@ -119,8 +119,8 @@ def lain_post(no, board, thread, i, with_image, quotes=()):
         w, h = rnd.choice([(800, 600), (600, 900), (1024, 1024)])
         p.update({"tim": tim, "ext": ".png", "filename": f"imagem_{no}", "w": w, "h": h,
                   "fsize": rnd.randrange(50_000, 900_000), "md5": "x"})
-        image(f"boards.chance.surf/{board}/src/{tim}.png", w // 2, h // 2, f"{board} {no}", rnd.choice(COLORS))
-        image(f"boards.chance.surf/{board}/thumb/{tim}.png", w // 5, h // 5, f"{no}", rnd.choice(COLORS))
+        image(f"boards.example.test/{board}/src/{tim}.png", w // 2, h // 2, f"{board} {no}", rnd.choice(COLORS))
+        image(f"boards.example.test/{board}/thumb/{tim}.png", w // 5, h // 5, f"{no}", rnd.choice(COLORS))
     return p
 
 
@@ -143,16 +143,16 @@ for board, _, _ in lain_boards:
             prev = [p["no"] for p in posts]
             quotes = rnd.sample(prev, k=min(len(prev), rnd.choice([0, 0, 1, 1, 2])))
             posts.append(lain_post(no, board, tid, i, rnd.random() < 0.3, quotes))
-        put(f"boards.chance.surf/{board}/res/{tid}.json", {"posts": posts})
-        put_text(f"boards.chance.surf/{board}/res/{tid}.html", lain_form_page(board, tid, posts))
+        put(f"boards.example.test/{board}/res/{tid}.json", {"posts": posts})
+        put_text(f"boards.example.test/{board}/res/{tid}.html", lain_form_page(board, tid, posts))
         cat = dict(op)
         cat["replies"] = nrep
         cat["images"] = sum(1 for p in posts[1:] if "tim" in p)
         pages[t // 6]["threads"].append(cat)
-    put(f"boards.chance.surf/{board}/catalog.json", pages)
-    put_text(f"boards.chance.surf/{board}/index.html", lain_form_page(board, None, []))
+    put(f"boards.example.test/{board}/catalog.json", pages)
+    put_text(f"boards.example.test/{board}/index.html", lain_form_page(board, None, []))
 # post.php answers like vichan does with json_response=1
-put_text("boards.chance.surf/post.php.response", json.dumps({"id": 990001,
+put_text("boards.example.test/post.php.response", json.dumps({"id": 990001,
                                                             "redirect": "/b/res/101.html#990001"}))
 
 # --- 4chan -------------------------------------------------------------------
@@ -209,5 +209,9 @@ for board, _, _ in c_boards:
         cat["images"] = sum(1 for p in posts[1:] if "tim" in p)
         pages[t // 5]["threads"].append(cat)
     put(f"a.4cdn.org/{board}/catalog.json", pages)
+
+# The made-up site goes first in a new app started on these fixtures (see bright/settings.py)
+from examplesite import EXAMPLECHAN  # noqa: E402
+put("test-sites.json", {"current_site": "examplechan", "sites": {"examplechan": EXAMPLECHAN}})
 
 print("fixtures em", out)

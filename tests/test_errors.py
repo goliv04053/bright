@@ -3,7 +3,7 @@ import socket
 import unittest
 import urllib.error
 
-from chance import errors, net
+from bright import errors, net
 from langs import InLanguage
 
 

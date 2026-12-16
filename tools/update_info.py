@@ -4,8 +4,8 @@ The AppImage type 2 runtime has an ELF section, .upd_info, that tells AppImage m
 such as Gear Lever where newer versions are published
 (https://github.com/AppImage/AppImageSpec/blob/master/draft.md#update-information).
 
-    python3 tools/update_info.py Chance-x86_64.AppImage "gh-releases-zsync|user|repo|latest|Chance-*x86_64.AppImage.zsync"
-    python3 tools/update_info.py Chance-x86_64.AppImage        # prints what is there
+    python3 tools/update_info.py Bright-x86_64.AppImage "gh-releases-zsync|user|repo|latest|Bright-*x86_64.AppImage.zsync"
+    python3 tools/update_info.py Bright-x86_64.AppImage        # prints what is there
 """
 import struct
 import sys

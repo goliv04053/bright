@@ -9,12 +9,12 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from chance import filters  # noqa: E402
+from bright import filters  # noqa: E402
 from langs import InLanguage  # noqa: E402
-from chance.models import (Attachment, AttachmentType, Post, Thread, thread_from_dict,  # noqa: E402
+from bright.models import (Attachment, AttachmentType, Post, Thread, thread_from_dict,  # noqa: E402
                            thread_to_dict)
-from chance.sites import BUILTIN_SITES, make_site  # noqa: E402
-from chance.storage import Storage  # noqa: E402
+from bright.sites import BUILTIN_SITES, make_site  # noqa: E402
+from bright.storage import Storage  # noqa: E402
 
 NOW = datetime(2026, 12, 1, tzinfo=timezone.utc)
 SITE = make_site("4chan", BUILTIN_SITES["4chan"])

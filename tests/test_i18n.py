@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-from chance import i18n, util  # noqa: E402
+from bright import i18n, util  # noqa: E402
 from langs import InLanguage  # noqa: E402
 
 PO = r'''
@@ -119,7 +119,7 @@ class FilesTests(unittest.TestCase):
         cls.keys = cls.tool.extract()
 
     def test_pot_is_current(self):
-        pot = self.tool.read(os.path.join(i18n.LOCALE_DIR, "chance.pot"))
+        pot = self.tool.read(os.path.join(i18n.LOCALE_DIR, "bright.pot"))
         ids = set(re.findall(r'^msgid "(.+)"$', pot, re.M))
         for key in self.keys:
             first = key[0] if isinstance(key, tuple) else key.split("\x04")[-1]

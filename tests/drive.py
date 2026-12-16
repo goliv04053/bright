@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Drives the app against fixtures and saves screenshots of each step.
 
-CHANCE_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive.py OUTDIR
+BRIGHT_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive.py OUTDIR
 """
 import os
 import sys
@@ -16,11 +16,11 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gsk, Gtk  # noqa: E402
 
-from chance.app import ChanceApp  # noqa: E402
+from bright.app import BrightApp  # noqa: E402
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/shots"
 os.makedirs(OUT, exist_ok=True)
-DARK = os.environ.get("CHANCE_DARK") == "1"
+DARK = os.environ.get("BRIGHT_DARK") == "1"
 errors = []
 
 
@@ -38,7 +38,7 @@ def shot(widget, name):
 
 
 def main():
-    app = ChanceApp()
+    app = BrightApp()
     steps = []
 
     def step(delay, fn):
@@ -68,16 +68,16 @@ def main():
         w = app.window
         w.set_default_size(1300, 850)
 
-        step(1500, lambda: shot(w, "01-testchan-boards"))
+        step(1500, lambda: shot(w, "01-examplechan-boards"))
         step(100, lambda: w.open_board("tech"))
-        step(2000, lambda: shot(w, "02-testchan-catalog"))
+        step(2000, lambda: shot(w, "02-examplechan-catalog"))
 
         def open_first():
             page = w.nav.get_visible_page()
             t = page.store.get_item(1).value
             w.open_thread(w.site, "tech", t.id, preview=t)
         step(100, open_first)
-        step(2500, lambda: shot(w, "03-testchan-thread"))
+        step(2500, lambda: shot(w, "03-examplechan-thread"))
 
         def popover():
             page = w.nav.get_visible_page()
@@ -176,12 +176,12 @@ def main():
         step(1800, lambda: shot(w, "14-filters-catalog-tab"))
 
         # --- phase 4: posting ------------------------------------------------
-        fx = os.environ["CHANCE_FIXTURES"]
+        fx = os.environ["BRIGHT_FIXTURES"]
         state = {}
 
-        def to_testchan_b():
-            w.site_dd.set_selected(w._site_keys.index("testchan"))
-        step(100, to_testchan_b)
+        def to_examplechan_b():
+            w.site_dd.set_selected(w._site_keys.index("examplechan"))
+        step(100, to_examplechan_b)
         step(1500, lambda: w.open_board("b"))
 
         def open_b():
@@ -198,7 +198,7 @@ def main():
             page.quote_post(target.id)
             buf = page.composer.text.get_buffer()
             buf.insert(buf.get_end_iter(), "Concordo, testei aqui no Fedora com GNOME 47.")
-            img = next(os.path.join(dp, f) for dp, _, fs in os.walk(os.path.join(fx, "boards.chance.surf", "b"))
+            img = next(os.path.join(dp, f) for dp, _, fs in os.walk(os.path.join(fx, "boards.example.test", "b"))
                        for f in fs if f.endswith(".png") and "/src" in dp)
             page.composer.add_files([img])
         step(2000, compose)
@@ -207,7 +207,7 @@ def main():
         def send():
             import json
             # the "site" gets the new post and an answer to it
-            path = os.path.join(fx, "boards.chance.surf", "b", "res", f"{state['tid']}.json")
+            path = os.path.join(fx, "boards.example.test", "b", "res", f"{state['tid']}.json")
             data = json.load(open(path))
             last = data["posts"][-1]
             data["posts"].append({"no": 990001, "resto": state["tid"], "time": last["time"] + 60, "name": "Anonymous",
@@ -250,12 +250,12 @@ def main():
         step(100, answer)
 
         def check_meta():
-            from chance import net
+            from bright import net
             assert net.LAST_FIXTURE_POST["fields"]["simple_spam"] == "5", net.LAST_FIXTURE_POST
         step(1500, check_meta)
 
         def web_post():
-            from chance.ui import webpost
+            from bright.ui import webpost
             if not webpost.available():
                 print("WebKit indisponível; pulando o teste do postar pela página", flush=True)
                 return
@@ -272,7 +272,7 @@ def main():
                 '<p><input type="submit" value="Post"></p></form></body></html>')
             site = w.site_for("4chan")
             site.web_post_url = lambda d: "file://" + page_html
-            from chance.posting import DraftPost
+            from bright.posting import DraftPost
             state["web_ok"] = None
             win = webpost.WebPostWindow(w, site, DraftPost("g", 9001, text=">>9002\nsalve do GNOME", options="sage"),
                                         "O 4chan pede o captcha dele", lambda t, p: state.update(web_ok=(t, p)))

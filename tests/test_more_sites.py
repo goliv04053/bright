@@ -8,18 +8,18 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import test_sites  # noqa: E402,F401  (base fixtures + CHANCE_FIXTURES)
+import test_sites  # noqa: E402,F401  (base fixtures + BRIGHT_FIXTURES)
 
-FX = os.environ["CHANCE_FIXTURES"]
+FX = os.environ["BRIGHT_FIXTURES"]
 subprocess.run([sys.executable, os.path.join(ROOT, "tests", "make_more_fixtures.py"), FX], check=True,
                capture_output=True)
 
-from chance import net  # noqa: E402
+from bright import net  # noqa: E402
 from langs import InLanguage  # noqa: E402
-from chance.posting import CaptchaNeeded, DraftFile, DraftPost, GridCaptcha, ImageCaptcha  # noqa: E402
-from chance.sites import TYPES, make_site  # noqa: E402
-from chance.sites.archives import SearchQuery, make_archive  # noqa: E402
-from chance.spans import iter_spans, plain_text, to_markup  # noqa: E402
+from bright.posting import CaptchaNeeded, DraftFile, DraftPost, GridCaptcha, ImageCaptcha  # noqa: E402
+from bright.sites import TYPES, make_site  # noqa: E402
+from bright.sites.archives import SearchQuery, make_archive  # noqa: E402
+from bright.spans import iter_spans, plain_text, to_markup  # noqa: E402
 
 
 def kinds(spans):
@@ -231,7 +231,7 @@ class TreeSiteTests(unittest.TestCase):
         self.assertIn("quote", kinds(site.spans(t.post_by_id(8101))))
 
     def test_reddit(self):
-        from chance.sites.reddit import from_reddit_id, to_reddit_id
+        from bright.sites.reddit import from_reddit_id, to_reddit_id
         self.assertEqual(to_reddit_id(from_reddit_id("abc12")), "abc12")
         site = make_site("reddit", {"type": "reddit", "name": "Reddit"})
         self.assertEqual([b.name for b in site.get_boards()], ["gnome", "linux"])

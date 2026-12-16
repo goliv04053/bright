@@ -7,10 +7,10 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from chance import errors, net  # noqa: E402
-from chance.sites import make_site  # noqa: E402
-from chance.sites.base import ArchivesFailed, Site  # noqa: E402
-from chance.spans import iter_spans, make_spans  # noqa: E402
+from bright import errors, net  # noqa: E402
+from bright.sites import make_site  # noqa: E402
+from bright.sites.base import ArchivesFailed, Site  # noqa: E402
+from bright.spans import iter_spans, make_spans  # noqa: E402
 from langs import InLanguage  # noqa: E402
 
 
