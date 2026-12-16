@@ -214,5 +214,7 @@ foi escrito em Python pelo Claude (Anthropic) em 2026, a pedido do Gabriel. A li
 conhecidos (`bright/data/sites.json`) foi copiada da lista de sites do Chance, com a permissão do
 autor.
 
-Por enquanto o ícone ainda é a arte original do Chance; ele vai ser trocado pelo ícone próprio do
-Bright.
+O ícone e a faixa do README foram desenhados para o Bright a partir do design do Gabriel, só
+com formas básicas (`tools/icon.py` e `tools/banner.py`), sem nenhuma arte tirada de outro lugar.
+Eles são livres: GPL-3.0 ou posterior, como o código, ou CC BY-SA 4.0, à escolha de quem usar. O
+nome na faixa usa a fonte Inter (SIL Open Font License).

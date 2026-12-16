@@ -217,4 +217,7 @@ Bright is based on Chance, by Callum Moffat (https://github.com/moffatman/chan).
 written in Python by Claude (Anthropic) in 2026, at Gabriel's request. The list of known sites
 (`bright/data/sites.json`) was copied from Chance's site list with its author's permission.
 
-The icon is still Chance's original artwork for now and will be replaced by Bright's own icon.
+The icon and the README banner were drawn for Bright from Gabriel's design, using only basic
+shapes (`tools/icon.py` and `tools/banner.py`), with no artwork taken from elsewhere. They are free:
+GPL-3.0-or-later, like the code, or CC BY-SA 4.0, at your choice. The banner's name uses the Inter
+font (SIL Open Font License).

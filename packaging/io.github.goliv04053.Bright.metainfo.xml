@@ -42,7 +42,7 @@
   <releases>
     <release version="2.0.0" date="2026-12-16">
       <description>
-        <p>The app is now called Bright, with its own identity, at the request of Chance's author. History, saved threads and preferences move over from the previous version on the first start. The list of known sites now ships with the app, and the testchan test server was removed.</p>
+        <p>The app is now called Bright, with its own identity, at the request of Chance's author. History, saved threads and preferences move over from the previous version on the first start. The list of known sites now ships with the app, and the testchan test server was removed. New icon: a light bulb whose glass is a globe.</p>
       </description>
     </release>
     <release version="1.2.1" date="2026-12-15">
