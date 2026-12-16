@@ -3,7 +3,7 @@
 """Phase 5 screenshots: the new site types, archives and the grid captcha.
 
 python3 tests/make_fixtures.py /tmp/fx && python3 tests/make_more_fixtures.py /tmp/fx
-CHANCE_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive5.py OUTDIR
+BRIGHT_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive5.py OUTDIR
 """
 import os
 import sys
@@ -17,7 +17,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import GLib  # noqa: E402
 
-from chance.app import ChanceApp  # noqa: E402
+from bright.app import BrightApp  # noqa: E402
 from drive import shot  # noqa: E402  (also creates OUT)
 
 SITES = {
@@ -33,7 +33,7 @@ errors = []
 
 
 def main():
-    app = ChanceApp()
+    app = BrightApp()
     steps = []
 
     def step(delay, fn):
@@ -103,7 +103,7 @@ def main():
         step(2200, lambda: shot(w, "27-archived-thread"))
 
         def search():
-            from chance.ui.search import ArchiveSearchPage
+            from bright.ui.search import ArchiveSearchPage
             w.nav.push(ArchiveSearchPage(w, w.site, "g", "gnome"))
         step(100, search)
         step(1800, lambda: shot(w, "28-archive-search"))

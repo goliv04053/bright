@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Phase 6 screenshots: preferences pages, colour themes, shortcuts and About.
 
-CHANCE_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive6.py OUTDIR
+BRIGHT_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive6.py OUTDIR
 """
 import os
 import sys
@@ -16,14 +16,14 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import GLib  # noqa: E402
 
-from chance.app import ChanceApp  # noqa: E402
+from bright.app import BrightApp  # noqa: E402
 from drive import shot  # noqa: E402
 
 errors = []
 
 
 def main():
-    app = ChanceApp()
+    app = BrightApp()
     steps = []
     state = {}
 
@@ -59,7 +59,7 @@ def main():
         step(1800, open_first)
 
         def prefs():
-            from chance.ui.preferences import PreferencesDialog
+            from bright.ui.preferences import PreferencesDialog
             d = PreferencesDialog(w)
             d.present(w)
             state["prefs"] = d
@@ -104,7 +104,7 @@ def main():
         step(100, reset)
 
         def keys():
-            from chance.ui import shortcuts
+            from bright.ui import shortcuts
             state["keys"] = shortcuts.show(w)
         step(300, keys)
         step(1200, lambda: shot(state["keys"], "37-atalhos"))

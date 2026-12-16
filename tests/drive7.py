@@ -4,7 +4,7 @@
 indicators, narrow window with the tab overview, Ctrl+L, sidebar toggle,
 shortcuts window.
 
-CHANCE_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive7.py OUTDIR
+BRIGHT_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive7.py OUTDIR
 """
 import os
 import sys
@@ -18,7 +18,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import GLib  # noqa: E402
 
-from chance.app import ChanceApp  # noqa: E402
+from bright.app import BrightApp  # noqa: E402
 from drive import shot  # noqa: E402
 
 errors = []
@@ -33,7 +33,7 @@ def check(cond, msg):
 
 
 def main():
-    app = ChanceApp()
+    app = BrightApp()
     steps = []
     state = {}
 
@@ -98,8 +98,8 @@ def main():
         step(800, lambda: shot(w, "40-abas-fixada-carregando"))
 
         def location():
-            ok = w.open_location("https://boards.chance.surf/tech/res/424.html", new_tab=True)
-            check(ok, "Ctrl+L abre thread do testchan")
+            ok = w.open_location("https://boards.example.test/tech/res/424.html", new_tab=True)
+            check(ok, "Ctrl+L abre thread do examplechan")
             vis = w.tab_view.get_selected_page().get_child().get_visible_page()
             check(getattr(vis, "thread_id", None) == 424, "thread 424 aberta")
         step(800, location)
@@ -145,7 +145,7 @@ def main():
             dlg = w.get_visible_dialog()
             if dlg is not None:
                 dlg.force_close()
-            from chance.ui import shortcuts
+            from bright.ui import shortcuts
             state["keys"] = shortcuts.show(w)
         step(300, close_dialog)
 

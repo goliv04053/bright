@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Translation helper for Chance (needs only Python, no gettext tools).
+"""Translation helper for Bright (needs only Python, no gettext tools).
 
-  python3 tools/i18n.py extract     rebuild chance/locale/chance.pot from the code
+  python3 tools/i18n.py extract     rebuild bright/locale/bright.pot from the code
   python3 tools/i18n.py update      extract, then bring every .po up to date
                                     (new strings are added empty, strings no longer
                                     used are kept at the end as obsolete)
-  python3 tools/i18n.py new xx      start chance/locale/xx.po for a new language
+  python3 tools/i18n.py new xx      start bright/locale/xx.po for a new language
   python3 tools/i18n.py stats       show how much of each language is translated
 
 Translatable strings are the string literals given to _(), N_(), ngettext(),
-NC_() and C_() in chance/**/*.py. A "# Translators:" comment on the line just
+NC_() and C_() in bright/**/*.py. A "# Translators:" comment on the line just
 above goes into the files as a note for translators. The .po files are standard
 gettext files: Poedit, Gtranslator, Lokalize or Weblate open them directly.
 """
@@ -20,10 +20,10 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "chance")
+SRC = os.path.join(ROOT, "bright")
 LOCALE = os.path.join(SRC, "locale")
 sys.path.insert(0, ROOT)
-from chance.i18n import parse_po, po_quote  # noqa: E402
+from bright.i18n import parse_po, po_quote  # noqa: E402
 
 PLURAL_FORMS = {
     "pt_BR": "nplurals=2; plural=(n > 1);",
@@ -41,7 +41,7 @@ def read(path):
 def header(lang):
     plural = PLURAL_FORMS.get(lang, "nplurals=2; plural=(n != 1);")
     return ('msgid ""\nmsgstr ""\n'
-            '"Project-Id-Version: Chance\\n"\n'
+            '"Project-Id-Version: Bright\\n"\n'
             '"Language: %s\\n"\n'
             '"MIME-Version: 1.0\\n"\n'
             '"Content-Type: text/plain; charset=UTF-8\\n"\n'
@@ -132,8 +132,8 @@ def main(argv):
     entries = extract()
     os.makedirs(LOCALE, exist_ok=True)
     if cmd in ("extract", "update"):
-        write_po(os.path.join(LOCALE, "chance.pot"), "", entries)
-        print("chance.pot: %d strings" % len(entries))
+        write_po(os.path.join(LOCALE, "bright.pot"), "", entries)
+        print("bright.pot: %d strings" % len(entries))
     if cmd == "update":
         for name in po_files():
             path = os.path.join(LOCALE, name)

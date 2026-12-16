@@ -1,6 +1,6 @@
-![Chance](docs/banner.png)
+![Bright](docs/banner.png)
 
-# Chance para GNOME
+# Bright
 
 [English](README.md) · **Português (Brasil)**
 
@@ -8,15 +8,17 @@ Navegue em imageboards, fóruns, Reddit e Hacker News com um app nativo do GNOME
 
 ![Catálogo de um board em grade](docs/screenshots/pt_BR/catalog.png)
 
-Esta é uma versão não oficial, em GTK 4 + Libadwaita e Python, do
+O Bright é um app em GTK 4 + Libadwaita escrito em Python. Ele é baseado no
 [Chance](https://github.com/moffatman/chan), o navegador de imageboards feito em Flutter por
-Callum Moffat. A lógica dos sites segue a do original. Licença GPL-3.0, a mesma do Chance.
+Callum Moffat: a lógica dos sites segue a do Chance, e a lista de sites conhecidos também. O
+Bright é um projeto à parte, com nome próprio, e não uma versão oficial do Chance. Licença
+GPL-3.0, a mesma do Chance.
 
-Versão atual: **1.2.1** (o que mudou em cada versão: [CHANGELOG.md](CHANGELOG.md), em inglês).
+Versão atual: **2.0.0** (o que mudou em cada versão: [CHANGELOG.md](CHANGELOG.md), em inglês).
 
 ## Instalar (AppImage)
 
-1. Pegue o `Chance-x86_64.AppImage`.
+1. Pegue o `Bright-x86_64.AppImage`.
 2. No Fedora, instale as dependências (o GNOME já traz quase tudo):
 
    ```sh
@@ -26,8 +28,8 @@ Versão atual: **1.2.1** (o que mudou em cada versão: [CHANGELOG.md](CHANGELOG.
 3. Torne o arquivo executável e abra:
 
    ```sh
-   chmod +x Chance-x86_64.AppImage
-   ./Chance-x86_64.AppImage
+   chmod +x Bright-x86_64.AppImage
+   ./Bright-x86_64.AppImage
    ```
 
 Com o [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) você coloca o AppImage no menu
@@ -42,9 +44,9 @@ página no navegador e copia a sua resposta para você colar lá.
 
 ```sh
 sudo dnf install python3-gobject gtk4 libadwaita gstreamer1-plugins-good webkitgtk6.0
-git clone https://github.com/goliv04053/chance-gtk
-cd chance-gtk
-./chance-dev
+git clone https://github.com/goliv04053/bright
+cd bright
+./bright-dev
 ```
 
 Para gerar o AppImage, para rodar os testes e para mexer no código, veja
@@ -54,8 +56,8 @@ Para gerar o AppImage, para rodar os testes e para mexer no código, veja
 
 ### Sites
 
-- **testchan** (servidor de teste do Chance) e **4chan** já vêm prontos. Em Preferências > Sites
-  dá para adicionar qualquer site da lista oficial do Chance, ou um site à mão.
+- O **4chan** já vem pronto. Em Preferências > Sites dá para adicionar qualquer site da lista
+  que vem com o app (os mesmos sites que o Chance conhece), ou um site à mão.
 - Funcionam os 19 tipos de site do Chance:
   - imageboards vichan e variantes (lainchan, lainchan.org, wizchan, frenschan, erischan, soyjak,
     8kun), 4chan, jschan, LynxChan, 8chan, 2ch, Futaba (2chan.net) e Karachan;
@@ -165,11 +167,17 @@ O app segue o guia de interface do GNOME (HIG):
 
 ## Perguntas frequentes
 
-### Por que o app abre num site de teste?
+### Como adiciono mais sites?
 
-Como no Chance, o app começa no **testchan**, o servidor de teste do Chance. Em
-Preferências > Sites dá para adicionar os sites da lista oficial do Chance, ou um site à mão,
-e trocar de site pelo seletor no topo da barra lateral.
+O app começa no **4chan**. Em Preferências > Sites dá para adicionar os sites da lista que vem
+com o app, ou um site à mão, e trocar de site pelo seletor no topo da barra lateral.
+
+### Eu usava o app quando ele se chamava "Chance para GNOME". Onde estão os meus dados?
+
+A versão 2.0.0 mudou o nome do app para Bright, a pedido do autor do Chance. Na primeira vez que
+o Bright abre, ele copia as configurações, o histórico, as threads salvas e as vigiadas das pastas
+antigas `chance-gtk` para as pastas novas `bright`. As pastas antigas ficam como estavam; dá para
+apagá-las depois de conferir que está tudo lá.
 
 ### Por que alguns sites abrem a página deles para eu postar?
 
@@ -189,22 +197,24 @@ Pelo menu da thread (⋮) > Ir para o fim. Ao voltar numa thread, ela já abre n
 
 ### Onde ficam os meus dados?
 
-- Configurações: `~/.config/chance-gtk/settings.json` (Preferências > Dados exporta um backup).
-- Histórico, salvos, vigiadas e rascunhos: `~/.local/share/chance-gtk`.
-- Cache de imagens e vídeos: `~/.cache/chance-gtk` (Preferências > Dados > Limpar).
+- Configurações: `~/.config/bright/settings.json` (Preferências > Dados exporta um backup).
+- Histórico, salvos, vigiadas e rascunhos: `~/.local/share/bright`.
+- Cache de imagens e vídeos: `~/.cache/bright` (Preferências > Dados > Limpar).
 
 ### Achei um erro. Onde aviso?
 
-Este é um porte não oficial: avise nas
-[issues deste repositório](https://github.com/goliv04053/chance-gtk/issues), não no Chance
-original. Diga a versão (janela Sobre), o site e o que aconteceu; o botão **Detalhes** das
+Avise nas [issues deste repositório](https://github.com/goliv04053/bright/issues), não no
+Chance: o Bright é um projeto à parte. Diga a versão (janela Sobre), o site e o que aconteceu; o botão **Detalhes** das
 mensagens de erro mostra o texto técnico, que ajuda a achar a causa.
 
 ## Créditos
 
-O Chance é de Callum Moffat (https://github.com/moffatman/chan). Este porte não oficial para
-GNOME foi feito pelo Claude (Anthropic) em 2026, a pedido do Gabriel, reescrito em Python.
+O Bright é baseado no Chance, de Callum Moffat (https://github.com/moffatman/chan). O Bright
+foi escrito em Python pelo Claude (Anthropic) em 2026, a pedido do Gabriel. A lista de sites
+conhecidos (`bright/data/sites.json`) foi copiada da lista de sites do Chance, com a permissão do
+autor.
 
-O ícone é a arte original do Chance (`assets/appicon.png` e `assets/appicon_monochrome.png`
-do repositório do Callum Moffat), convertida para SVG e posta num quadrado arredondado no
-estilo dos ícones do GNOME; a versão simbólica é o contorno do naipe de paus do ícone monocromático.
+O design do ícone e da faixa do README é do Gabriel e do Luis Felipe do Nascimento. Eles foram
+desenhados em SVG só com formas básicas (`tools/icon.py` e `tools/banner.py`), sem nenhuma arte
+tirada de outro lugar. Eles são livres: GPL-3.0 ou posterior, como o código, ou CC BY-SA 4.0, à
+escolha de quem usar. O nome na faixa usa a fonte Inter (SIL Open Font License).

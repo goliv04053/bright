@@ -1,4 +1,0 @@
-#!/bin/sh
-# Runs Chance straight from the source tree, without installing it.
-# Needs python3-gobject, gtk4 and libadwaita (see CONTRIBUTING.md).
-cd "$(dirname "$(readlink -f "$0")")" && exec python3 -m chance "$@"

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import unittest
 
-from chance.util import fold
+from bright.util import fold
 
 
 class FoldTest(unittest.TestCase):

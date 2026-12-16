@@ -3,15 +3,15 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-from chance.models import Post, Thread
-from chance.storage import Storage
+from bright.models import Post, Thread
+from bright.storage import Storage
 
 
 class _Site:
     key = "s"
 
     def spans(self, post):
-        from chance.spans import make_spans
+        from bright.spans import make_spans
         return make_spans(post.text, post.board, post.thread_id, "lainchan")
 
 

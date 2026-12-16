@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Bright's icon, designed by Gabriel and Luis Felipe do Nascimento, drawn from basic shapes. Free: GPL-3.0-or-later or CC-BY-SA-4.0, at your choice. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="10" x2="0" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#c000ff"/><stop offset="1" stop-color="#333333"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="14" width="108" height="102" rx="22" fill="#1f1f1f"/>
+  <rect x="10" y="10" width="108" height="102" rx="22" fill="url(#bg)"/>
+  <g fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"><circle cx="60" cy="50" r="27"/><path d="M60,23 V77 M33,50 H87 M37.45,35.15 Q60,40.01 82.55,35.15 M37.45,64.85 Q60,59.99 82.55,64.85"/><ellipse cx="60" cy="50" rx="11.34" ry="27"/></g><g fill="#fff"><rect x="45" y="84" width="30" height="6" rx="3"/><path d="M47,94 H73 A7,7 0 0 1 66,101 V102 A3,3 0 0 1 63,105 H57 A3,3 0 0 1 54,102 V101 A7,7 0 0 1 47,94 Z"/><path d="M100,15 Q101.92,25.08 112,27 Q101.92,28.92 100,39 Q98.08,28.92 88,27 Q98.08,25.08 100,15 Z"/><path d="M103,55 Q104.12,60.88 110,62 Q104.12,63.12 103,69 Q101.88,63.12 96,62 Q101.88,60.88 103,55 Z" opacity="0.85"/></g>
+</svg>

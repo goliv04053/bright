@@ -1,6 +1,6 @@
-![Chance](docs/banner.png)
+![Bright](docs/banner.png)
 
-# Chance for GNOME
+# Bright
 
 **English** · [Português (Brasil)](README.pt-BR.md)
 
@@ -8,15 +8,17 @@ Browse imageboards, forums, Reddit and Hacker News with a native GNOME app.
 
 ![A board catalog shown as a grid](docs/screenshots/en/catalog.png)
 
-This is an unofficial GTK 4 + Libadwaita version, written in Python, of
+Bright is a GTK 4 + Libadwaita app written in Python. It is based on
 [Chance](https://github.com/moffatman/chan), the imageboard browser made in Flutter by
-Callum Moffat. The site logic follows the original. Licensed under GPL-3.0, like Chance.
+Callum Moffat: the site logic follows Chance, and so does the list of sites it knows. Bright is a
+separate project with its own name, not an official version of Chance. Licensed under GPL-3.0,
+like Chance.
 
-Current version: **1.2.1** (what changed in each version: [CHANGELOG.md](CHANGELOG.md)).
+Current version: **2.0.0** (what changed in each version: [CHANGELOG.md](CHANGELOG.md)).
 
 ## Install (AppImage)
 
-1. Get `Chance-x86_64.AppImage`.
+1. Get `Bright-x86_64.AppImage`.
 2. On Fedora, install the dependencies (GNOME already ships most of them):
 
    ```sh
@@ -26,8 +28,8 @@ Current version: **1.2.1** (what changed in each version: [CHANGELOG.md](CHANGEL
 3. Make the file executable and open it:
 
    ```sh
-   chmod +x Chance-x86_64.AppImage
-   ./Chance-x86_64.AppImage
+   chmod +x Bright-x86_64.AppImage
+   ./Bright-x86_64.AppImage
    ```
 
 With [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) you can add the AppImage to the
@@ -42,9 +44,9 @@ page in your browser and copies your reply so you can paste it there.
 
 ```sh
 sudo dnf install python3-gobject gtk4 libadwaita gstreamer1-plugins-good webkitgtk6.0
-git clone https://github.com/goliv04053/chance-gtk
-cd chance-gtk
-./chance-dev
+git clone https://github.com/goliv04053/bright
+cd bright
+./bright-dev
 ```
 
 To build the AppImage, run the tests or work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -53,8 +55,8 @@ To build the AppImage, run the tests or work on the code, see [CONTRIBUTING.md](
 
 ### Sites
 
-- **testchan** (Chance's test server) and **4chan** are set up out of the box. In
-  Preferences > Sites you can add any site from Chance's official list, or one by hand.
+- **4chan** is set up out of the box. In Preferences > Sites you can add any site from the list
+  that ships with the app (the same sites Chance knows), or one by hand.
 - All 19 of Chance's site types work:
   - vichan imageboards and their variants (lainchan, lainchan.org, wizchan, frenschan, erischan,
     soyjak, 8kun), 4chan, jschan, LynxChan, 8chan, 2ch, Futaba (2chan.net) and Karachan;
@@ -166,11 +168,17 @@ The app follows the GNOME Human Interface Guidelines (HIG):
 
 ## Frequently asked questions
 
-### Why does the app open on a test site?
+### How do I add more sites?
 
-As in Chance, the app starts on **testchan**, Chance's test server. In Preferences > Sites you can
-add sites from Chance's official list, or one by hand, and switch sites with the selector at the
-top of the sidebar.
+The app starts on **4chan**. In Preferences > Sites you can add sites from the list that ships
+with the app, or one by hand, and switch sites with the selector at the top of the sidebar.
+
+### I used the app when it was called "Chance for GNOME". Where is my data?
+
+Version 2.0.0 renamed the app to Bright at the request of Chance's author. The first time Bright
+opens, it copies your settings, history, saved threads and watched threads from the old
+`chance-gtk` folders into the new `bright` folders. The old folders are left as they were; you can
+delete them once you have checked that everything is there.
 
 ### Why do some sites open their own page for posting?
 
@@ -192,22 +200,24 @@ first new post.
 
 ### Where is my data?
 
-- Settings: `~/.config/chance-gtk/settings.json` (Preferences > Data exports a backup).
-- History, saved items, watched threads and drafts: `~/.local/share/chance-gtk`.
-- Image and video cache: `~/.cache/chance-gtk` (Preferences > Data > Clear).
+- Settings: `~/.config/bright/settings.json` (Preferences > Data exports a backup).
+- History, saved items, watched threads and drafts: `~/.local/share/bright`.
+- Image and video cache: `~/.cache/bright` (Preferences > Data > Clear).
 
 ### I found a bug. Where do I report it?
 
-This is an unofficial port: report it in
-[this repository's issues](https://github.com/goliv04053/chance-gtk/issues), not to the original
-Chance. Say the version (About window), the site and what happened; the **Details** button on
-error messages shows the technical text, which helps find the cause.
+Report it in [this repository's issues](https://github.com/goliv04053/bright/issues), not to
+Chance: Bright is a separate project. Say the version (About window), the site and what
+happened; the **Details** button on error messages shows the technical text, which helps find the
+cause.
 
 ## Credits
 
-Chance is by Callum Moffat (https://github.com/moffatman/chan). This unofficial GNOME port was
-made by Claude (Anthropic) in 2026, at Gabriel's request, rewritten in Python.
+Bright is based on Chance, by Callum Moffat (https://github.com/moffatman/chan). Bright was
+written in Python by Claude (Anthropic) in 2026, at Gabriel's request. The list of known sites
+(`bright/data/sites.json`) was copied from Chance's site list with its author's permission.
 
-The icon is Chance's original artwork (`assets/appicon.png` and `assets/appicon_monochrome.png`
-from Callum Moffat's repository), converted to SVG and placed on a rounded square in the style of
-GNOME icons; the symbolic version is the outline of the club from the monochrome icon.
+The icon and the README banner were designed by Gabriel and Luis Felipe do Nascimento, and drawn
+as SVG from basic shapes (`tools/icon.py` and `tools/banner.py`), with no artwork taken from
+elsewhere. They are free: GPL-3.0-or-later, like the code, or CC BY-SA 4.0, at your choice. The
+banner's name uses the Inter font (SIL Open Font License).
