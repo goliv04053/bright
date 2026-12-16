@@ -159,7 +159,7 @@ class BrightApp(Adw.Application):
                        "Based on Chance, by Callum Moffat."),
         )
         about.set_developers([_("Claude (Anthropic), 2026, at Gabriel's request")])
-        about.set_artists([_("Icon and banner: Claude (Anthropic), from Gabriel's design")])
+        about.set_artists(["Gabriel", "Luis Felipe do Nascimento"])
         about.add_credit_section(_("Based on"), [_("Chance, by Callum Moffat") + " https://github.com/moffatman/chan"])
         about.add_legal_section("Chance", "© Callum Moffat", Gtk.License.GPL_3_0, None)
         about.present(self.window)
