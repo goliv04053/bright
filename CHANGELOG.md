@@ -4,11 +4,30 @@ Every change that people using the app can notice goes here, newest first. The f
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-When releasing a version, also update `VERSION` in `chance/__init__.py` and the `<releases>` list
-in `packaging/io.github.goliv04053.Chance.metainfo.xml` (that is what GNOME Software shows).
-Fixes brought over from the original Chance name the Chance commit they come from.
+When releasing a version, also update `VERSION` in `bright/__init__.py` and the `<releases>` list
+in `packaging/io.github.goliv04053.Bright.metainfo.xml` (that is what GNOME Software shows).
+Fixes brought over from Chance name the Chance commit they come from.
 
 ## [Unreleased]
+
+## [2.0.0] - 2026-12-16
+
+### Changed
+- The app is now called **Bright**, with its own app id (`io.github.goliv04053.Bright`), at the
+  request of Chance's author. Bright is based on Chance and says so in the About window, but it
+  is a separate project. The repository is now `goliv04053/bright`.
+- The first time Bright opens, it copies the settings, history, saved and watched threads from
+  the old `chance-gtk` folders to the new `bright` folders. The old folders are kept.
+- The list of sites in Preferences > Sites ships with the app (`bright/data/sites.json`, copied
+  from Chance's list with its author's permission) instead of being downloaded from Chance's
+  server, so it also works offline.
+- The app starts on 4chan.
+- New icon and README banner: a light bulb whose glass is a globe, with stars, on purple. Designed
+  by Gabriel and Luis Felipe do Nascimento, drawn from basic shapes and free (GPL-3.0-or-later or CC BY-SA 4.0).
+
+### Removed
+- The **testchan** site, Chance's test server for app store review. It is also removed from
+  existing settings.
 
 ### Added
 - Gear Lever support: the AppImage carries update information pointing to the GitHub releases,
@@ -17,9 +36,6 @@ Fixes brought over from the original Chance name the Chance commit they come fro
 ### Fixed
 - GNOME Shell matches the window to the app (`StartupWMClass`), also when an AppImage manager
   renames the desktop file.
-
-### Changed
-- README banner with the logo and the name on green-to-black waves.
 
 ## [1.2.1] - 2026-12-15
 
@@ -91,8 +107,9 @@ First version: the complete port of Chance to GNOME.
 - All 19 of Chance's site types and the FoolFuuka, Fuuka and Ayase Quart archives.
 - Preferences, Chance's themes, the shortcuts window, the About window and the AppImage.
 
-[Unreleased]: https://github.com/goliv04053/chance-gtk/commits/main
-[1.2.1]: https://github.com/goliv04053/chance-gtk/compare/9e30866...main
-[1.2.0]: https://github.com/goliv04053/chance-gtk/compare/5327664...9e30866
-[1.1.0]: https://github.com/goliv04053/chance-gtk/compare/f3c48c3...5327664
-[1.0.0]: https://github.com/goliv04053/chance-gtk/tree/f3c48c3
+[Unreleased]: https://github.com/goliv04053/bright/commits/main
+[2.0.0]: https://github.com/goliv04053/bright/compare/e9b01c5...main
+[1.2.1]: https://github.com/goliv04053/bright/compare/9e30866...e9b01c5
+[1.2.0]: https://github.com/goliv04053/bright/compare/5327664...9e30866
+[1.1.0]: https://github.com/goliv04053/bright/compare/f3c48c3...5327664
+[1.0.0]: https://github.com/goliv04053/bright/tree/f3c48c3

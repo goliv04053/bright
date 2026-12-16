@@ -4,7 +4,7 @@
 Details, offline and browser-check banners, archived-thread banner, undo
 toast instead of a confirmation, Save All progress bar.
 
-CHANCE_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive8.py OUTDIR
+BRIGHT_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive8.py OUTDIR
 """
 import os
 import sys
@@ -18,7 +18,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import GLib  # noqa: E402
 
-from chance.app import ChanceApp  # noqa: E402
+from bright.app import BrightApp  # noqa: E402
 from drive import shot  # noqa: E402
 
 errors = []
@@ -33,7 +33,7 @@ def check(cond, msg):
 
 
 def main():
-    app = ChanceApp()
+    app = BrightApp()
     steps = []
     state = {}
 
@@ -87,10 +87,10 @@ def main():
         step(600, lambda: shot(w, "51-sem-conexao"))
 
         def gateway():
-            from chance import net
+            from bright import net
             w.state.offline = False
             page = w.nav.get_visible_page()
-            ok = w.handle_gateway(net.GatewayRequired("https://boards.chance.surf/"), lambda: None, "testchan",
+            ok = w.handle_gateway(net.GatewayRequired("https://boards.example.test/"), lambda: None, "examplechan",
                                   banner=page.gate_banner)
             check(ok and page.gate_banner.get_revealed(), "verificação vira faixa, sem abrir janela")
         step(300, gateway)

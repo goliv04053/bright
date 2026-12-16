@@ -1,11 +1,11 @@
-# Translating Chance
+# Translating Bright
 
-The interface is written in English (as in the original Chance) and translated
-with standard gettext `.po` files in `chance/locale/`:
+The interface is written in English (as in Chance, the app Bright is based on) and translated
+with standard gettext `.po` files in `bright/locale/`:
 
 | File | Language |
 |------|----------|
-| `chance.pot` | template with every string (do not translate this one) |
+| `bright.pot` | template with every string (do not translate this one) |
 | `pt_BR.po` | Português (Brasil) |
 | `es.po` | Español |
 
@@ -20,19 +20,19 @@ compile. Only Python is needed; no gettext tools.
    python3 tools/i18n.py new fr
    ```
 
-2. Open `chance/locale/fr.po` in Poedit, Gtranslator or Lokalize (or any text
+2. Open `bright/locale/fr.po` in Poedit, Gtranslator or Lokalize (or any text
    editor) and fill in the `msgstr` lines.
-3. Try it without changing your system: `CHANCE_LANG=fr ./chance-dev`
+3. Try it without changing your system: `BRIGHT_LANG=fr ./bright-dev`
 4. Run the tests (`python3 -m unittest discover -s tests`): they check that every
    string is translated and that the `{placeholders}` are kept. To add the
    language to that check, put its code in `FilesTests` in `tests/test_i18n.py`.
 
 The language list in Preferences shows every `.po` file it finds. If the name of
-the new language is missing from `LANGUAGE_NAMES` in `chance/i18n.py`, add it
+the new language is missing from `LANGUAGE_NAMES` in `bright/i18n.py`, add it
 there, written in the language itself.
 
 If the language does not use English-style plurals (one / more than one), add
-its rule to `PLURALS` in `chance/i18n.py` and to `PLURAL_FORMS` in
+its rule to `PLURALS` in `bright/i18n.py` and to `PLURAL_FORMS` in
 `tools/i18n.py`.
 
 ## Things to know when translating
@@ -66,6 +66,6 @@ Use named placeholders with `.format()`, never f-strings, inside `_()`. A
 files.
 
 After adding or changing strings, run `python3 tools/i18n.py update`: it
-rebuilds `chance.pot` and adds the new strings to every `.po` (strings no
+rebuilds `bright.pot` and adds the new strings to every `.po` (strings no
 longer used are kept at the end of the file, commented out).
 `python3 tools/i18n.py stats` shows how complete each language is.

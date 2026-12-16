@@ -11,7 +11,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from chance import posting  # noqa: E402
+from bright import posting  # noqa: E402
 
 
 class _Echo(http.server.BaseHTTPRequestHandler):
@@ -40,7 +40,7 @@ class PostFormTests(unittest.TestCase):
         cls.server.server_close()
 
     def setUp(self):
-        env = {k: v for k, v in os.environ.items() if k != "CHANCE_FIXTURES"}
+        env = {k: v for k, v in os.environ.items() if k != "BRIGHT_FIXTURES"}
         env["no_proxy"] = env["NO_PROXY"] = "127.0.0.1,localhost"
         patcher = mock.patch.dict(os.environ, env, clear=True)
         patcher.start()

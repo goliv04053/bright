@@ -10,21 +10,22 @@ from pathlib import Path
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import test_sites  # noqa: E402,F401  (builds the fixtures and sets CHANCE_FIXTURES)
+import test_sites  # noqa: E402,F401  (builds the fixtures and sets BRIGHT_FIXTURES)
 
-from chance import net  # noqa: E402
-from chance.posting import (CaptchaNeeded, DraftFile, DraftPost, FormResponse, PostFailed,  # noqa: E402
+from bright import net  # noqa: E402
+from bright.posting import (CaptchaNeeded, DraftFile, DraftPost, FormResponse, PostFailed,  # noqa: E402
                             PostReceipt, TextQuestion, WebPostingRequired, encode_multipart)
-from chance.sites import BUILTIN_SITES, make_site  # noqa: E402
-from chance.storage import Storage  # noqa: E402
+from bright.sites import BUILTIN_SITES, make_site  # noqa: E402
+from examplesite import EXAMPLECHAN  # noqa: E402
+from bright.storage import Storage  # noqa: E402
 
-FX = Path(os.environ["CHANCE_FIXTURES"])
-RESPONSE = FX / "boards.chance.surf" / "post.php.response"
+FX = Path(os.environ["BRIGHT_FIXTURES"])
+RESPONSE = FX / "boards.example.test" / "post.php.response"
 
 
 class PostingTests(unittest.TestCase):
     def setUp(self):
-        self.site = make_site("testchan", BUILTIN_SITES["testchan"])
+        self.site = make_site("examplechan", EXAMPLECHAN)
         self.orig = RESPONSE.read_text()
         self.tmp = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
         self.tmp.write(b"\x89PNG\r\n\x1a\nfake")
@@ -91,7 +92,7 @@ class PostingTests(unittest.TestCase):
 
     def test_redirect_response(self):
         draft = DraftPost("b", 101, text="x")
-        resp = FormResponse(200, "https://boards.chance.surf/b/res/101.html#555", "", True)
+        resp = FormResponse(200, "https://boards.example.test/b/res/101.html#555", "", True)
         r = self.site._parse_post_response(draft, resp, "pw", 0, None)
         self.assertEqual((r.thread_id, r.post_id, r.password), (101, 555, "pw"))
 
@@ -112,27 +113,27 @@ class PostingTests(unittest.TestCase):
         self.assertEqual(site.web_post_success("https://sys.4chan.org/g/post",
                                                "<!-- thread:0,no:9100 -->"), (9100, 9100))
         self.assertIsNone(site.web_post_success("https://boards.4chan.org/g/", "<html></html>"))
-        self.assertEqual(self.site.web_post_success("https://boards.chance.surf/b/res/101.html#990002", ""),
+        self.assertEqual(self.site.web_post_success("https://boards.example.test/b/res/101.html#990002", ""),
                          (101, 990002))
 
 
 class LocalPostingTests(unittest.TestCase):
     def test_you_and_drafts(self):
         st = Storage(Path(tempfile.mkdtemp()) / "t.db")
-        st.add_you("testchan", PostReceipt("b", 101, 990001, "pw"))
-        self.assertEqual(st.you_ids("testchan", "b", 101), {990001})
-        self.assertEqual(st.you_password("testchan", "b", 990001), "pw")
+        st.add_you("examplechan", PostReceipt("b", 101, 990001, "pw"))
+        self.assertEqual(st.you_ids("examplechan", "b", 101), {990001})
+        self.assertEqual(st.you_password("examplechan", "b", 990001), "pw")
         d = DraftPost("b", 101, text="rascunho", files=[DraftFile("/tmp/x.png", spoiler=True)])
-        st.save_draft("testchan", d)
-        back = st.load_draft("testchan", "b", 101)
+        st.save_draft("examplechan", d)
+        back = st.load_draft("examplechan", "b", 101)
         self.assertEqual(back.text, "rascunho")
         self.assertTrue(back.files[0].spoiler)
-        st.save_draft("testchan", DraftPost("b", 101))      # empty draft deletes it
-        self.assertIsNone(st.load_draft("testchan", "b", 101))
-        st.save_draft("testchan", DraftPost("tech", None, text="thread nova"))
-        self.assertEqual(st.load_draft("testchan", "tech", None).text, "thread nova")
-        st.clear_draft("testchan", "tech", None)
-        self.assertIsNone(st.load_draft("testchan", "tech", None))
+        st.save_draft("examplechan", DraftPost("b", 101))      # empty draft deletes it
+        self.assertIsNone(st.load_draft("examplechan", "b", 101))
+        st.save_draft("examplechan", DraftPost("tech", None, text="thread nova"))
+        self.assertEqual(st.load_draft("examplechan", "tech", None).text, "thread nova")
+        st.clear_draft("examplechan", "tech", None)
+        self.assertIsNone(st.load_draft("examplechan", "tech", None))
 
 
 if __name__ == "__main__":

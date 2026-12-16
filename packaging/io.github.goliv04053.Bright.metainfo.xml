@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.goliv04053.Bright</id>
+  <name>Bright</name>
+  <summary>Imageboard and forum browser</summary>
+  <summary xml:lang="pt_BR">Navegador de imageboards e fóruns</summary>
+  <summary xml:lang="es">Navegador de imageboards y foros</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <developer id="io.github.goliv04053">
+    <name>goliv04053</name>
+  </developer>
+  <description>
+    <p>Bright browses imageboards (4chan, vichan, lainchan, LynxChan, jschan, 2ch, futaba and more), Reddit, Hacker News, forums and archives with a native GNOME interface. Based on Chance, by Callum Moffat; written in Python with GTK 4 and libadwaita by Claude (Anthropic).</p>
+    <p xml:lang="pt_BR">O Bright navega em imageboards (4chan, vichan, lainchan, LynxChan, jschan, 2ch, futaba e outros), Reddit, Hacker News, fóruns e arquivos com uma interface nativa do GNOME. Baseado no Chance, de Callum Moffat; escrito em Python com GTK 4 e libadwaita pelo Claude (Anthropic).</p>
+    <p xml:lang="es">Bright navega por imageboards (4chan, vichan, lainchan, LynxChan, jschan, 2ch, futaba y más), Reddit, Hacker News, foros y archivos con una interfaz nativa de GNOME. Basado en Chance, de Callum Moffat; escrito en Python con GTK 4 y libadwaita por Claude (Anthropic).</p>
+  </description>
+  <url type="homepage">https://github.com/goliv04053/bright</url>
+  <url type="vcs-browser">https://github.com/goliv04053/bright</url>
+  <url type="bugtracker">https://github.com/goliv04053/bright/issues</url>
+  <url type="translate">https://github.com/goliv04053/bright/blob/main/TRANSLATING.md</url>
+  <url type="contribute">https://github.com/goliv04053/bright/blob/main/CONTRIBUTING.md</url>
+  <branding>
+    <color type="primary" scheme_preference="light">#9fd6a2</color>
+    <color type="primary" scheme_preference="dark">#2d5a31</color>
+  </branding>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>touch</control>
+  </supports>
+  <launchable type="desktop-id">io.github.goliv04053.Bright.desktop</launchable>
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-realistic">moderate</content_attribute>
+    <content_attribute id="sex-nudity">moderate</content_attribute>
+    <content_attribute id="language-profanity">intense</content_attribute>
+    <content_attribute id="social-chat">intense</content_attribute>
+  </content_rating>
+  <releases>
+    <release version="2.0.0" date="2026-12-16">
+      <description>
+        <p>The app is now called Bright, with its own identity, at the request of Chance's author. History, saved threads and preferences move over from the previous version on the first start. The list of known sites now ships with the app, and the testchan test server was removed. New icon: a light bulb whose glass is a globe.</p>
+      </description>
+    </release>
+    <release version="1.2.1" date="2026-12-15">
+      <description>
+        <p>Posting through the normal form (vichan, lainchan, jschan, LynxChan) works again. The documentation was revised and the app details now link to the source code, issues and translation guide.</p>
+      </description>
+    </release>
+    <release version="1.2.0" date="2026-12-15">
+      <description>
+        <p>The interface is available in English, Brazilian Portuguese and Spanish. It follows the system language, and the language can be chosen in Preferences. Dates and file sizes follow the chosen language.</p>
+      </description>
+    </release>
+    <release version="1.1.0" date="2026-12-15">
+      <description>
+        <p>Follows the GNOME Human Interface Guidelines: tab menu and overview, adaptive sidebar, banners and undo instead of dialogs, plain error messages, search inside threads and without accents, keyboard menus, screen reader names, high contrast, text zoom, catalogue as a list, row menus and an SVG icon from the original Chance artwork.</p>
+      </description>
+    </release>
+    <release version="1.0.0" date="2026-12-15">
+      <description>
+        <p>First release: reading, media, tabs, history, saved and watched threads, filters, posting, all of Chance's site types and archives, themes and preferences.</p>
+      </description>
+    </release>
+  </releases>
+</component>

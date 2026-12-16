@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import unittest
 
-from chance.models import Attachment, AttachmentType
+from bright.models import Attachment, AttachmentType
 from langs import InLanguage
 
 

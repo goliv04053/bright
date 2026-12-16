@@ -1,6 +1,6 @@
 """Run a test class in one interface language (most older tests check the
 Portuguese texts, which is also a check of pt_BR.po)."""
-from chance import i18n
+from bright import i18n
 
 
 class InLanguage:
