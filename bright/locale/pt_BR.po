@@ -52,7 +52,7 @@ msgstr "O site está fora do ar ou com problemas"
 msgid "The site answered with an error ({code})"
 msgstr "O site respondeu com um erro ({code})"
 
-#: bright/errors.py:43 bright/ui/window.py:696
+#: bright/errors.py:43 bright/ui/window.py:699
 msgid "No internet connection"
 msgstr "Sem conexão com a internet"
 
@@ -206,7 +206,7 @@ msgstr "({n} para você)"
 msgid "This kind of site is not supported yet: {type}"
 msgstr "Tipo de site ainda não suportado: {type}"
 
-#: bright/sites/base.py:121
+#: bright/sites/base.py:129
 msgid "Posting on this site is done through the site's page for now"
 msgstr "Postar neste site ainda é feito pela página do site"
 
@@ -384,115 +384,119 @@ msgid_plural "{n} images"
 msgstr[0] "{n} imagem"
 msgstr[1] "{n} imagens"
 
-#: bright/ui/catalog.py:203
+#: bright/ui/catalog.py:201
+msgid "Go to Board (Ctrl+K)"
+msgstr "Ir para board (Ctrl+K)"
+
+#: bright/ui/catalog.py:207
 msgid "New thread (Ctrl+N)"
 msgstr "Nova thread (Ctrl+N)"
 
-#: bright/ui/catalog.py:206
+#: bright/ui/catalog.py:210
 msgid "Search (Ctrl+F)"
 msgstr "Buscar (Ctrl+F)"
 
-#: bright/ui/catalog.py:208 bright/ui/thread.py:144
+#: bright/ui/catalog.py:212 bright/ui/thread.py:144
 msgid "Refresh (F5)"
 msgstr "Atualizar (F5)"
 
-#: bright/ui/catalog.py:214 bright/ui/shortcuts.py:39 bright/ui/shortcuts.py:57 bright/ui/thread.py:150 bright/ui/window.py:566
+#: bright/ui/catalog.py:218 bright/ui/shortcuts.py:40 bright/ui/shortcuts.py:58 bright/ui/thread.py:150 bright/ui/window.py:569
 msgid "Reload"
 msgstr "Recarregar"
 
-#: bright/ui/catalog.py:220
+#: bright/ui/catalog.py:224
 msgid "Sort By"
 msgstr "Ordenar por"
 
-#: bright/ui/catalog.py:222
+#: bright/ui/catalog.py:226
 msgid "Grid"
 msgstr "Grade"
 
-#: bright/ui/catalog.py:223
+#: bright/ui/catalog.py:227
 msgid "List"
 msgstr "Lista"
 
-#: bright/ui/catalog.py:224
+#: bright/ui/catalog.py:228
 msgid "Show As"
 msgstr "Mostrar como"
 
-#: bright/ui/catalog.py:226
+#: bright/ui/catalog.py:230
 msgid "Catalog menu"
 msgstr "Menu do catálogo"
 
-#: bright/ui/catalog.py:257
+#: bright/ui/catalog.py:261
 msgid "Search the catalog…"
 msgstr "Buscar no catálogo…"
 
-#: bright/ui/catalog.py:262
+#: bright/ui/catalog.py:266
 msgid "Search the archives (old posts and deleted threads)"
 msgstr "Buscar nos arquivos (posts antigos e threads apagadas)"
 
-#: bright/ui/catalog.py:277
+#: bright/ui/catalog.py:281
 msgid "Could not open the catalog"
 msgstr "Não foi possível abrir o catálogo"
 
-#: bright/ui/catalog.py:279
+#: bright/ui/catalog.py:283
 msgid "No threads found"
 msgstr "Nenhuma thread encontrada"
 
-#: bright/ui/catalog.py:289 bright/ui/catalog.py:307
+#: bright/ui/catalog.py:293 bright/ui/catalog.py:311
 msgid "Catalog threads"
 msgstr "Threads do catálogo"
 
-#: bright/ui/catalog.py:333
+#: bright/ui/catalog.py:337
 msgid "Thread created"
 msgstr "Thread criada"
 
-#: bright/ui/catalog.py:384 bright/ui/lists.py:90
+#: bright/ui/catalog.py:388 bright/ui/lists.py:90
 msgid "Open in New Tab"
 msgstr "Abrir em nova aba"
 
-#: bright/ui/catalog.py:385 bright/ui/lists.py:86 bright/ui/lists.py:96 bright/ui/lists.py:215 bright/ui/thread.py:456
+#: bright/ui/catalog.py:389 bright/ui/lists.py:86 bright/ui/lists.py:96 bright/ui/lists.py:215 bright/ui/thread.py:456
 msgid "Stop Watching"
 msgstr "Parar de vigiar"
 
-#: bright/ui/catalog.py:385 bright/ui/lists.py:86
+#: bright/ui/catalog.py:389 bright/ui/lists.py:86
 msgid "Watch"
 msgstr "Vigiar"
 
-#: bright/ui/catalog.py:386 bright/ui/lists.py:87 bright/ui/lists.py:97 bright/ui/lists.py:234 bright/ui/thread.py:537
+#: bright/ui/catalog.py:390 bright/ui/lists.py:87 bright/ui/lists.py:97 bright/ui/lists.py:234 bright/ui/thread.py:537
 msgid "Remove From Saved"
 msgstr "Remover dos salvos"
 
-#: bright/ui/catalog.py:386 bright/ui/lists.py:87 bright/ui/shortcuts.py:71
+#: bright/ui/catalog.py:390 bright/ui/lists.py:87 bright/ui/shortcuts.py:72
 msgid "Save"
 msgstr "Salvar"
 
-#: bright/ui/catalog.py:387
+#: bright/ui/catalog.py:391
 msgid "Hide Thread"
 msgstr "Esconder thread"
 
-#: bright/ui/catalog.py:388 bright/ui/lists.py:91 bright/ui/thread.py:154 bright/ui/thread.py:533 bright/ui/viewer.py:218 bright/ui/viewer.py:469
+#: bright/ui/catalog.py:392 bright/ui/lists.py:91 bright/ui/thread.py:154 bright/ui/thread.py:533 bright/ui/viewer.py:218 bright/ui/viewer.py:469
 msgid "Open in Browser"
 msgstr "Abrir no navegador"
 
-#: bright/ui/catalog.py:406 bright/ui/thread.py:478 bright/ui/window.py:877
+#: bright/ui/catalog.py:410 bright/ui/thread.py:478 bright/ui/window.py:898
 msgid "Watching the thread"
 msgstr "Vigiando a thread"
 
-#: bright/ui/catalog.py:409 bright/ui/thread.py:467 bright/ui/window.py:885
+#: bright/ui/catalog.py:413 bright/ui/thread.py:467 bright/ui/window.py:906
 msgid "Thread saved"
 msgstr "Thread salva"
 
-#: bright/ui/catalog.py:413
+#: bright/ui/catalog.py:417
 msgid "Thread hidden"
 msgstr "Thread escondida"
 
-#: bright/ui/catalog.py:413 bright/ui/prefs_pages.py:270 bright/ui/thread.py:576 bright/ui/window.py:851
+#: bright/ui/catalog.py:417 bright/ui/prefs_pages.py:270 bright/ui/thread.py:576 bright/ui/window.py:872
 msgid "Undo"
 msgstr "Desfazer"
 
-#: bright/ui/catalog.py:457 bright/ui/thread.py:428
+#: bright/ui/catalog.py:461 bright/ui/thread.py:428
 msgid "Could not refresh: {error}"
 msgstr "Não deu para atualizar: {error}"
 
-#: bright/ui/catalog.py:498
+#: bright/ui/catalog.py:502
 msgid "{n} hidden"
 msgid_plural "{n} hidden"
 msgstr[0] "{n} escondida"
@@ -538,7 +542,7 @@ msgstr "Nome e opções"
 msgid "Close (Esc). The draft is kept"
 msgstr "Fechar (Esc). O rascunho fica guardado"
 
-#: bright/ui/composer.py:150 bright/ui/shortcuts.py:53 bright/ui/thread.py:240 bright/ui/thread.py:522
+#: bright/ui/composer.py:150 bright/ui/shortcuts.py:54 bright/ui/thread.py:240 bright/ui/thread.py:522
 msgid "Reply"
 msgstr "Responder"
 
@@ -588,7 +592,7 @@ msgstr "Não foi possível enviar: {error}"
 msgid "Anti-spam question"
 msgstr "Pergunta anti-spam"
 
-#: bright/ui/composer.py:384 bright/ui/composer.py:432 bright/ui/thread.py:636 bright/ui/viewer.py:301 bright/ui/window.py:290
+#: bright/ui/composer.py:384 bright/ui/composer.py:432 bright/ui/thread.py:636 bright/ui/viewer.py:301 bright/ui/window.py:292
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -744,7 +748,7 @@ msgstr "(arquivada)"
 msgid "File deleted"
 msgstr "Arquivo apagado"
 
-#: bright/ui/preferences.py:20 bright/ui/shortcuts.py:16 bright/ui/window.py:117
+#: bright/ui/preferences.py:20 bright/ui/shortcuts.py:16 bright/ui/window.py:118
 msgid "Preferences"
 msgstr "Preferências"
 
@@ -1036,7 +1040,7 @@ msgstr "Fundo"
 msgid "Bars"
 msgstr "Barras"
 
-#: bright/ui/prefs_pages.py:129 bright/ui/shortcuts.py:43
+#: bright/ui/prefs_pages.py:129 bright/ui/shortcuts.py:44
 msgid "Text"
 msgstr "Texto"
 
@@ -1172,7 +1176,7 @@ msgstr "Limpar"
 msgid "Cache cleared"
 msgstr "Cache limpo"
 
-#: bright/ui/prefs_pages.py:250 bright/ui/shortcuts.py:35 bright/ui/window.py:133
+#: bright/ui/prefs_pages.py:250 bright/ui/shortcuts.py:36 bright/ui/window.py:134
 msgid "History"
 msgstr "Histórico"
 
@@ -1280,7 +1284,7 @@ msgstr "Buscar"
 msgid "Only in {board}"
 msgstr "Só em {board}"
 
-#: bright/ui/search.py:84 bright/ui/window.py:440
+#: bright/ui/search.py:84 bright/ui/window.py:443
 msgid "All boards"
 msgstr "Todos os boards"
 
@@ -1358,185 +1362,221 @@ msgstr "A busca falhou"
 msgid "General"
 msgstr "Geral"
 
-#: bright/ui/shortcuts.py:17 bright/ui/window.py:118
+#: bright/ui/shortcuts.py:17 bright/ui/window.py:119
 msgid "Keyboard Shortcuts"
 msgstr "Atalhos de teclado"
 
-#: bright/ui/shortcuts.py:18 bright/ui/window.py:275
+#: bright/ui/shortcuts.py:18 bright/ui/switcher.py:56 bright/ui/switcher.py:78
+msgid "Go to Board"
+msgstr "Ir para board"
+
+#: bright/ui/shortcuts.py:19 bright/ui/window.py:277
 msgid "Open Address"
 msgstr "Abrir endereço"
 
-#: bright/ui/shortcuts.py:19 bright/ui/window.py:122
+#: bright/ui/shortcuts.py:20 bright/ui/window.py:123
 msgid "Main Menu"
 msgstr "Menu principal"
 
-#: bright/ui/shortcuts.py:20
+#: bright/ui/shortcuts.py:21
 msgid "Quit"
 msgstr "Sair"
 
-#: bright/ui/shortcuts.py:22
+#: bright/ui/shortcuts.py:23
 msgid "Tabs"
 msgstr "Abas"
 
-#: bright/ui/shortcuts.py:23 bright/ui/window.py:59 bright/ui/window.py:113 bright/ui/window.py:160 bright/ui/window.py:503
+#: bright/ui/shortcuts.py:24 bright/ui/window.py:59 bright/ui/window.py:113 bright/ui/window.py:161 bright/ui/window.py:506
 msgid "New Tab"
 msgstr "Nova aba"
 
-#: bright/ui/shortcuts.py:24
+#: bright/ui/shortcuts.py:25
 msgid "Close Tab"
 msgstr "Fechar aba"
 
-#: bright/ui/shortcuts.py:25
+#: bright/ui/shortcuts.py:26
 msgid "Next Tab"
 msgstr "Próxima aba"
 
-#: bright/ui/shortcuts.py:26
+#: bright/ui/shortcuts.py:27
 msgid "Previous Tab"
 msgstr "Aba anterior"
 
-#: bright/ui/shortcuts.py:27
+#: bright/ui/shortcuts.py:28
 msgid "First / Last Tab"
 msgstr "Primeira / última aba"
 
-#: bright/ui/shortcuts.py:28
+#: bright/ui/shortcuts.py:29
 msgid "Go to Tab 1 to 9"
 msgstr "Ir para a aba 1 a 9"
 
-#: bright/ui/shortcuts.py:30 bright/ui/window.py:254
+#: bright/ui/shortcuts.py:31 bright/ui/window.py:256
 msgid "Sidebar"
 msgstr "Barra lateral"
 
-#: bright/ui/shortcuts.py:31
+#: bright/ui/shortcuts.py:32
 msgid "Show or Hide"
 msgstr "Mostrar ou esconder"
 
-#: bright/ui/shortcuts.py:32 bright/ui/window.py:126
+#: bright/ui/shortcuts.py:33 bright/ui/window.py:127
 msgid "Boards"
 msgstr "Boards"
 
-#: bright/ui/shortcuts.py:33
+#: bright/ui/shortcuts.py:34
 msgid "Watched Threads"
 msgstr "Threads vigiadas"
 
-#: bright/ui/shortcuts.py:34 bright/ui/window.py:131
+#: bright/ui/shortcuts.py:35 bright/ui/window.py:132
 msgid "Saved"
 msgstr "Salvos"
 
-#: bright/ui/shortcuts.py:37
+#: bright/ui/shortcuts.py:38
 msgid "Catalog"
 msgstr "Catálogo"
 
-#: bright/ui/shortcuts.py:38
+#: bright/ui/shortcuts.py:39
 msgid "Search the Catalog (or Just Start Typing)"
 msgstr "Buscar no catálogo (ou só começar a digitar)"
 
-#: bright/ui/shortcuts.py:40
+#: bright/ui/shortcuts.py:41
 msgid "New Thread"
 msgstr "Nova thread"
 
-#: bright/ui/shortcuts.py:41
+#: bright/ui/shortcuts.py:42
 msgid "Card Menu"
 msgstr "Menu do cartão"
 
-#: bright/ui/shortcuts.py:44
+#: bright/ui/shortcuts.py:45
 msgid "Larger Text"
 msgstr "Aumentar o texto"
 
-#: bright/ui/shortcuts.py:45
+#: bright/ui/shortcuts.py:46
 msgid "Smaller Text"
 msgstr "Diminuir o texto"
 
-#: bright/ui/shortcuts.py:46
+#: bright/ui/shortcuts.py:47
 msgid "Normal Text Size"
 msgstr "Tamanho normal do texto"
 
-#: bright/ui/shortcuts.py:48
+#: bright/ui/shortcuts.py:49
 msgid "Thread"
 msgstr "Thread"
 
-#: bright/ui/shortcuts.py:49 bright/ui/thread.py:149 bright/ui/thread.py:681
+#: bright/ui/shortcuts.py:50 bright/ui/thread.py:149 bright/ui/thread.py:681
 msgid "Search in Thread"
 msgstr "Buscar na thread"
 
-#: bright/ui/shortcuts.py:50
+#: bright/ui/shortcuts.py:51
 msgid "Next Result"
 msgstr "Próximo resultado"
 
-#: bright/ui/shortcuts.py:51
+#: bright/ui/shortcuts.py:52
 msgid "Previous Result"
 msgstr "Resultado anterior"
 
-#: bright/ui/shortcuts.py:52
+#: bright/ui/shortcuts.py:53
 msgid "Post Menu"
 msgstr "Menu do post"
 
-#: bright/ui/shortcuts.py:54
+#: bright/ui/shortcuts.py:55
 msgid "Send the Post"
 msgstr "Enviar o post"
 
-#: bright/ui/shortcuts.py:55
+#: bright/ui/shortcuts.py:56
 msgid "Close the Reply Box"
 msgstr "Fechar a caixa de resposta"
 
-#: bright/ui/shortcuts.py:56
+#: bright/ui/shortcuts.py:57
 msgid "Thread Media"
 msgstr "Mídia da thread"
 
-#: bright/ui/shortcuts.py:58
+#: bright/ui/shortcuts.py:59
 msgid "Save the Thread"
 msgstr "Salvar a thread"
 
-#: bright/ui/shortcuts.py:59
+#: bright/ui/shortcuts.py:60
 msgid "Back"
 msgstr "Voltar"
 
-#: bright/ui/shortcuts.py:61
+#: bright/ui/shortcuts.py:62
 msgid "Gallery"
 msgstr "Galeria"
 
-#: bright/ui/shortcuts.py:62
+#: bright/ui/shortcuts.py:63
 msgid "Previous / Next"
 msgstr "Anterior / próxima"
 
-#: bright/ui/shortcuts.py:63
+#: bright/ui/shortcuts.py:64
 msgid "First / Last"
 msgstr "Primeira / última"
 
-#: bright/ui/shortcuts.py:64
+#: bright/ui/shortcuts.py:65
 msgid "Zoom In / Out"
 msgstr "Mais / menos zoom"
 
-#: bright/ui/shortcuts.py:65
+#: bright/ui/shortcuts.py:66
 msgid "Actual Size / Fit"
 msgstr "Tamanho real / ajustar"
 
-#: bright/ui/shortcuts.py:66
+#: bright/ui/shortcuts.py:67
 msgid "Rotate"
 msgstr "Girar"
 
-#: bright/ui/shortcuts.py:67
+#: bright/ui/shortcuts.py:68
 msgid "Thumbnail Strip"
 msgstr "Faixa de miniaturas"
 
-#: bright/ui/shortcuts.py:68
+#: bright/ui/shortcuts.py:69
 msgid "Grid With All the Media"
 msgstr "Grade com toda a mídia"
 
-#: bright/ui/shortcuts.py:69
+#: bright/ui/shortcuts.py:70
 msgid "Sound On/Off"
 msgstr "Som liga/desliga"
 
-#: bright/ui/shortcuts.py:70
+#: bright/ui/shortcuts.py:71
 msgid "Fullscreen"
 msgstr "Tela cheia"
 
-#: bright/ui/shortcuts.py:72 bright/ui/viewer.py:216
+#: bright/ui/shortcuts.py:73 bright/ui/viewer.py:216
 msgid "Copy Image"
 msgstr "Copiar imagem"
 
-#: bright/ui/shortcuts.py:73 bright/ui/widgets.py:63 bright/ui/window.py:569
+#: bright/ui/shortcuts.py:74 bright/ui/widgets.py:63 bright/ui/window.py:572
 msgid "Close"
 msgstr "Fechar"
+
+#: bright/ui/switcher.py:35
+msgid "Open this board"
+msgstr "Abrir este board"
+
+#: bright/ui/switcher.py:46 bright/ui/switcher.py:47
+msgid "Favorite"
+msgstr "Favorito"
+
+#: bright/ui/switcher.py:65
+msgid "Search boards on all sites"
+msgstr "Buscar boards em todos os sites"
+
+#: bright/ui/switcher.py:66
+msgid "Search boards"
+msgstr "Buscar boards"
+
+#: bright/ui/switcher.py:76
+msgid "No Boards Found"
+msgstr "Nenhum board encontrado"
+
+#: bright/ui/switcher.py:77
+msgid "Try a different search"
+msgstr "Tente outra busca"
+
+#: bright/ui/switcher.py:79
+msgid "Type the name or title of a board on any of your sites"
+msgstr "Digite o nome ou o título de um board de qualquer um dos seus sites"
+
+#: bright/ui/switcher.py:84
+msgid "Loading boards…"
+msgstr "Carregando boards…"
 
 #: bright/ui/thread.py:72
 msgid "hidden by you"
@@ -1868,7 +1908,7 @@ msgstr "Detalhes"
 msgid "Error Details"
 msgstr "Detalhes do erro"
 
-#: bright/ui/widgets.py:73 bright/ui/window.py:218 bright/ui/window.py:696
+#: bright/ui/widgets.py:73 bright/ui/window.py:220 bright/ui/window.py:699
 msgid "Try Again"
 msgstr "Tentar de novo"
 
@@ -1885,108 +1925,109 @@ msgid "Switch site"
 msgstr "Trocar de site"
 
 #: bright/ui/window.py:114
+msgid "Go to Board…"
+msgstr "Ir para board…"
+
+#: bright/ui/window.py:115
 msgid "Open Address…"
 msgstr "Abrir endereço…"
 
-#: bright/ui/window.py:119
+#: bright/ui/window.py:120
 msgid "About Bright"
 msgstr "Sobre o Bright"
 
-#: bright/ui/window.py:128
+#: bright/ui/window.py:129
 msgid "Watched"
 msgstr "Vigiadas"
 
-#: bright/ui/window.py:198
+#: bright/ui/window.py:200
 msgid "Filter boards…"
 msgstr "Filtrar boards…"
 
-#: bright/ui/window.py:212
+#: bright/ui/window.py:214
 msgid "No boards found"
 msgstr "Nenhum board encontrado"
 
-#: bright/ui/window.py:213
+#: bright/ui/window.py:215
 msgid "Try another name"
 msgstr "Tente outro nome"
 
-#: bright/ui/window.py:216
+#: bright/ui/window.py:218
 msgid "No boards"
 msgstr "Sem boards"
 
-#: bright/ui/window.py:258
+#: bright/ui/window.py:260
 msgid "Show tabs"
 msgstr "Ver abas"
 
-#: bright/ui/window.py:276
+#: bright/ui/window.py:278
 msgid "Paste the address of a board or a thread from one of your sites"
 msgstr "Cole o endereço de um board ou de uma thread de um dos seus sites"
 
-#: bright/ui/window.py:291
+#: bright/ui/window.py:293
 msgid "Open"
 msgstr "Abrir"
 
-#: bright/ui/window.py:308
+#: bright/ui/window.py:310
 msgid "That address is not from any of your sites, so it was opened in the browser"
 msgstr "Esse endereço não é de nenhum dos seus sites; abri no navegador"
 
-#: bright/ui/window.py:310
+#: bright/ui/window.py:312
 msgid "That doesn't look like an address"
 msgstr "Isso não parece um endereço"
 
-#: bright/ui/window.py:356
+#: bright/ui/window.py:358
 msgid "Site not supported: {site}"
 msgstr "Site não suportado: {site}"
 
-#: bright/ui/window.py:438
+#: bright/ui/window.py:441
 msgid "Favorites"
 msgstr "Favoritos"
 
-#: bright/ui/window.py:488
+#: bright/ui/window.py:491
 msgid "Filter added (see Preferences > Filters)"
 msgstr "Filtro adicionado (veja em Preferências > Filtros)"
 
-#: bright/ui/window.py:564
+#: bright/ui/window.py:567
 msgid "Unpin"
 msgstr "Desafixar"
 
-#: bright/ui/window.py:564
+#: bright/ui/window.py:567
 msgid "Pin"
 msgstr "Fixar"
 
-#: bright/ui/window.py:565
+#: bright/ui/window.py:568
 msgid "Duplicate"
 msgstr "Duplicar"
 
-#: bright/ui/window.py:700
+#: bright/ui/window.py:703
 msgid "Verify"
 msgstr "Verificar"
 
-#: bright/ui/window.py:721
+#: bright/ui/window.py:724
 msgid "{site} asks for a browser check"
 msgstr "{site} pede uma verificação do navegador"
 
-#: bright/ui/window.py:721
+#: bright/ui/window.py:724
 msgid "The site"
 msgstr "O site"
 
-#: bright/ui/window.py:731
+#: bright/ui/window.py:734
 msgid "The site asks for a browser check; install webkitgtk6.0 to do it inside the app"
 msgstr "O site pede verificação no navegador; instale o webkitgtk6.0 para fazer isso no app"
 
-#: bright/ui/window.py:779 bright/ui/window.py:866
+#: bright/ui/window.py:800 bright/ui/window.py:887
 msgid "That site is no longer set up"
 msgstr "Esse site não está mais configurado"
 
-#: bright/ui/window.py:805
+#: bright/ui/window.py:826
 msgid "This thread has no media"
 msgstr "Esta thread não tem mídia"
 
-#: bright/ui/window.py:861
+#: bright/ui/window.py:882
 msgid "Stopped watching the thread"
 msgstr "Parou de vigiar a thread"
 
-#: bright/ui/window.py:898
+#: bright/ui/window.py:919
 msgid "Thread removed from saved"
 msgstr "Thread removida dos salvos"
-
-#~ msgid "Icon and banner: Claude (Anthropic), from Gabriel's design"
-#~ msgstr "Ícone e faixa: Claude (Anthropic), a partir do design do Gabriel"

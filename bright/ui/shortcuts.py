@@ -15,6 +15,7 @@ SECTIONS = [
     (N_("General"), [
         ("<Control>comma", N_("Preferences")),
         ("<Control>question", N_("Keyboard Shortcuts")),
+        ("<Control>k", N_("Go to Board")),
         ("<Control>l", N_("Open Address")),
         ("F10", N_("Main Menu")),
         ("<Control>q", N_("Quit")),

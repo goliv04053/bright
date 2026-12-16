@@ -6,7 +6,7 @@ in reading order with depth/parent kept for indentation. Read only."""
 from __future__ import annotations
 
 from html import unescape
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 from .. import net
 from ..models import Attachment, AttachmentType, Board, Post, Thread
@@ -66,13 +66,19 @@ class SiteReddit(Site):
     # --- boards ------------------------------------------------------------
     def get_boards(self):
         data = self._get("/subreddits/popular.json?limit=100")
-        out = []
-        for c in data["data"]["children"]:
-            d = c["data"]
-            out.append(Board(name=d["display_name"], title=d.get("title") or "",
-                             is_worksafe=not d.get("over18"),
-                             description=d.get("public_description") or ""))
-        return out
+        return [self._board(c["data"]) for c in data["data"]["children"]]
+
+    @staticmethod
+    def _board(d):
+        return Board(name=d["display_name"], title=d.get("title") or "", is_worksafe=not d.get("over18"),
+                     description=d.get("public_description") or "")
+
+    allows_any_board = True
+
+    def search_boards(self, query):
+        data = self._get("/subreddits/search.json?" + urlencode({"q": query, "limit": 25,
+                                                                 "typeahead_active": "true"}))
+        return [self._board(c["data"]) for c in data["data"]["children"]]
 
     # --- media -------------------------------------------------------------
     def _media(self, board, d, tid) -> list[Attachment]:
