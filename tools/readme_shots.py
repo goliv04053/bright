@@ -13,6 +13,10 @@ board). Without a thread number it picks the first thread that isn't pinned and 
 images and replies. It saves catalog-LANG.png, thread-LANG.png and posts-LANG.txt,
 the text of every post in the thread, so the screenshots can be checked before
 they go into the README. Copy the PNGs to docs/screenshots/LANG/.
+
+The catalog shows whatever is on the board right now. To leave a thread out of the
+catalog picture, hide it the way a user would: BRIGHT_HIDE=123,456 (thread numbers).
+The throwaway profile also has "Show 18+ boards" turned off.
 """
 import os
 import re
@@ -76,6 +80,9 @@ def main(site_key, board, thread_id):
     def on_activate(_a):
         w = app.window
         w.set_default_size(1300, 850)
+        w.settings["show_nsfw_boards"] = False
+        for tid in filter(None, os.environ.get("BRIGHT_HIDE", "").split(",")):
+            w.storage.set_thread_hidden(site_key, board, int(tid), True)
 
         def open_board():
             w.go_to_board(site_key, board)
