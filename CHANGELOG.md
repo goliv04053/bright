@@ -10,6 +10,14 @@ Fixes brought over from Chance name the Chance commit they come from.
 
 ## [Unreleased]
 
+### Added
+- **Go to Board** (Ctrl+K), after Chance's board switcher: a search over the boards of every
+  site you have, with results as you type, tolerance for typos, favorites and the most used
+  boards first, and Reddit's subreddit search. It also opens from the main menu and from the
+  board's name at the top of the catalog. Ctrl+Enter opens the board in a new tab.
+- `tools/readme_shots.py` takes the README screenshots from a real board, with a throwaway
+  profile.
+
 ## [2.0.0] - 2026-12-16
 
 ### Changed

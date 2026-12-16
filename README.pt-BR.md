@@ -77,6 +77,11 @@ Para gerar o AppImage, para rodar os testes e para mexer no código, veja
 ![Thread com imagens, IDs e respostas](docs/screenshots/pt_BR/thread.png)
 
 - Barra lateral com os boards do site, filtro e favoritos.
+- **Ir para board** (Ctrl+K, o menu principal ou um clique no nome do board no topo do catálogo)
+  busca os boards de todos os seus sites de uma vez, como a troca de board do Chance. Os resultados
+  aparecem enquanto você digita e perdoam uma letra errada ou faltando; favoritos e os boards que
+  você mais usa vêm primeiro. No Reddit também busca subreddits, e dá para abrir qualquer
+  subreddit pelo nome. Enter abre o board; Ctrl+Enter abre numa aba nova.
 - **Catálogo** em grade ou em lista (menu do catálogo > Mostrar como), com miniatura, assunto,
   trecho, respostas, imagens e página. Busca com Ctrl+F (ou só começar a digitar) e ordenação
   por bump, respostas, imagens, mais novas e mais antigas.
@@ -158,7 +163,8 @@ O app segue o guia de interface do GNOME (HIG):
 - Erros em linguagem simples, com o texto técnico no botão **Detalhes**; faixa de "Sem conexão"
   quando a rede cai; faixas para thread arquivada, apagada ou vinda de arquivo.
 - Janela de **atalhos de teclado** (Ctrl+?), F9 mostra ou esconde a barra lateral, F10 abre o
-  menu principal, Ctrl+L abre um endereço colado e Ctrl+, abre as Preferências.
+  menu principal, Ctrl+K vai para um board, Ctrl+L abre um endereço colado e Ctrl+, abre as
+  Preferências.
 - **Zoom do texto** com Ctrl++, Ctrl+− e Ctrl+0 (ou Ctrl+roda).
 - Nomes para o leitor de tela nos cards, nas miniaturas e nos selos; cores fixas e sem tema
   colorido no modo de alto contraste.
