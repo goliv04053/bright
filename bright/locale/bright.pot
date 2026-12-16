@@ -20,10 +20,6 @@ msgstr ""
 msgid "Claude (Anthropic), 2026, at Gabriel's request"
 msgstr ""
 
-#: bright/app.py:162
-msgid "Icon and banner: Claude (Anthropic), from Gabriel's design"
-msgstr ""
-
 #: bright/app.py:163
 msgid "Based on"
 msgstr ""

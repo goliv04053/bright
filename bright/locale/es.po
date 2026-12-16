@@ -20,10 +20,6 @@ msgstr "Navegador de imageboards, foros, Reddit y Hacker News, hecho para GNOME.
 msgid "Claude (Anthropic), 2026, at Gabriel's request"
 msgstr "Claude (Anthropic), 2026, a pedido de Gabriel"
 
-#: bright/app.py:162
-msgid "Icon and banner: Claude (Anthropic), from Gabriel's design"
-msgstr "Icono y banner: Claude (Anthropic), a partir del diseño de Gabriel"
-
 #: bright/app.py:163
 msgid "Based on"
 msgstr "Basado en"
@@ -1991,3 +1987,6 @@ msgstr "Dejaste de vigilar el hilo"
 #: bright/ui/window.py:898
 msgid "Thread removed from saved"
 msgstr "Hilo quitado de guardados"
+
+#~ msgid "Icon and banner: Claude (Anthropic), from Gabriel's design"
+#~ msgstr "Icono y banner: Claude (Anthropic), a partir del diseño de Gabriel"

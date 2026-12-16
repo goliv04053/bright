@@ -37,7 +37,7 @@ def sphere(r=900.0):
 
 
 svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
-  <!-- README banner, drawn for Bright from basic shapes. Free: GPL-3.0-or-later or CC-BY-SA-4.0, at your choice. -->
+  <!-- README banner, designed by Gabriel and Luis Felipe do Nascimento, drawn from basic shapes. Free: GPL-3.0-or-later or CC-BY-SA-4.0, at your choice. -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="{H}" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="{TOP}"/><stop offset="0.6" stop-color="#5a1a78"/>

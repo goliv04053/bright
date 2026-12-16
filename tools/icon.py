@@ -55,7 +55,7 @@ def bulb(color='#fff', big_star=(100, 27, 12)):
 
 def app_icon():
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <!-- Bright's icon, drawn for Bright from basic shapes. Free: GPL-3.0-or-later or CC-BY-SA-4.0, at your choice. -->
+  <!-- Bright's icon, designed by Gabriel and Luis Felipe do Nascimento, drawn from basic shapes. Free: GPL-3.0-or-later or CC-BY-SA-4.0, at your choice. -->
   <defs>
     <linearGradient id="bg" x1="0" y1="10" x2="0" y2="112" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="{TOP}"/><stop offset="1" stop-color="{BOTTOM}"/>
