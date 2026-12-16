@@ -75,6 +75,11 @@ To build the AppImage, run the tests or work on the code, see [CONTRIBUTING.md](
 ![A thread with images, poster IDs and replies](docs/screenshots/en/thread.png)
 
 - Sidebar with the site's boards, a filter and favorites.
+- **Go to Board** (Ctrl+K, the main menu, or a click on the board's name at the top of the
+  catalog) searches the boards of all your sites at once, like Chance's board switcher. Results
+  show up as you type and forgive a wrong or missing letter; favorites and the boards you use most
+  come first. On Reddit it also searches subreddits, and you can open any subreddit by name.
+  Enter opens the board, Ctrl+Enter opens it in a new tab.
 - **Catalog** as a grid or a list (catalog menu > Show As), with thumbnail, subject, excerpt,
   replies, images and page. Search with Ctrl+F (or just start typing) and sort by bump order,
   replies, images, newest and oldest.
@@ -159,7 +164,7 @@ The app follows the GNOME Human Interface Guidelines (HIG):
   connection" banner when the network drops; banners for archived, deleted or archive-copied
   threads.
 - **Keyboard shortcuts** window (Ctrl+?), F9 shows or hides the sidebar, F10 opens the main menu,
-  Ctrl+L opens a pasted address and Ctrl+, opens Preferences.
+  Ctrl+K goes to a board, Ctrl+L opens a pasted address and Ctrl+, opens Preferences.
 - **Text zoom** with Ctrl++, Ctrl+− and Ctrl+0 (or Ctrl+scroll).
 - Screen reader names on cards, thumbnails and badges; fixed colors and no colored theme in high
   contrast mode.

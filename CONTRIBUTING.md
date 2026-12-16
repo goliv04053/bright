@@ -120,8 +120,10 @@ The result is `Bright-x86_64.AppImage`, which uses the system's Python, GTK and 
 - Changed a behavior described in the README? Update both READMEs (English and Portuguese) in the
   same pull request.
 - Changed the look? Replace the README screenshots in `docs/screenshots/en/` and
-  `docs/screenshots/pt_BR/`. They come from `tests/drive11.py`, run once with `BRIGHT_LANG=en` and
-  once with `BRIGHT_LANG=pt_BR` (files `80-catalogo-*.png` and `81-thread-*.png`).
+  `docs/screenshots/pt_BR/`. They show a real, safe-for-work board (4chan's /po/, papercraft
+  and origami) and come from `tools/readme_shots.py`, which needs internet and uses a throwaway
+  profile. Run it with `BRIGHT_LANG=en`, then with `BRIGHT_LANG=pt_BR` and the same thread number,
+  and read the `posts-*.txt` it writes before using the pictures: nothing NSFW, gory or offensive.
 - Changed the icon? Edit `tools/icon.py` and run it, render the PNG sizes again, then run
   `python3 tools/banner.py` to redraw `docs/banner.svg` and render it to `docs/banner.png` (the
   steps are at the top of each script). Draw art yourself or use art under a free license, and
