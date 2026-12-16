@@ -18,6 +18,9 @@ Fixes brought over from Chance name the Chance commit they come from.
 - `tools/readme_shots.py` takes the README screenshots from a real board, with a throwaway
   profile.
 
+### Changed
+- The README screenshots now show a real board: 4chan's /po/ (papercraft and origami).
+
 ## [2.0.0] - 2026-12-16
 
 ### Changed

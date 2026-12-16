@@ -6,7 +6,7 @@
 
 Navegue em imageboards, fóruns, Reddit e Hacker News com um app nativo do GNOME.
 
-![Catálogo de um board em grade](docs/screenshots/pt_BR/catalog.png)
+![Catálogo do board de papercraft e origami do 4chan, em grade](docs/screenshots/pt_BR/catalog.png)
 
 O Bright é um app em GTK 4 + Libadwaita escrito em Python. Ele é baseado no
 [Chance](https://github.com/moffatman/chan), o navegador de imageboards feito em Flutter por
@@ -74,7 +74,7 @@ Para gerar o AppImage, para rodar os testes e para mexer no código, veja
 
 ### Ler
 
-![Thread com imagens, IDs e respostas](docs/screenshots/pt_BR/thread.png)
+![Thread de papercraft perguntando qual cola usar, com imagens e respostas](docs/screenshots/pt_BR/thread.png)
 
 - Barra lateral com os boards do site, filtro e favoritos.
 - **Ir para board** (Ctrl+K, o menu principal ou um clique no nome do board no topo do catálogo)
