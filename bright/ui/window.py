@@ -111,6 +111,7 @@ class BrightWindow(Adw.ApplicationWindow):
         menu = Gio.Menu()
         sec = Gio.Menu()
         sec.append(_("New Tab"), "win.new-tab")
+        sec.append(_("Go to Board…"), "win.switch-board")
         sec.append(_("Open Address…"), "win.open-location")
         menu.append_section(None, sec)
         sec = Gio.Menu()
@@ -177,6 +178,7 @@ class BrightWindow(Adw.ApplicationWindow):
             ("close-tab", lambda *_: self._close_current_tab(), ["<Control>w"]),
             ("toggle-sidebar", lambda *_: self.split.set_show_sidebar(not self.split.get_show_sidebar()), ["F9"]),
             ("open-location", lambda *_: self.ask_location(), ["<Control>l"]),
+            ("switch-board", lambda *_: self.show_board_switcher(), ["<Control>k"]),
             ("show-boards", lambda *_: self.show_side("boards"), ["<Control>1"]),
             ("show-watched", lambda *_: self.show_side("watched"), ["<Control>2"]),
             ("show-saved", lambda *_: self.show_side("saved"), ["<Control>3"]),
@@ -372,6 +374,7 @@ class BrightWindow(Adw.ApplicationWindow):
                 return
             self.boards = boards
             self.boards_by_name = {b.name: b for b in boards}
+            self.storage.cache_boards(site.key, boards)
             self._fill_boards()
             last = self.settings["current_board"].get(site.key)
             if open_last_board and last and last in self.boards_by_name:
@@ -746,10 +749,28 @@ class BrightWindow(Adw.ApplicationWindow):
         site = site or self.site
         self.settings["current_board"][site.key] = board
         self.settings.save()
+        self.storage.board_opened(site.key, board)
         tab = self.new_tab() if new_tab else None
         page = CatalogPage(self, site, board)
         (tab.get_child() if tab else self.nav).replace([page])
         self._select_board_row(board)
+
+    def show_board_switcher(self):
+        from .switcher import BoardSwitcher
+        BoardSwitcher(self).present(self)
+
+    def go_to_board(self, site_key, board, new_tab=False):
+        """Open a board of any configured site, switching the sidebar to that site."""
+        if self.site is None or self.site.key != site_key:
+            if site_key in self._site_keys:
+                with self.site_dd.handler_block(self._site_dd_handler):
+                    self.site_dd.set_selected(self._site_keys.index(site_key))
+            self.select_site(site_key, open_last_board=False)
+        site = self.site_for(site_key)
+        if site is None:
+            return
+        self.open_board(board, site, new_tab=new_tab)
+        self.show_content()
 
     def open_thread(self, site, board, thread_id, post_id=None, preview=None, new_tab=False):
         if new_tab:

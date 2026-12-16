@@ -30,6 +30,13 @@ def shot(widget, name):
     snap = Gtk.Snapshot()
     paintable.snapshot(snap, w, h)
     node = snap.to_node()
+    if node is None:  # nothing drawn yet (the widget is between frames): try once more
+        GLib.usleep(300_000)
+        while GLib.MainContext.default().iteration(False):
+            pass
+        snap = Gtk.Snapshot()
+        paintable.snapshot(snap, w, h)
+        node = snap.to_node()
     renderer = widget.get_native().get_renderer()
     tex = renderer.render_texture(node, None)
     path = os.path.join(OUT, name + ".png")
