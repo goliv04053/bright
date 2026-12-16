@@ -63,8 +63,16 @@ class Site:
         raise NotImplementedError
 
     # --- reading ---------------------------------------------------------
+    # Sites like Reddit can open any board by name, not only the listed ones.
+    allows_any_board = False
+
     def get_boards(self) -> list[Board]:
         raise NotImplementedError
+
+    def search_boards(self, query: str) -> list[Board]:
+        """Boards matching query that get_boards() doesn't list (Chance:
+        getBoardsForQuery). Most sites list them all, so the default is none."""
+        return []
 
     def get_catalog(self, board: str) -> list[Thread]:
         raise NotImplementedError

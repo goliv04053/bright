@@ -197,6 +197,10 @@ put(f"{RD}/subreddits/popular.json?limit=100&raw_json=1", {"data": {"children": 
     {"kind": "t5", "data": {"display_name": "gnome", "title": "GNOME", "over18": False,
                             "public_description": "O desktop GNOME"}},
     {"kind": "t5", "data": {"display_name": "linux", "title": "Linux", "over18": False}}]}})
+# Board switcher: Reddit's subreddit search
+put(f"{RD}/subreddits/search.json?q=fedora&limit=25&typeahead_active=true&raw_json=1", {"data": {"children": [
+    {"kind": "t5", "data": {"display_name": "Fedora", "title": "Fedora Linux", "over18": False}},
+    {"kind": "t5", "data": {"display_name": "FedoraSilverblue", "title": "Fedora Silverblue", "over18": False}}]}})
 put(f"{RD}/r/gnome/hot.json?limit=100&raw_json=1", {"data": {"children": [
     {"kind": "t3", "data": {"id": "abc12", "subreddit": "gnome", "title": "Meu tema", "author": "u1",
                             "created_utc": NOW - 500, "num_comments": 2, "score": 99, "is_self": False,

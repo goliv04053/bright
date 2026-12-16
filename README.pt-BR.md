@@ -6,7 +6,7 @@
 
 Navegue em imageboards, fóruns, Reddit e Hacker News com um app nativo do GNOME.
 
-![Catálogo de um board em grade](docs/screenshots/pt_BR/catalog.png)
+![Catálogo do board de papercraft e origami do 4chan, em grade](docs/screenshots/pt_BR/catalog.png)
 
 O Bright é um app em GTK 4 + Libadwaita escrito em Python. Ele é baseado no
 [Chance](https://github.com/moffatman/chan), o navegador de imageboards feito em Flutter por
@@ -74,9 +74,14 @@ Para gerar o AppImage, para rodar os testes e para mexer no código, veja
 
 ### Ler
 
-![Thread com imagens, IDs e respostas](docs/screenshots/pt_BR/thread.png)
+![Thread de papercraft perguntando qual cola usar, com imagens e respostas](docs/screenshots/pt_BR/thread.png)
 
 - Barra lateral com os boards do site, filtro e favoritos.
+- **Ir para board** (Ctrl+K, o menu principal ou um clique no nome do board no topo do catálogo)
+  busca os boards de todos os seus sites de uma vez, como a troca de board do Chance. Os resultados
+  aparecem enquanto você digita e perdoam uma letra errada ou faltando; favoritos e os boards que
+  você mais usa vêm primeiro. No Reddit também busca subreddits, e dá para abrir qualquer
+  subreddit pelo nome. Enter abre o board; Ctrl+Enter abre numa aba nova.
 - **Catálogo** em grade ou em lista (menu do catálogo > Mostrar como), com miniatura, assunto,
   trecho, respostas, imagens e página. Busca com Ctrl+F (ou só começar a digitar) e ordenação
   por bump, respostas, imagens, mais novas e mais antigas.
@@ -158,7 +163,8 @@ O app segue o guia de interface do GNOME (HIG):
 - Erros em linguagem simples, com o texto técnico no botão **Detalhes**; faixa de "Sem conexão"
   quando a rede cai; faixas para thread arquivada, apagada ou vinda de arquivo.
 - Janela de **atalhos de teclado** (Ctrl+?), F9 mostra ou esconde a barra lateral, F10 abre o
-  menu principal, Ctrl+L abre um endereço colado e Ctrl+, abre as Preferências.
+  menu principal, Ctrl+K vai para um board, Ctrl+L abre um endereço colado e Ctrl+, abre as
+  Preferências.
 - **Zoom do texto** com Ctrl++, Ctrl+− e Ctrl+0 (ou Ctrl+roda).
 - Nomes para o leitor de tela nos cards, nas miniaturas e nos selos; cores fixas e sem tema
   colorido no modo de alto contraste.

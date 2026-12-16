@@ -196,7 +196,11 @@ class CatalogPage(Adw.NavigationPage):
         b = window.boards_by_name.get(board)
         if b is not None and b.title:
             self.title_widget.set_subtitle(f"{b.title} · {site.name}")
-        header.set_title_widget(self.title_widget)
+        # Like Chance, the board's name in the header opens the board switcher
+        title_btn = Gtk.Button(child=self.title_widget, action_name="win.switch-board",
+                               tooltip_text=_("Go to Board (Ctrl+K)"))
+        title_btn.add_css_class("flat")
+        header.set_title_widget(title_btn)
         window.decorate_header(header)
 
         if site.supports_posting:
