@@ -9,14 +9,17 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from chance.models import AttachmentType  # noqa: E402
-from chance.sites import BUILTIN_SITES, make_site  # noqa: E402
-from chance.spans import make_spans, plain_text, quoted_ids, to_markup  # noqa: E402
+from bright.models import AttachmentType  # noqa: E402
+from bright.sites import BUILTIN_SITES, make_site  # noqa: E402
+from examplesite import EXAMPLECHAN  # noqa: E402
 
-FX = tempfile.mkdtemp(prefix="chance-fx-")
+EXAMPLE_SITES = {"examplechan": EXAMPLECHAN}
+from bright.spans import make_spans, plain_text, quoted_ids, to_markup  # noqa: E402
+
+FX = tempfile.mkdtemp(prefix="bright-fx-")
 subprocess.run([sys.executable, os.path.join(ROOT, "tests", "make_fixtures.py"), FX], check=True,
                capture_output=True)
-os.environ["CHANCE_FIXTURES"] = FX
+os.environ["BRIGHT_FIXTURES"] = FX
 os.environ["XDG_CACHE_HOME"] = os.path.join(FX, ".cache")
 
 
@@ -63,7 +66,7 @@ class SpanTests(unittest.TestCase):
 
 class SiteTests(unittest.TestCase):
     def check_site(self, key, board):
-        site = make_site(key, BUILTIN_SITES[key])
+        site = make_site(key, EXAMPLE_SITES.get(key) or BUILTIN_SITES[key])
         boards = site.get_boards()
         self.assertIn(board, [b.name for b in boards])
         catalog = site.get_catalog(board)
@@ -82,12 +85,12 @@ class SiteTests(unittest.TestCase):
                     self.assertIn(p.id, target.replied_by)
         return site, thread
 
-    def test_testchan(self):
-        site, thread = self.check_site("testchan", "tech")
+    def test_examplechan(self):
+        site, thread = self.check_site("examplechan", "tech")
         a = thread.posts[0].attachments[0]
         self.assertEqual(a.type, AttachmentType.IMAGE)
         self.assertTrue(a.url.endswith(".png") and "/tech/src/" in a.url)
-        self.assertEqual(site.web_url("tech", thread.id), f"https://boards.chance.surf/tech/res/{thread.id}.html")
+        self.assertEqual(site.web_url("tech", thread.id), f"https://boards.example.test/tech/res/{thread.id}.html")
 
     def test_4chan(self):
         site, thread = self.check_site("4chan", "g")
@@ -96,7 +99,7 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(site.web_url("g", 1, 2), "https://boards.4chan.org/g/thread/1#p2")
 
     def test_missing_thread(self):
-        from chance import net
+        from bright import net
         site = make_site("4chan", BUILTIN_SITES["4chan"])
         with self.assertRaises(net.HTTPError) as cm:
             site.get_thread("g", 1)
@@ -111,7 +114,7 @@ class MediaTests(unittest.TestCase):
     def test_download_progress_and_save_many(self):
         from pathlib import Path
 
-        from chance import net
+        from bright import net
         site = make_site("4chan", BUILTIN_SITES["4chan"])
         thread = site.get_thread("g", site.get_catalog("g")[1].id)
         items = [a for p in thread.posts for a in p.attachments
@@ -123,7 +126,7 @@ class MediaTests(unittest.TestCase):
 
         try:
             import gi  # noqa: F401
-            from chance.ui.viewer import save_many
+            from bright.ui.viewer import save_many
         except (ImportError, ValueError):
             self.skipTest("sem PyGObject")
         target = Path(tempfile.mkdtemp())

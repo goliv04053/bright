@@ -1,5 +1,5 @@
 """Draw the README banner, docs/banner.svg: the app icon and the name on soft, wavy
-bands that go from Chance's green to black.
+bands that go from green to black.
 
     python3 tools/banner.py
 
@@ -12,7 +12,7 @@ import os
 import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-icon = open(os.path.join(ROOT, 'chance/data/icons/hicolor/scalable/apps/io.github.goliv04053.Chance.svg')).read()
+icon = open(os.path.join(ROOT, 'bright/data/icons/hicolor/scalable/apps/io.github.goliv04053.Bright.svg')).read()
 inner = re.search(r'<svg[^>]*>(.*)</svg>', icon, re.S).group(1)
 inner = re.sub(r'<!--.*?-->', '', inner, flags=re.S)
 W, H = 1280, 360
@@ -46,8 +46,8 @@ for i in range(-1, N + 3):
     t = min(max(mid / W, 0), 1)
     bands.append(f'<path d="{d}" fill="{color(t)}"/>')
 svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
-  <!-- README banner: Chance logo (original art by Callum Moffat, GPL-3.0) and name on
-       slanted wavy bands going from Chance's green to black. -->
+  <!-- README banner: the app icon (for now Chance's original art by Callum Moffat, GPL-3.0)
+       and the name on slanted wavy bands going from green to black. -->
   <defs><clipPath id="c"><rect width="{W}" height="{H}" rx="28"/></clipPath>
     <linearGradient id="bgsoft" x1="0" y1="0" x2="{W}" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9fd6a2"/><stop offset="0.3" stop-color="#497c4a"/><stop offset="0.65" stop-color="#2d5a31"/><stop offset="1" stop-color="#0b160c"/></linearGradient>
     <filter id="soft" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="10"/></filter></defs>
@@ -56,7 +56,7 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewB
     <g filter="url(#soft)">{''.join(bands)}</g>
   </g>
   <svg x="90" y="60" width="240" height="240" viewBox="0 0 128 128">{inner}</svg>
-  <text x="380" y="226" font-family="Cantarell, Inter, sans-serif" font-weight="800" font-size="150" letter-spacing="-3" fill="#ffffff">Chance</text>
+  <text x="380" y="226" font-family="Cantarell, Inter, sans-serif" font-weight="800" font-size="150" letter-spacing="-3" fill="#ffffff">Bright</text>
 </svg>
 '''
 open(os.path.join(ROOT, 'docs/banner.svg'), 'w').write(svg)

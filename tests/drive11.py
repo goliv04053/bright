@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Interface languages: the same screens in English, Portuguese and Spanish,
-and the language choice in Preferences. The language comes from CHANCE_LANG.
+and the language choice in Preferences. The language comes from BRIGHT_LANG.
 
-CHANCE_LANG=es CHANCE_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive11.py OUTDIR
+BRIGHT_LANG=es BRIGHT_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive11.py OUTDIR
 """
 import os
 import sys
@@ -17,8 +17,8 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib  # noqa: E402
 
-from chance import i18n  # noqa: E402
-from chance.app import ChanceApp  # noqa: E402
+from bright import i18n  # noqa: E402
+from bright.app import BrightApp  # noqa: E402
 from drive import shot  # noqa: E402
 
 errors = []
@@ -40,7 +40,7 @@ def check(cond, msg):
 
 
 def main():
-    app = ChanceApp()
+    app = BrightApp()
     steps = []
     state = {}
 
@@ -83,7 +83,7 @@ def main():
             sizes = [a.size_label for p in page.thread.posts for a in p.attachments if a.size_in_bytes]
             print("tamanhos:", sizes[:3])
             check(sizes and EXPECT["sep"] in sizes[0].split(" ")[0], "separador decimal do idioma")
-            from chance import util
+            from bright import util
             when = util.post_time(page.thread.posts[0].time)
             print("hora:", when)
             check(EXPECT["ago"] in when, "tempo relativo no idioma")
@@ -91,7 +91,7 @@ def main():
         step(400, lambda: shot(w, f"81-thread-{LANG}"))
 
         def prefs():
-            from chance.ui.preferences import PreferencesDialog
+            from bright.ui.preferences import PreferencesDialog
             dlg = PreferencesDialog(w)
             state["dlg"] = dlg
             dlg.present(w)

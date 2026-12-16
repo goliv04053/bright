@@ -3,7 +3,7 @@
 """HIG pass, part 4 (content and details): catalogue as a list, menus on the
 rows of Watched/Saved/History, middle click for a new tab, texts, app icon.
 
-CHANCE_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive10.py OUTDIR
+BRIGHT_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive10.py OUTDIR
 """
 import os
 import sys
@@ -17,7 +17,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from chance.app import ChanceApp  # noqa: E402
+from bright.app import BrightApp  # noqa: E402
 from drive import shot  # noqa: E402
 
 errors = []
@@ -46,7 +46,7 @@ def popovers(root):
 
 
 def main():
-    app = ChanceApp()
+    app = BrightApp()
     steps = []
     state = {}
 
@@ -157,8 +157,8 @@ def main():
             state["hrow"].menu_popover.popdown()
             from gi.repository import Gtk as G
             theme = G.IconTheme.get_for_display(w.get_display())
-            check(theme.has_icon("io.github.goliv04053.Chance"), "ícone do app encontrado")
-            check(theme.has_icon("io.github.goliv04053.Chance-symbolic"), "ícone simbólico encontrado")
+            check(theme.has_icon("io.github.goliv04053.Bright"), "ícone do app encontrado")
+            check(theme.has_icon("io.github.goliv04053.Bright-symbolic"), "ícone simbólico encontrado")
             app.activate_action("about", None)
         step(300, about)
 

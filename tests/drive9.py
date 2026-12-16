@@ -5,7 +5,7 @@ catalogue ignoring accents, "no results" states in the sidebar, search inside
 a thread, Shift+F10 menus, card icons and spoken names, text zoom, high
 contrast colours.
 
-CHANCE_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive9.py OUTDIR
+BRIGHT_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive9.py OUTDIR
 """
 import os
 import sys
@@ -19,8 +19,8 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
-from chance.app import ChanceApp  # noqa: E402
-from chance.util import fold  # noqa: E402
+from bright.app import BrightApp  # noqa: E402
+from bright.util import fold  # noqa: E402
 from drive import shot  # noqa: E402
 
 errors = []
@@ -49,7 +49,7 @@ def popovers(root):
 
 
 def main():
-    app = ChanceApp()
+    app = BrightApp()
     steps = []
     state = {}
 
@@ -240,14 +240,14 @@ def main():
 
         def high_contrast():
             Adw.StyleManager.get_high_contrast = lambda self: True
-            from chance.ui import post
+            from bright.ui import post
             check(post.header_colors() == {}, "alto contraste tira as cores fixas do cabeçalho")
             app._style_changed()
         step(300, high_contrast)
         step(800, lambda: shot(w, "67-alto-contraste-cores"))
 
         def shortcuts_win():
-            from chance.ui import shortcuts
+            from bright.ui import shortcuts
             win = shortcuts.show(w)
             state["sw"] = win
         step(300, shortcuts_win)

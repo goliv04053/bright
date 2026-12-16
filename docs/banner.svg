@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360">
-  <!-- README banner: Chance logo (original art by Callum Moffat, GPL-3.0) and name on
-       slanted wavy bands going from Chance's green to black. -->
+  <!-- README banner: the app icon (for now Chance's original art by Callum Moffat, GPL-3.0)
+       and the name on slanted wavy bands going from green to black. -->
   <defs><clipPath id="c"><rect width="1280" height="360" rx="28"/></clipPath>
     <linearGradient id="bgsoft" x1="0" y1="0" x2="1280" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9fd6a2"/><stop offset="0.3" stop-color="#497c4a"/><stop offset="0.65" stop-color="#2d5a31"/><stop offset="1" stop-color="#0b160c"/></linearGradient>
     <filter id="soft" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="10"/></filter></defs>
@@ -29,5 +29,5 @@
     </g>
   </g>
 </svg>
-  <text x="380" y="226" font-family="Cantarell, Inter, sans-serif" font-weight="800" font-size="150" letter-spacing="-3" fill="#ffffff">Chance</text>
+  <text x="380" y="226" font-family="Cantarell, Inter, sans-serif" font-weight="800" font-size="150" letter-spacing="-3" fill="#ffffff">Bright</text>
 </svg>
