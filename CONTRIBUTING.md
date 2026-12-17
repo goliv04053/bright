@@ -5,6 +5,9 @@ sending changes. To translate the interface, see [TRANSLATING.md](TRANSLATING.md
 
 ## Set up
 
+On Debian:
+
+```
 On Fedora:
 
 ```sh
