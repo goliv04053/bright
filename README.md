@@ -178,13 +178,6 @@ The app follows the GNOME Human Interface Guidelines (HIG):
 The app starts on **4chan**. In Preferences > Sites you can add sites from the list that ships
 with the app, or one by hand, and switch sites with the selector at the top of the sidebar.
 
-### I used the app when it was called "Chance for GNOME". Where is my data?
-
-Version 2.0.0 renamed the app to Bright at the request of Chance's author. The first time Bright
-opens, it copies your settings, history, saved threads and watched threads from the old
-`chance-gtk` folders into the new `bright` folders. The old folders are left as they were; you can
-delete them once you have checked that everything is there.
-
 ### Why do some sites open their own page for posting?
 
 Some sites (4chan, sites with hCaptcha, reCAPTCHA or Cloudflare Turnstile) only accept a captcha
