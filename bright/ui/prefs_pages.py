@@ -20,6 +20,7 @@ THEME_KEYS = ["system"] + list(themes.THEMES) + ["custom"]
 THEME_NAMES = ([N_("Adwaita (GNOME default)")] + [t.name for t in themes.THEMES.values()] + [N_("Custom")])
 CARD_SIZES = [(150, NC_("cards", "Small")), (190, NC_("cards", "Medium")), (240, NC_("cards", "Large"))]
 THUMB_SIZES = [(90, NC_("thumbnails", "Small")), (120, NC_("thumbnails", "Medium")), (170, NC_("thumbnails", "Large"))]
+THREAD_LAYOUTS = [("linear", NC_("layout", "Linear")), ("tree", NC_("layout", "Tree"))]
 HISTORY_DAYS = [(0, N_("Forever")), (7, N_("1 week")), (30, N_("1 month")), (90, N_("3 months")), (365, N_("1 year"))]
 
 
@@ -179,6 +180,21 @@ def appearance_page(dlg) -> Adw.PreferencesPage:
     g3.add(_switch(dlg, "hide_default_names", _("Hide the default name"),
                    _("Hides “Anonymous” and the like; names and tripcodes stay"), refresh))
     g3.add(_switch(dlg, "hide_spoilers", _("Hide spoiler images"), _("They stay blurred until opened"), refresh))
+
+    # Chance's tree mode (lib/pages/settings/appearance.dart, "Thread layout")
+    g4 = Adw.PreferencesGroup(title=_("Thread Layout"),
+                              description=_("In a tree, each reply sits under the post it answers. Reddit and "
+                                            "Hacker News always use a tree."))
+    page.add(g4)
+    g4.add(_Combo(dlg, "thread_layout", THREAD_LAYOUTS, _("Layout of new threads"),
+                  _("Change one thread from its menu")))
+    g4.add(_switch(dlg, "tree_hide_nested", _("Hide nested replies at first"),
+                   _("Only the top-level posts show; open their replies with the arrow")))
+    g4.add(_switch(dlg, "tree_collapsed_show_body", _("Collapsed posts show their text"), on_change=refresh))
+    g4.add(_switch(dlg, "tree_replies_to_op_top_level", _("Replies to the OP at the top level"),
+                   _("Otherwise they go under the OP"), refresh))
+    g4.add(_switch(dlg, "tree_new_at_bottom", _("New replies at the bottom"),
+                   _("Replies that arrive while you read stay below the tree until you refresh")))
     return page
 
 

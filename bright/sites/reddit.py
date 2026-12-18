@@ -40,6 +40,8 @@ class SiteReddit(Site):
     type = "reddit"
     span_format = "reddit"
 
+    has_comment_tree = True
+
     def __init__(self, key, data):
         super().__init__(key, data)
         self.base_url = data.get("baseUrl", "www.reddit.com")

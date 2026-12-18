@@ -39,6 +39,7 @@ CSS = """
 .bright-filtered { border-left: 4px solid @accent_color; }
 .bright-post.bright-nested { border-left: 2px solid alpha(@borders, 0.9); padding-left: 8px; }
 .bright-hidden-stub { opacity: 0.6; }
+.bright-collapse { min-width: 24px; min-height: 24px; padding: 0; margin: -4px 0; }
 .bright-new-marker { color: @accent_color; font-weight: bold; font-size: 0.85em; }
 .bright-strip-item { padding: 2px; border-radius: 6px; border: 2px solid transparent; }
 .bright-strip-current { border-color: @accent_color; }

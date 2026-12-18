@@ -65,6 +65,8 @@ class Site:
     # --- reading ---------------------------------------------------------
     # Sites like Reddit can open any board by name, not only the listed ones.
     allows_any_board = False
+    # Reddit and Hacker News: comments carry their parent, so threads are always trees.
+    has_comment_tree = False
 
     def get_boards(self) -> list[Board]:
         raise NotImplementedError

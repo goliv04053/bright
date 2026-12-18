@@ -50,7 +50,8 @@ class PreferencesDialog(Adw.PreferencesDialog):
         add.add(manual)
 
         from .prefs_pages import appearance_page, behaviour_groups, data_page
-        self.add(appearance_page(self))
+        self.appearance = appearance_page(self)
+        self.add(self.appearance)
         view = Adw.PreferencesPage(title=_("Behavior"), icon_name="preferences-system-symbolic")
         self.add(view)
         g = Adw.PreferencesGroup(title=_("Content"))
