@@ -15,6 +15,12 @@ Fixes brought over from Chance name the Chance commit they come from.
   site you have, with results as you type, tolerance for typos, favorites and the most used
   boards first, and Reddit's subreddit search. It also opens from the main menu and from the
   board's name at the top of the catalog. Ctrl+Enter opens the board in a new tab.
+- **Tree mode** for threads, after Chance's: from the thread menu (Show as Tree) or for every new
+  thread in Preferences > Appearance > Thread Layout. Each reply sits under the post it answers;
+  the arrow next to a post hides its replies and shows how many there are. Each thread remembers
+  its layout and hidden branches. Four options from Chance: hide nested replies at first, show
+  the text of collapsed posts, replies to the OP at the top level, and new replies at the bottom
+  until you refresh. Reddit and Hacker News comments can now be collapsed too.
 - `tools/readme_shots.py` takes the README screenshots from a real board, with a throwaway
   profile.
 

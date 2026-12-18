@@ -149,10 +149,22 @@ class PostWidget(Gtk.Box):
         self.set_margin_start(12)
         self.set_margin_end(12)
 
-        self.header = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR)
+        self.header = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, hexpand=True)
         self.header.add_css_class("caption")
         self.header.connect("activate-link", self._on_link)
-        self.append(self.header)
+        # Tree mode: a button before the header collapses the replies under the post
+        self.header_row = Gtk.Box(spacing=4)
+        self.collapse_btn = Gtk.Button(visible=False, valign=Gtk.Align.CENTER)
+        self.collapse_btn.add_css_class("flat")
+        self.collapse_btn.add_css_class("circular")
+        self.collapse_btn.add_css_class("bright-collapse")
+        self.collapse_btn.connect("clicked", self._on_collapse)
+        self.header_row.append(self.collapse_btn)
+        # same width as the button, so posts without replies line up in a tree
+        self.collapse_spacer = Gtk.Box(width_request=24, visible=False)
+        self.header_row.append(self.collapse_spacer)
+        self.header_row.append(self.header)
+        self.append(self.header_row)
 
         # media beside the text for one attachment, above it for several
         self.content = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
@@ -195,26 +207,41 @@ class PostWidget(Gtk.Box):
         self.add_controller(long_press)
 
         self.post = None
+        self.row = None
         if post is not None:
             self.bind(post)
 
-    def bind(self, post: Post) -> None:
+    def bind(self, post: Post, row=None) -> None:
+        """row: the tree.Row when the thread is shown as a tree."""
         self.post = post
+        self.row = row
         ctx = self.ctx
-        self.set_margin_start(12 + (0 if self.in_popover else min(post.depth, 8) * 16))
-        if post.depth and not self.in_popover:
+        depth = 0 if self.in_popover else (row.depth if row is not None else post.depth)
+        self.set_margin_start(12 + min(depth, 8) * 16)
+        has_kids = row is not None and row.n_children > 0 and not self.in_popover
+        self.collapse_btn.set_visible(has_kids)
+        self.collapse_spacer.set_visible(row is not None and not has_kids and not self.in_popover)
+        collapsed = has_kids and row.collapsed
+        if has_kids:
+            self.collapse_btn.set_icon_name("pan-end-symbolic" if collapsed else "pan-down-symbolic")
+            tip = (ngettext("Show {n} reply", "Show {n} replies", row.n_descendants) if collapsed
+                   else ngettext("Hide {n} reply", "Hide {n} replies", row.n_descendants)).format(n=row.n_descendants)
+            self.collapse_btn.set_tooltip_text(tip)
+            self.collapse_btn.update_property([Gtk.AccessibleProperty.LABEL], [tip])
+            self.collapse_btn.update_state([Gtk.AccessibleState.EXPANDED], [int(not collapsed)])
+        if depth and not self.in_popover:
             self.add_css_class("bright-nested")
         else:
             self.remove_css_class("bright-nested")
         reason = None if self.in_popover else getattr(ctx, "hidden_reason", lambda p: None)(post)
         self.stub.set_visible(reason is not None)
-        for w in (self.header, self.content, self.replies_btn):
+        for w in (self.header_row, self.content, self.replies_btn):
             w.set_visible(reason is None)
         if reason is not None:
             self.stub_label.set_label(_("No. {id} hidden ({reason})").format(id=post.id, reason=reason))
             return
         # page marker of a forum thread (pages not loaded): only the text
-        self.header.set_visible(post.id > 0)
+        self.header_row.set_visible(post.id > 0)
         fres = getattr(ctx, "filter_result", lambda p: None)(post)
         if fres is not None and fres.highlight is not None:
             self.add_css_class("bright-filtered")
@@ -251,6 +278,9 @@ class PostWidget(Gtk.Box):
         parts.append(f'<span foreground="{pal.dim}">{escape(post_time(post.time))}</span>')
         parts.append(f'<a href="post:{post.id}"><span foreground="{pal.dim}" underline="none">'
                      + _("No. {id}").format(id=post.id) + '</span></a>')
+        if collapsed:
+            parts.append(fg(col.get("accent"), "<b>" + ngettext("+{n} reply", "+{n} replies", row.n_descendants)
+                            .format(n=row.n_descendants) + "</b>"))
         if post.is_op and thread is not None:
             if thread.is_sticky:
                 parts.append(f'<span foreground="{pal.dim}">' + _("(pinned)") + "</span>")
@@ -296,6 +326,12 @@ class PostWidget(Gtk.Box):
         self.body.set_visible(bool(markup.strip()))
 
         n = len(post.replied_by)
+        if collapsed and not prefs.get("tree_collapsed_show_body"):
+            # Chance: collapsed posts show only their header unless "Collapsed posts show body"
+            self.content.set_visible(False)
+            self.replies_btn.set_visible(False)
+            return
+        self.content.set_visible(True)
         self.replies_btn.set_visible(n > 0)
         if n:
             self.replies_btn.set_label(ngettext("{n} reply", "{n} replies", n).format(n=n))
@@ -316,6 +352,10 @@ class PostWidget(Gtk.Box):
     def _on_link(self, label, uri):
         self.ctx.on_link(uri, label)
         return True
+
+    def _on_collapse(self, *_):
+        if self.row is not None and hasattr(self.ctx, "toggle_collapse"):
+            self.ctx.toggle_collapse(self.row)
 
     def _on_replies(self, *_):
         if self.post is not None:

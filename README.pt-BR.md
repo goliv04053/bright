@@ -88,6 +88,11 @@ Para gerar o AppImage, para rodar os testes e para mexer no código, veja
 - **Thread** com nomes, IDs coloridos, bandeiras, horário relativo, imagens ao lado do texto,
   greentext, spoilers, código, links, citações com (OP) e lista de respostas. Clicar numa citação
   mostra o post citado num balão; uma citação para outra thread abre essa thread.
+- **Modo árvore** (menu da thread > Mostrar como árvore), como no Chance: cada resposta fica
+  embaixo do post que ela responde, com uma linha para cada nível. A seta ao lado do post esconde
+  ou mostra as respostas dele, e um galho escondido diz quantas respostas tem. O app lembra a
+  escolha e os galhos escondidos de cada thread. Ir para um post escondido abre o galho dele.
+  Reddit e Hacker News sempre aparecem em árvore.
 - **Busca dentro da thread**: Ctrl+F, Ctrl+G vai ao próximo resultado e Shift+Ctrl+G ao anterior.
 - Atualização automática da thread aberta (a cada 60 s, por padrão). Ao voltar numa thread, ela
   abre no primeiro post novo, marcado com "● novos".
@@ -145,7 +150,9 @@ Para gerar o AppImage, para rodar os testes e para mexer no código, veja
 - **Aparência**: idioma; temas do Chance (Chance claro e escuro, Yotsuba, Yotsuba B, Tomorrow,
   Photon), Adwaita seguindo o sistema (ou forçado claro ou escuro) ou um **tema próprio**; tamanho
   do texto; tamanho das miniaturas e dos cards; data absoluta ou relativa; mostrar ou esconder
-  IDs, bandeiras e nomes padrão ("Anonymous").
+  IDs, bandeiras e nomes padrão ("Anonymous"); o layout das threads novas (linear ou árvore) e as
+  opções da árvore: esconder respostas aninhadas no início, mostrar o texto dos posts recolhidos,
+  respostas ao OP no primeiro nível e respostas novas no fim até você atualizar.
 - **Comportamento**: sites +18, atualização da thread, vigia, vídeos em loop, som, pasta fixa para
   salvar, nome padrão ao postar, vigiar ao postar.
 - **Dados**: espaço do cache e botão de limpar, por quanto tempo guardar o histórico, apagar o
