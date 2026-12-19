@@ -39,6 +39,8 @@ class SiteHackerNews(Site):
     span_format = "hackernews"
     catalog_size = 30
 
+    has_comment_tree = True
+
     def __init__(self, key, data):
         super().__init__(key, data)
         self.base_url = data.get("baseUrl", "news.ycombinator.com")

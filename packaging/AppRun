@@ -31,4 +31,4 @@ Ubuntu/Debian: sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1"
 fi
 
 export BRIGHT_APPDIR="$HERE"
-exec "$PY" -s -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from bright.migrate import migrate; migrate(); from bright.app import main; sys.exit(main(["bright"] + sys.argv[1:]))' "$APPCODE" "$@"
+exec "$PY" -s -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from bright.app import main; sys.exit(main(["bright"] + sys.argv[1:]))' "$APPCODE" "$@"

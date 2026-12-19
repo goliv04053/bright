@@ -86,6 +86,11 @@ To build the AppImage, run the tests or work on the code, see [CONTRIBUTING.md](
 - **Thread** with names, colored poster IDs, flags, relative times, images next to the text,
   greentext, spoilers, code, links, quotes marked (OP) and the list of replies. Clicking a quote
   shows the quoted post in a popover; a quote to another thread opens that thread.
+- **Tree mode** (thread menu > Show as Tree), after Chance's: each reply sits under the post it
+  answers, with a line for each level. The arrow next to a post hides or shows its replies, and a
+  hidden branch says how many replies it holds. The app remembers the choice and the hidden
+  branches of each thread. Going to a hidden post opens its branch. Reddit and Hacker News always
+  show a tree.
 - **Search in the thread**: Ctrl+F, then Ctrl+G for the next result and Shift+Ctrl+G for the
   previous one.
 - The open thread refreshes by itself (every 60 s by default). When you come back to a thread, it
@@ -144,7 +149,9 @@ To build the AppImage, run the tests or work on the code, see [CONTRIBUTING.md](
 - **Appearance**: language; Chance's themes (Chance Light and Dark, Yotsuba, Yotsuba B, Tomorrow,
   Photon), Adwaita following the system (or forced light or dark) or a **custom theme**; text
   size; thumbnail and card sizes; absolute or relative dates; show or hide poster IDs, flags and
-  default names ("Anonymous").
+  default names ("Anonymous"); the layout of new threads (linear or tree) and the tree options:
+  hide nested replies at first, show the text of hidden posts, replies to the OP at the top level,
+  and new replies at the bottom until you refresh.
 - **Behavior**: 18+ boards, thread refresh, the thread watcher, looping videos, sound, a fixed
   folder for saving, default name when posting, watching threads you post in.
 - **Data**: cache size and a button to clear it, how long to keep history, deleting history,

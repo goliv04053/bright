@@ -10,7 +10,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 
-from .. import errors, filters, net  # noqa: E402
+from .. import errors, filters, net, tree as treelib  # noqa: E402
 from ..models import Thread  # noqa: E402
 from ..spans import plain_text  # noqa: E402
 from ..util import fold  # noqa: E402
@@ -20,9 +20,10 @@ from ..i18n import _, ngettext  # noqa: E402
 
 
 class Boxed(GObject.Object):
-    def __init__(self, value):
+    def __init__(self, value, row=None):
         super().__init__()
         self.value = value
+        self.row = row          # tree.Row in tree mode, else None
 
 
 class ThreadContext:
@@ -86,6 +87,9 @@ class ThreadContext:
         self.page.revealed.add(post.id)
         self.page.rebind_post(post.id)
 
+    def toggle_collapse(self, row):
+        self.page.toggle_collapse(row.path)
+
     def post_menu(self, post, widget, x, y):
         self.page.show_post_menu(post, widget, x, y)
 
@@ -134,7 +138,16 @@ class ThreadPage(Adw.NavigationPage):
         st = window.storage.get(site.key, board, thread_id)
         self.prior_seen = st.last_seen_post if st else None
         self._auto_timer = None
+        self._auto_reload = False
         self.ctx = ThreadContext(self)
+        # Tree layout (Chance's tree mode), remembered per thread
+        self._tree_key = f"tree:{site.key}/{board}/{thread_id}"
+        tstate = window.storage.get_value(self._tree_key) or {}
+        self.use_tree = site.has_comment_tree or tstate.get("tree", window.settings["thread_layout"] == "tree")
+        self.collapsed: set[tuple[int, ...]] = {tuple(c) for c in tstate.get("collapsed", [])}
+        self._collapse_initialised = "collapsed" in tstate
+        self.tree_boundary = None
+        self.tree = None
 
         tv = Adw.ToolbarView()
         header = Adw.HeaderBar()
@@ -146,6 +159,10 @@ class ThreadPage(Adw.NavigationPage):
         header.pack_end(window.wide_only(refresh))
         menu = Gio.Menu()
         sec = Gio.Menu()
+        if not site.has_comment_tree:
+            sec.append(_("Show as Tree"), "thread.tree")
+            menu.append_section(None, sec)
+            sec = Gio.Menu()
         sec.append(_("Search in Thread"), "thread.search")
         sec.append(_("Reload"), "thread.reload")
         sec.append(_("Save or Remove From Saved"), "thread.save")
@@ -185,6 +202,9 @@ class ThreadPage(Adw.NavigationPage):
             act = Gio.SimpleAction.new(name, None)
             act.connect("activate", cb)
             group.add_action(act)
+        tree_act = Gio.SimpleAction.new_stateful("tree", None, GLib.Variant.new_boolean(self.use_tree))
+        tree_act.connect("change-state", self._on_tree_toggled)
+        group.add_action(tree_act)
         self.insert_action_group("thread", group)
         sc = Gtk.ShortcutController()
         sc.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("F5"),
@@ -275,15 +295,17 @@ class ThreadPage(Adw.NavigationPage):
 
     def _bind(self, _f, item):
         w: PostWidget = item.get_child()
-        post = item.get_item().value
-        w.bind(post)
+        boxed = item.get_item()
+        post = boxed.value
+        w.bind(post, boxed.row)
         if self.highlight == post.id:
             w.add_css_class("bright-highlight")
         else:
             w.remove_css_class("bright-highlight")
 
     # --- loading ---------------------------------------------------------
-    def reload(self):
+    def reload(self, auto=False):
+        self._auto_reload = auto
         if self.thread is None:
             self.stack.set_visible_child_name("loading")
         self.status.set_label(_("Updating…"))
@@ -301,6 +323,13 @@ class ThreadPage(Adw.NavigationPage):
         first = not self.full_loaded
         self.full_loaded = True
         self.offline = False
+        # Tree mode: replies that arrive by the automatic refresh wait below the tree;
+        # a manual refresh sorts them in (Chance: "New posts inserted at bottom")
+        if self._auto_reload and self.thread is not None and self.window.settings["tree_new_at_bottom"]:
+            if self.tree_boundary is None:
+                self.tree_boundary = max((p.id for p in self.thread.posts), default=None)
+        else:
+            self.tree_boundary = None
         self.thread = thread
         if first and self.prior_seen and not self.highlight:
             new = [p for p in thread.posts if p.id > self.prior_seen]
@@ -319,10 +348,9 @@ class ThreadPage(Adw.NavigationPage):
         if getattr(self, "pending_scroll", None) and thread.post_by_id(self.pending_scroll) is not None:
             target, self.pending_scroll = self.pending_scroll, None
         if target:
-            for i, p in enumerate(thread.posts):
-                if p.id == target:
-                    GLib.idle_add(lambda i=i: (self._scroll_index(i), False)[1])
-                    break
+            i = self._reveal(target)
+            if i is not None:
+                GLib.idle_add(lambda i=i: (self._scroll_index(i), False)[1])
         self.window.on_thread_seen(self.site, thread)
         self._sync_toggles()
         self._sync_state_banner(thread)
@@ -360,10 +388,84 @@ class ThreadPage(Adw.NavigationPage):
     def rebind_post(self, post_id):
         if self.thread is None:
             return
-        for i, p in enumerate(self.thread.posts):
-            if p.id == post_id:
-                self.store.splice(i, 1, [Boxed(p)])
-                return
+        for i in range(self.store.get_n_items()):
+            b = self.store.get_item(i)
+            if b.value.id == post_id:
+                self.store.splice(i, 1, [Boxed(b.value, b.row)])
+
+    # --- tree layout ---------------------------------------------------------
+    def _rows(self, thread):
+        if not self.use_tree:
+            return [Boxed(p) for p in thread.posts]
+        s = self.window.settings
+        self.tree = treelib.build(thread, replies_to_op_top_level=s["tree_replies_to_op_top_level"],
+                                  boundary=self.tree_boundary)
+        if not self._collapse_initialised:
+            self._collapse_initialised = True
+            if s["tree_hide_nested"] and not self.site.has_comment_tree:
+                self.collapsed = treelib.initially_collapsed(self.tree)
+        extra = [p for p in thread.posts if p.id <= 0]   # page markers of forum threads
+        return [Boxed(r.post, r) for r in treelib.rows(self.tree, self.collapsed)] + [Boxed(p) for p in extra]
+
+    def _save_tree_state(self):
+        self.window.storage.set_value(self._tree_key, {"tree": self.use_tree,
+                                                       "collapsed": [list(c) for c in sorted(self.collapsed)]})
+
+    def _on_tree_toggled(self, action, value):
+        action.set_state(value)
+        self.use_tree = value.get_boolean()
+        self._save_tree_state()
+        if self.thread is not None:
+            self._fill(self.thread)
+
+    def toggle_collapse(self, path):
+        """Collapse or expand the replies under one post of the tree."""
+        idx = None
+        for i in range(self.store.get_n_items()):
+            row = self.store.get_item(i).row
+            if row is not None and row.path == path:
+                idx = i
+                break
+        if idx is None or self.tree is None:
+            return
+        row = self.store.get_item(idx).row
+        if path in self.collapsed:
+            self.collapsed.discard(path)
+            kids = [Boxed(r.post, r) for r in treelib.rows(self.tree, self.collapsed, start=path)]
+            row.collapsed = False
+            self.store.splice(idx, 1, [Boxed(row.post, row)] + kids)
+        else:
+            self.collapsed.add(path)
+            n = 0
+            while idx + 1 + n < self.store.get_n_items():
+                r = self.store.get_item(idx + 1 + n).row
+                if r is None or r.path[:len(path)] != path:
+                    break
+                n += 1
+            row.collapsed = True
+            self.store.splice(idx, 1 + n, [Boxed(row.post, row)])
+        self._save_tree_state()
+
+    def _store_index(self, post_id):
+        for i in range(self.store.get_n_items()):
+            if self.store.get_item(i).value.id == post_id:
+                return i
+        return None
+
+    def _reveal(self, post_id):
+        """The row of post_id, expanding the branches that hide it in tree mode."""
+        i = self._store_index(post_id)
+        if i is not None or not self.use_tree or self.tree is None:
+            return i
+        for r in treelib.rows(self.tree):
+            if r.post.id == post_id:
+                before = set(self.collapsed)
+                self.collapsed -= {r.path[:k] for k in range(1, len(r.path))}
+                if self.collapsed != before:
+                    self._save_tree_state()
+                    self._fill(self.thread)
+                return self._store_index(post_id)
+        return None
 
     def _fill(self, thread: Thread):
         self._compute_filters(thread)
@@ -372,7 +474,7 @@ class ThreadPage(Adw.NavigationPage):
             self.title_widget.set_title(title)
             self.set_title(title)
         n = self.store.get_n_items()
-        items = [Boxed(p) for p in thread.posts]
+        items = self._rows(thread)
         self.store.splice(0, n, items)
         self.stack.set_visible_child_name("posts")
         if hasattr(self, "search_entry") and self.search_entry.get_text().strip():
@@ -510,7 +612,7 @@ class ThreadPage(Adw.NavigationPage):
         if self.offline or self.thread is None or self.thread.is_archived:
             self._auto_timer = None
             return False
-        self.reload()
+        self.reload(auto=True)
         return True
 
     # --- post menu ------------------------------------------------------
@@ -784,17 +886,15 @@ class ThreadPage(Adw.NavigationPage):
     def scroll_to_post(self, post_id):
         if self.thread is None:
             return
-        ids = [p.id for p in self.thread.posts]
-        if post_id not in ids:
+        i = self._reveal(post_id)
+        if i is None:
             return
         old = self.highlight
         self.highlight = post_id
-        i = ids.index(post_id)
         # re-emit so the rows rebind with the new highlight
-        if old in ids:
-            j = ids.index(old)
-            self.store.splice(j, 1, [Boxed(self.thread.posts[j])])
-        self.store.splice(i, 1, [Boxed(self.thread.posts[i])])
+        if old is not None and old != post_id:
+            self.rebind_post(old)
+        self.rebind_post(post_id)
         self._scroll_index(i)
 
     def _scroll_index(self, i):

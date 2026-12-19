@@ -48,6 +48,12 @@ DEFAULTS = {
     "video_loop": True,
     "download_dir": "",            # "" = ask every time (starts in ~/Downloads)
     "history_days": 0,             # 0 = keep forever
+    # Thread layout (Chance's tree mode). Reddit and Hacker News are always trees.
+    "thread_layout": "linear",     # linear | tree, for threads opened the first time
+    "tree_hide_nested": False,     # replies to top-level posts start collapsed
+    "tree_collapsed_show_body": False,
+    "tree_replies_to_op_top_level": True,
+    "tree_new_at_bottom": True,    # replies from the automatic refresh wait below the tree
 }
 
 _current: "Settings | None" = None
