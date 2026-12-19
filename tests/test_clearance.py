@@ -36,6 +36,34 @@ class HelperTests(unittest.TestCase):
     def test_origin(self):
         self.assertEqual(net.origin("https://a.4cdn.org/po/catalog.json?x=1"), "https://a.4cdn.org")
 
+    def test_site_cookie_keeps_clearance(self):
+        # karachan sends "regulamin=accepted" itself; cf_clearance must still go along
+        import http.server
+        import threading
+        seen = []
+
+        class Echo(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                seen.append(self.headers.get("Cookie"))
+                self.send_response(200)
+                self.send_header("Content-Length", "2")
+                self.end_headers()
+                self.wfile.write(b"ok")
+        srv = http.server.HTTPServer(("127.0.0.1", 0), Echo)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            net.import_cookies([("127.0.0.1", "/", "cf_clearance", "abc", False, None)])
+            with mock.patch.dict(os.environ, {"BRIGHT_FIXTURES": ""}):
+                net.fetch(f"http://127.0.0.1:{srv.server_port}/x", headers={"Cookie": "regulamin=accepted"})
+        finally:
+            srv.shutdown()
+            srv.server_close()
+        self.assertIn("regulamin=accepted", seen[0])
+        self.assertIn("cf_clearance=abc", seen[0])
+
     def test_ascii_url(self):
         # lainchan's /λ/ board: urllib refuses non-ASCII addresses
         self.assertEqual(net.ascii_url("https://lainchan.org/λ/catalog.json"),

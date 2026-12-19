@@ -30,7 +30,28 @@ USER_AGENT = (f"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like 
 
 _pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="net")
 _cookies = http.cookiejar.CookieJar()
-_opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(_cookies))
+
+
+class _CookieProcessor(urllib.request.HTTPCookieProcessor):
+    """Like urllib's, but a Cookie header a site sets itself (karachan's
+    "regulamin=accepted", vichan settings) is sent together with the jar's
+    cookies. urllib's own drops the jar then, and with it cf_clearance."""
+
+    def http_request(self, request):
+        own = request.get_header("Cookie")
+        if own:
+            request.remove_header("Cookie")
+        request = super().http_request(request)
+        if own:
+            jar = request.get_header("Cookie")
+            request.remove_header("Cookie")
+            request.add_unredirected_header("Cookie", f"{own}; {jar}" if jar else own)
+        return request
+
+    https_request = http_request
+
+
+_opener = urllib.request.build_opener(_CookieProcessor(_cookies))
 _lock = threading.Lock()
 
 
