@@ -144,10 +144,11 @@ class Clearance:
         key = net.host_key(exc.url)
         job = self.jobs.get(key)
         if job is None:
-            # No page came with the answer (8chan's 403 + Retry-After): the check
-            # is on the site's home page, as Chance loads it.
-            url = exc.url if b"<html" in (exc.body or b"")[:2000].lower() else exc.page
-            job = self.jobs[key] = _Job(key, url, site_name)
+            # The check runs on the site's home page, as Chance does for 8chan: the
+            # address that was refused may be JSON or a script (8chan's
+            # boards.js), which the browser downloads instead of showing, and the
+            # pass is for the whole site anyway.
+            job = self.jobs[key] = _Job(key, exc.page, site_name)
             job.waiters.append(on_done)
             job.interactive = interactive
             self._run(job, show_now=show_now and interactive)

@@ -61,6 +61,30 @@ from bright.posting import DraftPost  # noqa: E402
 
 drive.OUT = OUT
 report = {}
+checks = []   # every check the app ran: address path, how it ended, seconds
+
+
+def _watch_checks():
+    import urllib.parse
+    from bright.ui import clearance as cl
+    start, finish = cl.Clearance.start, cl.Clearance._finish
+
+    def start_(self, exc, site_name, **kw):
+        checks.append({"asked_by": urllib.parse.urlsplit(exc.url).path, "status": exc.status,
+                       "page_bytes": len(exc.body or b""), "interactive": kw.get("interactive"),
+                       "show_now": kw.get("show_now"), "t": round(time.time())})
+        return start(self, exc, site_name, **kw)
+
+    def finish_(self, job, result):
+        if not job.done:
+            checks.append({"loaded": urllib.parse.urlsplit(job.url).path, "result": result, "pow": job.pow,
+                           "loads": job.loads, "window": job.window is not None,
+                           "seconds": round(time.monotonic() - job.started)})
+        return finish(self, job, result)
+    cl.Clearance.start, cl.Clearance._finish = start_, finish_
+
+
+_watch_checks()
 
 
 def main():
@@ -114,7 +138,7 @@ def main():
             return w.site is not None and w.site.key == key and len(w.boards_by_name) > 0
 
         def done(ok, took):
-            report[key] = {"check_stages": state["stages"], "boards_loaded": ok, "n_boards": len(w.boards_by_name), "seconds": round(took),
+            report[key] = {"check_stages": state["stages"], "checks": list(checks), "boards_loaded": ok, "n_boards": len(w.boards_by_name), "seconds": round(took),
                            "window_shown": state["shot"], "learned_wait": w.clearance.known_wait(host),
                            "browser_mode": sorted(net._browser_origins)}
             if ok:
