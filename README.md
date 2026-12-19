@@ -194,6 +194,8 @@ The app follows the GNOME Human Interface Guidelines (HIG):
 
 The app starts on **4chan**. In Preferences > Sites you can add sites from the list that ships
 with the app, or one by hand, and switch sites with the selector at the top of the sidebar.
+To add a site that isn't in the list, for you or for everyone, see
+[Adding your own site](docs/adding-a-site.md).
 
 ### Why do some sites open their own page for posting?
 

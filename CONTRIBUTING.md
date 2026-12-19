@@ -44,7 +44,8 @@ listed in the CHANGELOG with the Chance commit they come from.
 The list of sites the app knows is `bright/data/sites.json`, a copy of Chance's site list made
 with its author's permission, so the app doesn't depend on Chance's server. To refresh it, download
 `https://api.chance.surf/preferences/sites`, drop the `testchan` entry (a test server that exists
-only for app store review), keep the `about` text and update its date.
+only for app store review), keep the `about` text and update its date. How to add one site, and
+the settings an entry can have, is in [docs/adding-a-site.md](docs/adding-a-site.md).
 
 ## Testing
 

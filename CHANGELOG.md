@@ -36,6 +36,7 @@ Fixes brought over from Chance name the Chance commit they come from.
   No cloud solver: you solve the captcha yourself.
 - `tools/readme_shots.py` takes the README screenshots from a real board, with a throwaway
   profile.
+- A guide to adding your own site, in English and Portuguese (`docs/adding-a-site.md`).
 
 ### Fixed
 - Boards with non-ASCII names, like lainchan's /λ/, failed to open ("'ascii' codec can't
