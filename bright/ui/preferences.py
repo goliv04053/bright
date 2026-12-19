@@ -37,7 +37,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
         add.add(self.catalog_row)
         self._fetched = False
 
-        manual = Adw.ExpanderRow(title=_("Add manually"), subtitle=_("For vichan/lainchan or 4chan sites"))
+        manual = Adw.ExpanderRow(title=_("Add manually"), subtitle=_("Pick the software the site runs; see docs/adding-a-site.md"))
         self.m_type = Adw.ComboRow(title=_("Type"), model=Gtk.StringList.new(sorted(TYPES)))
         self.m_name = Adw.EntryRow(title=_("Name"))
         self.m_url = Adw.EntryRow(title=_("Address (e.g. lainchan.org)"))

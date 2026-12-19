@@ -193,6 +193,8 @@ O app segue o guia de interface do GNOME (HIG):
 
 O app começa no **4chan**. Em Preferências > Sites dá para adicionar os sites da lista que vem
 com o app, ou um site à mão, e trocar de site pelo seletor no topo da barra lateral.
+Para adicionar um site que não está na lista, só para você ou para todo mundo, veja
+[Como adicionar o seu próprio site](docs/adding-a-site.pt-BR.md).
 
 ### Por que alguns sites abrem a página deles para eu postar?
 
