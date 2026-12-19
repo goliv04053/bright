@@ -301,6 +301,17 @@ kc_thread = ('<div class="thread" id="t700"><div class="post op" id="p700">'
              '<br><span class="quote">&gt;zielony</span><div class="backlink">junk</div></blockquote></div></div>')
 put(f"{KC}/b/", f"<html><body>{kc_thread}</body></html>")
 put(f"{KC}/b/res/700.html", f"<html><body>{kc_thread}</body></html>")
+# karachan since late 2026: the menu is on the home page (data-linktype="2", "*" = all
+# boards), /search.php is gone, and the file line is "Plik: <a download=…>name</a> (size, WxH)"
+KC2 = "karachan2.example"
+put(f"{KC2}/", '<div id="menu"><a data-linktype="2" data-short="*" href="/*/" title="Wszystkie">*</a>'
+               '<a data-linktype="2" data-short="c" href="/c/" title="Programowanie">/c/</a>'
+               '<a data-linktype="2" data-short="b" href="/b/" title="Random">/b/</a>'
+               '<a href="/search">szukaj</a></div>')
+put(f"{KC2}/c/", "<html><body>" + kc_thread.replace(
+    '<div class="fileText">(12.5K, 640x480, kot.png)</div>',
+    '<span class="fileText">Plik: <a href="/c/src/700.png" download="kot.png">kot.png</a> (12.5K, 640x480)</span>')
+    + "</body></html>")
 
 # --- XenForo -------------------------------------------------------------------
 XF = "forum.example"

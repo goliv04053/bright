@@ -52,6 +52,8 @@ Fixes brought over from Chance name the Chance commit they come from.
   clearance on every request, so they showed no boards even after the check passed. karachan's
   rules cookie now also goes into the built-in browser, so its check window no longer stops at
   the rules page.
+- karachan showed no boards: its board menu moved from `/search.php` (now gone) to the home
+  page, and the file line changed to "Plik: name (size, WxH)". Both layouts are read.
 - 4chan's messages in the captcha dialog showed raw HTML ("<a href=...>here</a>"); links are
   now links. Reopening the dialog during 4chan's wait asked again and started the wait over; the
   dialog now remembers the wait and shows it without asking.

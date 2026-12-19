@@ -11,8 +11,14 @@ from ..models import Attachment, AttachmentType, Board, Post, Thread
 from ..spans import inner_html, parse_html
 from .base import Site, attachment_type, from_epoch
 
-_FILE_RE = re.compile(r"\((\d+(?:\.\d+)?)([KMB]), (\d+)x(\d+)(?: [^ ]+)?, (.+?)(?: \[i] \[g\])?\)")
+# "(352.45K, 1024x731, name.jpg)" before 2026; now "Plik: <a download=name.jpg>…</a> (352.45K, 1024x731)"
+_FILE_RE = re.compile(r"\((\d+(?:\.\d+)?)([KMB]), (\d+)x(\d+)(?: [^ ,)]+)?(?:, (.+?))?(?: \[i] \[g\])?\)")
 _MULT = {"K": 1024, "M": 1024 * 1024, "B": 1}
+
+
+def _link_name(info):
+    a = info.select_one("a") if info is not None else None
+    return (a.attr("download") or a.inner_text().strip()) if a is not None else None
 
 
 class SiteKarachan(Site):
@@ -46,10 +52,32 @@ class SiteKarachan(Site):
         return url + (f"#p{post_id}" if post_id else "")
 
     def get_boards(self):
-        doc = parse_html(self._get(f"https://{self.base_url}/search.php"))
-        return [Board(name=a.attr("data-short"), title=a.attr("title"), is_worksafe=False,
-                      max_image_size_bytes=6_000_000, files_per_post=1)
-                for a in doc.select('#menu a[data-linktype="imageboard"]') if a.attr("data-short")]
+        # The board menu used to be on /search.php (Chance still reads it there); since
+        # late 2026 that page is gone and the menu is on the home page, with
+        # data-linktype="2". "*" is the all-boards page, not a board.
+        try:
+            html = self._get(f"https://{self.base_url}/")
+        except net.HTTPError:
+            html = ""
+        boards = self._menu_boards(html)
+        if not boards:
+            boards = self._menu_boards(self._get(f"https://{self.base_url}/search.php"))
+        return boards
+
+    @staticmethod
+    def _menu_boards(html):
+        doc = parse_html(html)
+        out, seen = [], set()
+        for a in doc.select("#menu a"):
+            short = a.attr("data-short")
+            if not short or short == "*" or short in seen:
+                continue
+            if a.attr("data-linktype") not in ("imageboard", "2"):
+                continue
+            seen.add(short)
+            out.append(Board(name=short, title=a.attr("title"), is_worksafe=False,
+                             max_image_size_bytes=6_000_000, files_per_post=1))
+        return out
 
     def _thread(self, board, page_url, el, page=None) -> Thread:
         tid = int(el.attr("id").lstrip("t").split("-")[-1])
@@ -68,7 +96,7 @@ class SiteKarachan(Site):
                                            thumbnail_url=urljoin(page_url, img.attr("src")), ext=ext,
                                            width=int(m.group(3)), height=int(m.group(4)),
                                            size_in_bytes=round(float(m.group(1)) * _MULT[m.group(2)]),
-                                           filename=m.group(5), thread_id=tid))
+                                           filename=m.group(5) or _link_name(info), thread_id=tid))
                 else:
                     iframe = f.select_one("iframe")
                     if iframe is not None and iframe.attr("src"):
