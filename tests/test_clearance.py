@@ -35,6 +35,16 @@ class HelperTests(unittest.TestCase):
         self.assertFalse(net.is_fake_media("https://8chan.moe/.media/abc.png", {"Age": "10"}))
         self.assertFalse(net.is_fake_media("https://8chan.moe/boards.js", fake))
 
+    def test_check_url(self):
+        from bright.ui import clearance
+        page = b"<!DOCTYPE html><html><title>Just a moment...</title>"
+        cases = [("https://sys.4chan.org/captcha?board=po", page, "https://sys.4chan.org/captcha?board=po"),
+                 ("https://8chan.moe/boards.js", page, "https://8chan.moe/"),
+                 ("https://a.test/boards.json", page, "https://a.test/"),
+                 ("https://8chan.moe/v/res/1.html", b"", "https://8chan.moe/")]
+        for url, body, want in cases:
+            self.assertEqual(clearance.check_url(net.GatewayRequired(url, 403, body)), want, url)
+
     def test_host_key(self):
         self.assertEqual(net.host_key("https://a.4cdn.org/po/catalog.json"), "4cdn.org")
         self.assertEqual(net.host_key("https://boards.4chan.org/po/"), "4chan.org")

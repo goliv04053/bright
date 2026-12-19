@@ -69,6 +69,19 @@ def is_challenge(title: str, html: str) -> bool:
     return challenge_title(title) or net.looks_like_gateway(html.encode("utf-8", "replace"))
 
 
+def check_url(exc) -> str:
+    """Where the check runs. A refused script or JSON address (8chan's boards.js),
+    or an answer with no page, would be downloaded instead of shown: those go
+    to the site's home page, as Chance does for 8chan. Everything else stays on
+    the refused address itself, because some hosts have no home page of their
+    own (sys.4chan.org sends you to another domain, where the pass is no good)."""
+    import urllib.parse
+    path = urllib.parse.urlsplit(exc.url).path.lower()
+    if path.endswith((".js", ".json")) or b"<html" not in (exc.body or b"")[:4000].lower():
+        return exc.page
+    return exc.url
+
+
 class _Job:
     def __init__(self, key, url, site_name):
         self.key = key
@@ -144,11 +157,7 @@ class Clearance:
         key = net.host_key(exc.url)
         job = self.jobs.get(key)
         if job is None:
-            # The check runs on the site's home page, as Chance does for 8chan: the
-            # address that was refused may be JSON or a script (8chan's
-            # boards.js), which the browser downloads instead of showing, and the
-            # pass is for the whole site anyway.
-            job = self.jobs[key] = _Job(key, exc.page, site_name)
+            job = self.jobs[key] = _Job(key, check_url(exc), site_name)
             job.waiters.append(on_done)
             job.interactive = interactive
             self._run(job, show_now=show_now and interactive)
@@ -304,6 +313,7 @@ class Clearance:
                 try:
                     box["result"] = json.loads(v.call_async_javascript_function_finish(res).to_string())
                 except (GLib.Error, ValueError) as e:
+                    print("bright: fetch through the browser failed:", url, e, flush=True)
                     box["error"] = net.HTTPError(0, url, str(e).encode())
                 done.set()
             try:
