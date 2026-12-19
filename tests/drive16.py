@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""4chan's captcha inside the app: the slider captcha (already lined up), the
+answer clean-up, posting, the pick-the-picture captcha, a cooldown, and the
+fall back to 4chan's page when it asks for hCaptcha.
+
+BRIGHT_LANG=pt_BR BRIGHT_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive16.py OUTDIR
+Needs tests/make_fixtures.py in the same fixtures folder.
+"""
+import json
+import os
+import sys
+import traceback
+from pathlib import Path
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.dirname(__file__))
+
+import gi  # noqa: E402
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import GLib, Gtk  # noqa: E402
+
+import captcha_fixture  # noqa: E402
+import drive  # noqa: E402
+from bright import net  # noqa: E402
+from bright.app import BrightApp  # noqa: E402
+
+errors = []
+SLIDE = 37
+FX = Path(os.environ["BRIGHT_FIXTURES"]) / "sys.4chan.org"
+
+
+def write_fixtures(board, tid):
+    FX.mkdir(parents=True, exist_ok=True)
+    fg, bg = captcha_fixture.slider(slide=SLIDE, seed=0)
+    base = f"captcha?board={board}&thread_id={tid}"
+
+    def put(ticket, data):
+        name = base + (f"&ticket={ticket}" if ticket else "")
+        page = ('<!DOCTYPE html><html><head><script>window.parent.postMessage({"twister": %s}, "*");'
+                '</script></head></html>') % json.dumps(data)
+        (FX / name).write_text(page)
+    put(None, {"challenge": "slide-1", "ttl": 120, "cd": 6, "img": fg, "bg": bg, "bg_width": 380,
+               "ticket": "tk1"})
+    put("tk1", {"challenge": "tasks-1", "ttl": 90, "ticket": "tk2", "tasks": [
+        {"items": captcha_fixture.choices(),
+         "str": "Use the scroll bar below to select the <b>odd</b> one"
+                "<span style=\"display:none\"> circle</span>, then click Next."}]})
+    put("tk2", {"pcd": 8, "pcd_msg": "You have to wait a while before doing this again.", "ticket": "tk3"})
+    put("tk3", {"mpcd": True, "ticket": "tk4"})
+    (FX / board).mkdir(exist_ok=True)
+    (FX / board / "post.response").write_text(
+        f"<html><title>Post successful!</title><!-- thread:{tid},no:{tid + 777} --></html>")
+
+
+def main():
+    app = BrightApp()
+    steps = []
+    state = {}
+
+    def step(delay, fn):
+        steps.append((delay, fn))
+
+    def run_steps(i=0):
+        if i >= len(steps):
+            app.quit()
+            return False
+        delay, fn = steps[i]
+
+        def go():
+            try:
+                fn()
+            except Exception:  # noqa: BLE001
+                traceback.print_exc()
+                errors.append(i)
+            run_steps(i + 1)
+            return False
+        GLib.timeout_add(delay, go)
+        return False
+
+    def expect(cond, msg):
+        if not cond:
+            print("FAIL", msg, flush=True)
+            errors.append(msg)
+
+    def page():
+        return app.window.nav.get_visible_page()
+
+    def composer():
+        return page().composer
+
+    def dialog():
+        c = composer()
+        d = getattr(c, "_captcha_dialog", None)
+        return d if d is not None and not d.closed else None
+
+    def on_activate(_a):
+        w = app.window
+        w.set_default_size(1200, 820)
+        w.storage.set_value("4chan-ticket:4chan", None)
+        step(1500, lambda: w.go_to_board("4chan", "g"))
+
+        def open_thread():
+            t = page().threads[2]
+            state["tid"] = t.id
+            write_fixtures("g", t.id)
+            w.open_thread(w.site, "g", t.id, preview=t)
+        step(1500, open_thread)
+
+        def reply(text):
+            def go():
+                c = composer()
+                if not c.revealer.get_reveal_child():
+                    c.toggle()
+                c.set_text(text)
+                c.send()
+            return go
+
+        # 1. The slider captcha, lined up by itself
+        step(1500, reply("Que dobradura bonita!"))
+
+        def slider_shown():
+            d = dialog()
+            expect(d is not None, "the captcha dialog opened")
+            if d is None:
+                return
+            expect(d.stack.get_visible_child_name() == "slider", "the slider captcha shows")
+            v = int(d.scale.get_value())
+            print("aligned to", v, flush=True)
+            expect(abs(v - SLIDE) <= 1, f"the slider starts lined up ({v} vs {SLIDE})")
+            focus = w.get_focus()
+            expect(focus is not None and focus.is_ancestor(d.entry), f"the answer field has the focus ({focus})")
+            expect(not d.send_btn.get_sensitive(), "Send waits for an answer")
+            expect(not d.again.get_sensitive(), "another captcha waits for 4chan's cooldown")
+            expect(w.storage.get_value("4chan-ticket:4chan") == "tk1", "4chan's ticket is kept")
+        step(2500, slider_shown)
+        step(200, lambda: drive.shot(w, "120-captcha-alinhado"))
+
+        def misaligned():
+            d = dialog()
+            state["v"] = d.scale.get_value()
+            d.scale.set_value(4)
+        step(100, misaligned)
+        step(300, lambda: drive.shot(w, "121-captcha-desalinhado"))
+
+        def typed():
+            d = dialog()
+            d.scale.set_value(state["v"])
+            d.entry.set_text("h8ka2")
+        step(100, typed)
+
+        def cleaned():
+            d = dialog()
+            expect(d.entry.get_text() == "H8KA2", f"the answer is cleaned up ({d.entry.get_text()!r})")
+            expect(d.send_btn.get_sensitive(), "Send works once there is an answer")
+        step(300, cleaned)
+        step(100, lambda: drive.shot(w, "122-captcha-resposta"))
+        step(100, lambda: dialog().send_btn.emit("clicked"))
+
+        def posted():
+            expect(dialog() is None, "the dialog closed after Send")
+            post = net.LAST_FIXTURE_POST or {}
+            f = post.get("fields", {})
+            expect(post.get("url") == "https://sys.4chan.org/g/post", "posted to 4chan's post address")
+            expect((f.get("t-challenge"), f.get("t-response")) == ("slide-1", "H8KA2"), f"captcha sent ({f})")
+            expect(f.get("com") == "Que dobradura bonita!", "the reply text was sent")
+            expect(composer().get_text() == "", "the reply box is empty after posting")
+            expect(state["tid"] + 777 in w.storage.you_ids("4chan", "g", state["tid"]), "the post is (You)")
+        step(1500, posted)
+
+        # 2. Pick the odd picture
+        step(300, reply("Segunda resposta"))
+
+        def tasks_shown():
+            d = dialog()
+            expect(d is not None and d.stack.get_visible_child_name() == "tasks", "the picture captcha shows")
+        step(2000, tasks_shown)
+        step(200, lambda: drive.shot(w, "123-captcha-figuras"))
+
+        def pick():
+            d = dialog()
+            flow = d.task_box.get_first_child().get_last_child()
+            buttons = []
+            child = flow.get_first_child()
+            while child is not None:
+                buttons.append(child.get_child())
+                child = child.get_next_sibling()
+            buttons[1].set_active(True)
+        step(100, pick)
+        step(300, lambda: drive.shot(w, "124-captcha-figura-escolhida"))
+
+        def send_tasks():
+            d = dialog()
+            expect(d.send_btn.get_sensitive(), "Send works once every question is answered")
+            d.send_btn.emit("clicked")
+        step(100, send_tasks)
+
+        def posted2():
+            f = (net.LAST_FIXTURE_POST or {}).get("fields", {})
+            expect((f.get("t-challenge"), f.get("t-response")) == ("tasks-1", "1"), f"task answer sent ({f})")
+        step(1500, posted2)
+
+        # 3. 4chan says to wait
+        step(300, reply("Terceira"))
+
+        def cooldown():
+            d = dialog()
+            expect(d is not None and d.stack.get_visible_child_name() == "problem", "the wait shows")
+            expect(d is not None and not d.retry.get_sensitive(), "Try Again waits for the countdown")
+        step(2000, cooldown)
+        step(200, lambda: drive.shot(w, "125-captcha-espera"))
+
+        def escape():
+            d = dialog()
+            d.close()
+        step(100, escape)
+        step(500, lambda: expect(dialog() is None, "the dialog closes"))
+
+        # 3b. opening it again during the wait shows the wait, without asking 4chan
+        # again (that would start 4chan's wait over)
+        def again_during_wait():
+            reply("Terceira de novo")()
+        step(300, again_during_wait)
+
+        def remembered():
+            d = dialog()
+            expect(d is not None and d.stack.get_visible_child_name() == "problem", "the remembered wait shows")
+            expect(d is not None and not d.retry.get_sensitive(), "Try Again still waits")
+            if d is not None:
+                d.close()
+        step(1500, remembered)
+
+        # 4. hCaptcha: post through 4chan's page instead
+        def hcaptcha():
+            w.storage.set_value("4chan-ticket:4chan", "tk3")
+            w.storage.set_value("4chan-cooldown:4chan", None)
+            reply("Quarta")()
+        step(300, hcaptcha)
+
+        def web():
+            wins = [x for x in Gtk.Window.list_toplevels() if type(x).__name__ == "WebPostWindow"]
+            expect(dialog() is None, "no captcha dialog when 4chan wants hCaptcha")
+            expect(len(wins) == 1, "4chan's page opened in the app")
+            state["web"] = wins
+        step(2500, web)
+        step(300, lambda: drive.shot(state["web"][0] if state.get("web") else w, "126-captcha-pagina-4chan"))
+        step(100, lambda: [x.close() for x in state.get("web") or []])
+        run_steps()
+
+    app.connect_after("activate", on_activate)
+    app.run([sys.argv[0]])
+    print("ERRORS", errors)
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    drive.OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/shots16"
+    os.makedirs(drive.OUT, exist_ok=True)
+    sys.exit(main())

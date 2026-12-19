@@ -140,8 +140,14 @@ To build the AppImage, run the tests or work on the code, see [CONTRIBUTING.md](
   spoiler and a maximum size warning. **Drafts** are kept per thread.
 - vichan and lainchan sites post directly from the app, with the anti-spam question in a small
   dialog. jschan and LynxChan post directly with the grid or image captcha inside the app.
-- When the site asks for a browser captcha (4chan, hCaptcha, reCAPTCHA, Turnstile), the **site's
-  own page opens inside the app** (WebKitGTK) with your reply already filled in. You solve the
+- **4chan posts directly too**, with 4chan's own captcha in a dialog, after Chance's: the slider
+  captcha opens already lined up so the text is easy to read (you can still move it), the answer
+  field fixes look-alike letters (O becomes 0, B becomes 8), and the pick-the-picture captcha shows
+  its choices as buttons. The dialog shows when the captcha expires and when 4chan lets you ask for
+  another one. You solve it yourself: Bright doesn't use Chance's cloud solver, which is closed
+  source.
+- When the site asks for a browser captcha (hCaptcha, reCAPTCHA, Turnstile, or 4chan asking for
+  more than its own captcha), the **site's own page opens inside the app** (WebKitGTK) with your reply already filled in. You solve the
   captcha and send, and the app recognizes the post and closes the window. 2ch and Karachan post
   through the site's page. Reddit, Hacker News, forums and Futaba are read-only, as in Chance.
 - Your posts are marked **(You)**, and so are quotes of them. A thread you post in becomes
@@ -188,11 +194,14 @@ The app follows the GNOME Human Interface Guidelines (HIG):
 
 The app starts on **4chan**. In Preferences > Sites you can add sites from the list that ships
 with the app, or one by hand, and switch sites with the selector at the top of the sidebar.
+To add a site that isn't in the list, for you or for everyone, see
+[Adding your own site](docs/adding-a-site.md).
 
 ### Why do some sites open their own page for posting?
 
-Some sites (4chan, sites with hCaptcha, reCAPTCHA or Cloudflare Turnstile) only accept a captcha
-solved in a browser. With the `webkitgtk6.0` package installed, the site's page opens inside the
+Some sites (sites with hCaptcha, reCAPTCHA or Cloudflare Turnstile) only accept a captcha solved in
+a browser. 4chan's own captcha works inside the app, but when 4chan asks for hCaptcha or for
+e-mail verification, its page opens too. With the `webkitgtk6.0` package installed, the site's page opens inside the
 app with your reply already filled in. Without it, it opens in your browser and the app copies the
 reply for you to paste.
 

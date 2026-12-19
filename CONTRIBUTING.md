@@ -24,10 +24,11 @@ with `hasattr`, so the app keeps running on 1.5.
 | Folder or file | What it holds |
 |---|---|
 | `bright/app.py` | the `Adw.Application`: actions, global shortcuts, theme, About window |
-| `bright/ui/` | the screens: `window.py` (sidebar and tabs), `catalog.py`, `thread.py`, `post.py`, `viewer.py` (gallery), `composer.py` (reply box), `preferences.py` and `prefs_pages.py`, `lists.py` (Watched, Saved, History), `search.py` (archive search), `webpost.py` (the site's page in WebKitGTK), `clearance.py` (passing browser checks in a hidden WebKitGTK view) |
+| `bright/ui/` | the screens: `window.py` (sidebar and tabs), `catalog.py`, `thread.py`, `post.py`, `viewer.py` (gallery), `composer.py` (reply box), `preferences.py` and `prefs_pages.py`, `lists.py` (Watched, Saved, History), `search.py` (archive search), `webpost.py` (the site's page in WebKitGTK), `clearance.py` (passing browser checks in a hidden WebKitGTK view), `captcha4.py` (4chan's captcha dialog) |
 | `bright/sites/` | one engine per site type, all with the interface in `base.py`; `archives.py` holds the archives |
 | `bright/models.py` | data shared by every site (Board, Thread, Post, Attachment) |
 | `bright/net.py` | HTTP in the background, media cache, cookies and the site's browser check |
+| `bright/captcha4chan.py` | 4chan's captcha without GTK: reading the challenge, cleaning the answer, lining up the slider |
 | `bright/storage.py` | SQLite database in `~/.local/share/bright` (history, saved, watched, drafts) |
 | `bright/settings.py` | settings in `~/.config/bright/settings.json` |
 | `bright/i18n.py`, `bright/locale/` | translations (see TRANSLATING.md) |
@@ -43,7 +44,8 @@ listed in the CHANGELOG with the Chance commit they come from.
 The list of sites the app knows is `bright/data/sites.json`, a copy of Chance's site list made
 with its author's permission, so the app doesn't depend on Chance's server. To refresh it, download
 `https://api.chance.surf/preferences/sites`, drop the `testchan` entry (a test server that exists
-only for app store review), keep the `about` text and update its date.
+only for app store review), keep the `about` text and update its date. How to add one site, and
+the settings an entry can have, is in [docs/adding-a-site.md](docs/adding-a-site.md).
 
 ## Testing
 
@@ -79,6 +81,12 @@ that plays the part of a site behind one (a check that passes by itself, one tha
 that only accepts the browser, a blocked connection). `test_clearance.py` uses it for the app's own
 requests and `drive15.py` for the hidden browser (it needs the `webkitgtk6.0` package). The
 `BRIGHT_REWRITE` variable used there sends some addresses to that server.
+
+4chan's captcha (`bright/captcha4chan.py`, no GTK) is tested with made-up captchas:
+`tests/captcha_fixture.py` draws them with Pillow, `test_captcha4chan.py` checks the challenge
+reading and posting, and `drive16.py` the dialog. The slider alignment is a port of Chance's
+`_alignImage`; `test_captcha4chan.py` keeps the answers that Chance's own Dart code gave for the same
+pictures, so a change to `align()` that gives different answers fails there.
 
 ## Interface texts
 

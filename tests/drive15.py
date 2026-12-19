@@ -3,7 +3,8 @@
 """Browser checks passed by the app (bright/ui/clearance.py), against the local
 stand-in server in tests/cfserver.py: a check that passes by itself, one that
 wants a click (window, then the banner of a page that refreshes on its own),
-a site that only accepts the browser, and a blocked connection.
+a site that only accepts the browser, a blocked connection, and 8chan's
+proof of work followed by its "I agree" page.
 
 BRIGHT_LANG=pt_BR BRIGHT_FIXTURES=/tmp/fx xvfb-run -s '-screen 0 1400x900x24' python3 tests/drive15.py OUTDIR
 Needs WebKitGTK 6 and tests/make_fixtures.py in the fixtures folder.
@@ -29,7 +30,8 @@ errors = []
 
 
 HOSTS = {"https://autochan.test": "auto", "https://clickchan.test": "click",
-         "https://strictchan.test": "strict", "https://blockchan.test": "blocked"}
+         "https://strictchan.test": "strict", "https://blockchan.test": "blocked",
+         "https://powchan.test": "pow"}
 server = Server(os.environ["BRIGHT_FIXTURES"])
 os.environ["BRIGHT_REWRITE"] = server.rewrite_spec(HOSTS)
 
@@ -190,6 +192,31 @@ def main():
             expect(w.side_stack.get_visible_child_name() == "error", "the sidebar says the site blocked us")
         step(2500, blocked_done)
         step(300, lambda: drive.shot(w, "115-bloqueado"))
+
+        # 6. Proof of work (8chan's POWBlock, longer than the usual wait), then
+        # "I agree": hidden while it counts, a window only for the agreement.
+        step(300, lambda: w.go_to_board("powchan", "tech"))
+
+        def pow_counting():
+            job = w.clearance.jobs.get("powchan.test")
+            expect(job is not None and job.pow, "the proof of work is still running, hidden")
+            expect(not windows(), "no window while the proof of work counts")
+        step(6000, pow_counting)
+
+        def pow_agree():
+            expect(len(windows()) == 1, "a window for the I agree page")
+            job = w.clearance.jobs.get("powchan.test")
+            if job:
+                job.view.evaluate_javascript("document.getElementById('agree').click()", -1,
+                                             None, None, None, None, None)
+        step(4500, pow_agree)
+
+        def pow_done():
+            expect(not windows(), "the window closed after agreeing")
+            expect(passed("pow"), "the app got past the proof of work")
+            expect(len(getattr(page(), "threads", []) or []) > 0, "the catalog loaded after the proof of work")
+            expect(w.clearance.known_wait("powchan.test") is None, "a proof of work learns no wait")
+        step(3500, pow_done)
         run_steps()
 
     app.connect_after("activate", on_activate)
