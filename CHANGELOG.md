@@ -40,7 +40,7 @@ Fixes brought over from Chance name the Chance commit they come from.
   server, so it also works offline.
 - The app starts on 4chan.
 - New icon and README banner: a light bulb whose glass is a globe, with stars, on purple. Designed
-  by Gabriel and Luis Felipe do Nascimento, drawn from basic shapes and free (GPL-3.0-or-later or CC BY-SA 4.0).
+  by Gabriel and Luis Felipe, drawn from basic shapes and free (GPL-3.0-or-later or CC BY-SA 4.0).
 
 ### Removed
 - The **testchan** site, Chance's test server for app store review. It is also removed from
