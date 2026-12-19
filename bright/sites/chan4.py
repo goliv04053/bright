@@ -1,10 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""4chan read-only JSON API (lib/sites/4chan.dart)."""
+"""4chan: the JSON API for reading and native posting (lib/sites/4chan.dart)."""
 from __future__ import annotations
 
+import re
+import urllib.parse
 from html import unescape
 
-from .. import net
+from .. import captcha4chan, net
+from ..i18n import _
+from ..posting import Chan4Captcha, CaptchaNeeded, PostFailed, PostReceipt, WebPostingRequired, post_form, random_password
 from ..models import Attachment, AttachmentType, Board, Flag, Post, Thread
 from .base import Site, attachment_type, from_epoch
 
@@ -15,6 +19,13 @@ DEFAULTS = {
     "imageUrl": "i.4cdn.org",
     "staticUrl": "s.4cdn.org",
     "sysUrl": "sys.4chan.org",
+    # From Chance's site list (bright/data/sites.json); saved sites may lack them
+    "captchaLetters": list("0123456789ADGHJKMNPRSTVWXY"),
+    "captchaLettersRemap": {"B": "8", "F": "P", "U": "V", "Z": "2", "O": "0"},
+    "possibleCaptchaLetterCounts": [3, 4, 5, 6, 7, 8],
+    "postingHeaders": {"accept": "*/*", "accept-language": "en-US,en;q=0.9", "cache-control": "no-cache",
+                       "pragma": "no-cache", "sec-fetch-dest": "empty", "sec-fetch-mode": "cors",
+                       "sec-fetch-site": "same-site"},
 }
 
 
@@ -29,6 +40,12 @@ class Site4Chan(Site):
         self.api_url = data["apiUrl"]
         self.image_url = data["imageUrl"]
         self.static_url = data["staticUrl"]
+        self.sys_url = data["sysUrl"]
+        self.captcha_letters = data.get("captchaLetters") or []
+        self.captcha_remap = data.get("captchaLettersRemap") or {}
+        self.captcha_letter_counts = data.get("possibleCaptchaLetterCounts") or []
+        self.posting_headers = {k: v for k, v in (data.get("postingHeaders") or {}).items()
+                                if k.lower() != "accept-encoding"}
 
     @property
     def icon_url(self):
@@ -123,10 +140,76 @@ class Site4Chan(Site):
         return self.finish_thread(t)
 
     # --- posting -------------------------------------------------------------
-    # 4chan's own captcha (with its hCaptcha/Cloudflare checks and e-mail
-    # verification) changes often, so posting happens on 4chan's page inside
-    # the app, with the reply already filled in.
+    # Posting is native: the person solves 4chan's own captcha in the app
+    # (bright/captcha4chan.py, as in Chance). When 4chan wants more than that
+    # (hCaptcha, a browser check, e-mail verification) the reply goes through
+    # 4chan's page inside the app, already filled in.
     supports_posting = True
+
+    def captcha_url(self, board, thread_id=None, ticket=None) -> str:
+        q = {"board": board}
+        if thread_id:
+            q["thread_id"] = str(thread_id)
+        if ticket:
+            q["ticket"] = ticket
+        return f"https://{self.sys_url}/captcha?" + urllib.parse.urlencode(q)
+
+    def captcha_request(self, draft) -> Chan4Captcha:
+        def fetch(ticket=None):
+            body, _final = net.fetch(self.captcha_url(draft.board, draft.thread_id, ticket), headers={
+                "Referer": self.web_url(draft.board, draft.thread_id),
+                "Accept": "*/*"})
+            data = captcha4chan.parse_twister(body)
+            update = captcha4chan.ticket_update(data)
+            return captcha4chan.read_challenge(data), update
+        return Chan4Captcha(fetch=fetch, letters=list(self.captcha_letters), remap=dict(self.captcha_remap),
+                            letter_counts=list(self.captcha_letter_counts))
+
+    def submit_post(self, draft, answers=None):
+        answers = dict(answers or {})
+        if "t-challenge" not in answers:
+            raise CaptchaNeeded(self.captcha_request(draft))
+        password = random_password(32)
+        fields = {
+            "mode": "regist",
+            "resto": str(draft.thread_id) if draft.thread_id else None,
+            "pwd": password,
+            "name": draft.name, "email": draft.options,
+            "sub": None if draft.thread_id else draft.subject,
+            "com": draft.text,
+            "t-challenge": answers["t-challenge"], "t-response": answers.get("t-response", ""),
+        }
+        f = draft.files[0] if draft.files else None
+        if f is not None and f.spoiler:
+            fields["spoiler"] = "on"
+        headers = {**self.posting_headers,
+                   "Referer": self.web_url(draft.board, draft.thread_id),
+                   "Origin": f"https://{self.base_url}"}
+        resp = post_form(f"https://{self.sys_url}/{draft.board}/post", fields, {"upfile": f}, headers=headers)
+        return self._post_result(draft, resp, password)
+
+    def _post_result(self, draft, resp, password):
+        body = resp.body
+        if resp.status in (403, 429, 503) and net.looks_like_gateway(body.encode("utf-8", "replace")):
+            raise WebPostingRequired(_("4chan asked for a browser check"))
+        m = re.search(r"<!-- thread:(\d+),no:(\d+) -->", body)
+        if m:
+            t, p = int(m.group(1)), int(m.group(2))
+            return PostReceipt(draft.board, t or p, p, password)
+        m = re.search(r'<meta[^>]+http-equiv="refresh"[^>]+content="([^"]*)"', body, re.I)
+        if m:
+            last = re.split(r"/|#p", m.group(1))[-1]
+            if last.isdigit():
+                pid = int(last)
+                return PostReceipt(draft.board, draft.thread_id or pid, pid, password)
+            raise PostFailed(_("4chan rejected your post. It may have been caught by the spam filter."))
+        m = re.search(r'<span id="errmsg"[^>]*>(.*?)</span>', body, re.S | re.I)
+        if m:
+            msg = re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", "", m.group(1)))).strip()
+            if "verify your e-mail" in msg.lower():
+                raise WebPostingRequired(msg)
+            raise PostFailed(msg)
+        raise PostFailed(_("Unexpected answer from the site (HTTP {status})").format(status=resp.status))
 
     def web_post_url(self, draft):
         if draft.thread_id:
@@ -137,7 +220,6 @@ class Site4Chan(Site):
         return {"name": draft.name, "email": draft.options, "sub": draft.subject, "com": draft.text}
 
     def web_post_success(self, url, html):
-        import re
         # after posting, 4chan shows "Post successful!" with <!-- thread:NNN,no:MMM -->
         m = re.search(r"<!-- thread:(\d+),no:(\d+) -->", html)
         if m:

@@ -28,8 +28,39 @@ Fixes brought over from Chance name the Chance commit they come from.
   that refresh on their own, and the window keeps the check where it was. Requests to the same
   site wait for one check. Sites that refuse the app's own requests after the check get them
   through the browser that passed it.
+- **4chan posting from the app**, with 4chan's own captcha in a dialog, after Chance's: the slider
+  captcha opens already lined up (Chance's local alignment, ported and checked against Chance's
+  own code), look-alike letters are fixed as you type, the pick-the-picture captcha has a button
+  per choice, and the dialog counts down the captcha's expiry and 4chan's wait before another one.
+  When 4chan wants hCaptcha or e-mail verification, the reply goes through 4chan's page as before.
+  No cloud solver: you solve the captcha yourself.
 - `tools/readme_shots.py` takes the README screenshots from a real board, with a throwaway
   profile.
+- A guide to adding your own site, in English and Portuguese (`docs/adding-a-site.md`).
+
+### Fixed
+- Boards with non-ASCII names, like lainchan's /λ/, failed to open ("'ascii' codec can't
+  encode character").
+- Cloudflare checks (karachan, soyjak, 4chan's captcha) kept restarting and never passed: the
+  built-in browser said it was Chrome. It now uses WebKit's own user agent, and so does the rest
+  of the app, so the clearance it gets still fits.
+- Cloudflare checks that only show up in the `cf-mitigated` header (holotower) were reported as
+  plain HTTP 403 errors instead of asking for the check.
+- On sites that only let the browser in, thumbnails and pictures stayed empty, and pages that are
+  not UTF-8 came out garbled.
+- Sites that set a cookie of their own (karachan's rules, vichan settings) lost the Cloudflare
+  clearance on every request, so they showed no boards even after the check passed. karachan's
+  rules cookie now also goes into the built-in browser, so its check window no longer stops at
+  the rules page.
+- karachan showed no boards: its board menu moved from `/search.php` (now gone) to the home
+  page, and the file line changed to "Plik: name (size, WxH)". Both layouts are read.
+- 4chan's messages in the captcha dialog showed raw HTML ("<a href=...>here</a>"); links are
+  now links. Reopening the dialog during 4chan's wait asked again and started the wait over; the
+  dialog now remembers the wait and shows it without asking.
+- 8chan.moe said "The site refused access": its proof-of-work check (POWBlock) takes 40 s or
+  more, and the app gave up after a few seconds. The check now runs to the end out of sight;
+  a window shows only for 8chan's "I agree" page. Its 403 answers with no page, and the
+  stand-in pictures it sends once the pass runs out, now ask for the check too.
 
 ### Changed
 - Cloudflare's "you have been blocked" page is reported as such instead of as a check.

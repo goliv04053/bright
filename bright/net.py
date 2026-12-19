@@ -30,7 +30,28 @@ USER_AGENT = (f"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like 
 
 _pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="net")
 _cookies = http.cookiejar.CookieJar()
-_opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(_cookies))
+
+
+class _CookieProcessor(urllib.request.HTTPCookieProcessor):
+    """Like urllib's, but a Cookie header a site sets itself (karachan's
+    "regulamin=accepted", vichan settings) is sent together with the jar's
+    cookies. urllib's own drops the jar then, and with it cf_clearance."""
+
+    def http_request(self, request):
+        own = request.get_header("Cookie")
+        if own:
+            request.remove_header("Cookie")
+        request = super().http_request(request)
+        if own:
+            jar = request.get_header("Cookie")
+            request.remove_header("Cookie")
+            request.add_unredirected_header("Cookie", f"{own}; {jar}" if jar else own)
+        return request
+
+    https_request = http_request
+
+
+_opener = urllib.request.build_opener(_CookieProcessor(_cookies))
 _lock = threading.Lock()
 
 
@@ -83,6 +104,27 @@ def looks_like_gateway(body: bytes) -> bool:
     return any(m in head for m in GATEWAY_MARKERS)
 
 
+def is_challenge_header(headers) -> bool:
+    """Cloudflare marks its checks with "cf-mitigated: challenge", even when
+    the page itself is compressed or has none of the markers above."""
+    return (headers.get("cf-mitigated") or "").lower() == "challenge"
+
+
+DISCLAIMER_PATH = "/.static/pages/disclaimer.html"   # 8chan's "I agree" page
+
+
+def is_disclaimer(url: str) -> bool:
+    return urllib.parse.urlsplit(url).path.endswith(DISCLAIMER_PATH)
+
+
+def is_fake_media(url: str, headers) -> bool:
+    """8chan answers a picture with a stand-in image (and no error) once its
+    POWBlock pass runs out (Chance's Site8ChanPoWBlockFakePngInterceptor)."""
+    return (urllib.parse.urlsplit(url).path.startswith("/.media/")
+            and headers.get("Age") == "0" and headers.get("Expires") == "0"
+            and "no-cache" in (headers.get("Cache-Control") or ""))
+
+
 def origin(url: str) -> str:
     u = urllib.parse.urlsplit(url)
     return f"{u.scheme}://{u.netloc}"
@@ -108,6 +150,29 @@ def rewrite(url: str) -> str:
             if src and url.startswith(src):
                 return dst + url[len(src):]
     return url
+
+
+def ascii_url(url: str) -> str:
+    """The address as HTTP wants it: non-ASCII characters percent-encoded
+    (lainchan's /λ/ board) and the host in IDNA. Already-encoded parts stay."""
+    try:
+        url.encode("ascii")
+        return url
+    except UnicodeEncodeError:
+        pass
+    u = urllib.parse.urlsplit(url)
+    host = u.hostname or ""
+    try:
+        host = host.encode("idna").decode("ascii")
+    except UnicodeError:
+        pass
+    netloc = host + (f":{u.port}" if u.port else "")
+    if u.username:
+        netloc = u.username + (f":{u.password}" if u.password else "") + "@" + netloc
+    safe = "/%:@!$&'()*+,;=~-._"
+    return urllib.parse.urlunsplit((u.scheme, netloc, urllib.parse.quote(u.path, safe=safe),
+                                    urllib.parse.quote(u.query, safe=safe + "?"),
+                                    urllib.parse.quote(u.fragment, safe=safe + "?")))
 
 
 # Origins whose requests go through the in-app browser after its check, for
@@ -144,6 +209,27 @@ def import_cookies(cookies) -> None:
         _cookies.set_cookie(cj.Cookie(
             0, name, value, None, False, domain, True, domain.startswith("."), path or "/", True,
             bool(secure), expires, expires is None, None, None, {}))
+
+
+_site_cookies: list[tuple[str, str, str]] = []
+_site_cookie_hooks: list = []
+
+
+def add_site_cookie(host: str, name: str, value: str) -> None:
+    """A cookie a site needs on every visit (karachan's "rules accepted").
+    It goes in the app's jar and in the built-in browser, so the check
+    window and browser-mode requests carry it too."""
+    entry = (host, name, value)
+    if entry in _site_cookies:
+        return
+    _site_cookies.append(entry)
+    import_cookies([(host, "/", name, value, False, None)])
+    for hook in _site_cookie_hooks:
+        hook(*entry)
+
+
+def site_cookies() -> list[tuple[str, str, str]]:
+    return list(_site_cookies)
 
 
 def media_cache_size() -> int:
@@ -199,7 +285,7 @@ def fetch(url: str, headers: dict | None = None, timeout: float = 30) -> tuple[b
         raise HTTPError(404, url)
     if uses_browser(origin(url)):
         return _browser_fetcher(url, headers or {}, timeout), url
-    req = urllib.request.Request(real, headers={
+    req = urllib.request.Request(ascii_url(real), headers={
         "User-Agent": USER_AGENT,
         "Accept-Encoding": "gzip, deflate",
         **(headers or {}),
@@ -208,7 +294,8 @@ def fetch(url: str, headers: dict | None = None, timeout: float = 30) -> tuple[b
         with _opener.open(req, timeout=timeout) as resp:
             data = resp.read()
             enc = resp.headers.get("Content-Encoding", "")
-            final = resp.geturl() if real == url else url
+            real_final = resp.geturl()
+            final = real_final if real == url else url
     except urllib.error.HTTPError as e:
         body = e.read() if e.fp else b""
         if e.headers.get("Content-Encoding") == "gzip":
@@ -218,14 +305,18 @@ def fetch(url: str, headers: dict | None = None, timeout: float = 30) -> tuple[b
                 pass
         if e.code in (403, 503) and looks_blocked(body):
             raise Blocked(e.code, url, body) from None
-        if e.code in (403, 429, 503) and (looks_like_gateway(body) or e.headers.get("Retry-After")
-                                           and b"<html" in body[:2000].lower()):
+        if e.code in (403, 429, 503) and (looks_like_gateway(body) or is_challenge_header(e.headers)
+                                           or e.headers.get("Retry-After")
+                                           and (e.code == 403 or b"<html" in body[:2000].lower())):
+            # 8chan's POWBlock answers 403 + Retry-After, often with no page at all
             raise GatewayRequired(url, e.code, body) from None
         raise HTTPError(e.code, url, body) from None
     if enc == "gzip":
         data = gzip.decompress(data)
     elif enc == "deflate":
         data = zlib.decompress(data)
+    if is_disclaimer(real_final):
+        raise GatewayRequired(url, 200, data)
     return data, final
 
 
@@ -260,9 +351,18 @@ def download(url: str, dest: Path, headers: dict | None = None, progress=None,
             progress(len(data), len(data))
         tmp.replace(dest)
         return dest
-    req = urllib.request.Request(real, headers={"User-Agent": USER_AGENT, **(headers or {})})
+    if uses_browser(origin(url)):   # pictures of a browser-only site come through the browser too
+        data = _browser_fetcher(url, headers or {}, 60)
+        tmp.write_bytes(data)
+        if progress:
+            progress(len(data), len(data))
+        tmp.replace(dest)
+        return dest
+    req = urllib.request.Request(ascii_url(real), headers={"User-Agent": USER_AGENT, **(headers or {})})
     try:
         with _opener.open(req, timeout=60) as resp, open(tmp, "wb") as out:
+            if is_fake_media(url, resp.headers):
+                raise GatewayRequired(url, resp.status)
             total = int(resp.headers.get("Content-Length") or 0)
             done = 0
             while True:
@@ -275,6 +375,8 @@ def download(url: str, dest: Path, headers: dict | None = None, progress=None,
                     progress(done, total)
     except urllib.error.HTTPError as e:
         tmp.unlink(missing_ok=True)
+        if e.code == 403 and (e.headers.get("Retry-After") or is_challenge_header(e.headers)):
+            raise GatewayRequired(url, e.code) from None
         raise HTTPError(e.code, url) from None
     except BaseException:
         tmp.unlink(missing_ok=True)

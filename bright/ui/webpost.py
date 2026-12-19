@@ -23,6 +23,18 @@ except (ValueError, ImportError):  # WebKitGTK 6 not installed
 _session = None
 
 
+def match_user_agent():
+    """Make the app's own requests use the embedded browser's user agent.
+
+    cf_clearance is tied to the user agent, so both must send the same one.
+    The browser keeps WebKit's own (Safari-like) string: Cloudflare compares
+    what the page says it is with what the engine really does, and a WebKit
+    view that claims to be Chrome never passes its check (it loops)."""
+    from .. import net
+    if WebKit is not None:
+        net.USER_AGENT = WebKit.Settings().get_user_agent()
+
+
 def available() -> bool:
     return WebKit is not None
 
@@ -39,7 +51,8 @@ def close_on_escape(window):
 def make_view():
     from .. import net
     view = WebKit.WebView(network_session=network_session())
-    view.get_settings().set_user_agent(net.USER_AGENT)   # cf_clearance is tied to the user agent
+    if net.USER_AGENT != view.get_settings().get_user_agent():
+        match_user_agent()   # cf_clearance is tied to the user agent
     return view
 
 
@@ -77,7 +90,19 @@ def network_session():
         _session = WebKit.NetworkSession.new(str(data), str(cache))
         _session.get_cookie_manager().set_persistent_storage(
             str(data / "cookies.sqlite"), WebKit.CookiePersistentStorage.SQLITE)
+        from .. import net
+        for entry in net.site_cookies():
+            _push_site_cookie(*entry)
+        net._site_cookie_hooks.append(lambda *e: GLib.idle_add(lambda: (_push_site_cookie(*e), False)[1]))
     return _session
+
+
+def _push_site_cookie(host, name, value):
+    """Put a site's own cookie (karachan's rules) in the built-in browser."""
+    gi.require_version("Soup", "3.0")
+    from gi.repository import Soup
+    cookie = Soup.Cookie.new(name, value, host, "/", 365 * 24 * 3600)
+    _session.get_cookie_manager().add_cookie(cookie, None, None, None)
 
 
 FILL_JS = """

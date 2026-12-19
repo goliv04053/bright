@@ -300,6 +300,13 @@ class MoreImageboardTests(unittest.TestCase):
         self.assertEqual(t.op.replied_by, [701])
         self.assertNotIn("junk", plain_text(site.spans(t.posts[1])))
 
+    def test_karachan_2026(self):
+        # the layout seen in the real test (2026-12-19)
+        site = make_site("kara2", {"type": "karachan", "name": "Karachan", "baseUrl": "karachan2.example"})
+        self.assertEqual([(b.name, b.title) for b in site.get_boards()], [("c", "Programowanie"), ("b", "Random")])
+        a = site.get_catalog("c")[0].attachments[0]
+        self.assertEqual((a.filename, a.width, a.height, a.size_in_bytes), ("kot.png", 640, 480, 12800))
+
 
 class ForumTests(unittest.TestCase):
     def test_xenforo(self):

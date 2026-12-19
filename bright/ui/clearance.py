@@ -6,7 +6,8 @@ after Chance's CloudflareInterceptor (lib/services/cloudflare.dart).
    the browser's own cookies. Most checks pass there by themselves in a few
    seconds; the cookies are then copied to the app and the request is retried.
 2. Each site's main domain learns how long its check takes (up to 14 s), so the
-   next time the app waits that long before asking anything.
+   next time the app waits that long before asking anything. Proof-of-work
+   checks (8chan's POWBlock, 40 s or more) are left to finish, up to POW_WAIT.
 3. If the check wants a click, the same view (the check does not start over)
    moves into a small window, but only for something the user just did. Pages
    that refresh on their own show a banner with a Verify button instead.
@@ -16,7 +17,9 @@ after Chance's CloudflareInterceptor (lib/services/cloudflare.dart).
 """
 from __future__ import annotations
 
+import base64
 import json
+import re
 import threading
 import time
 
@@ -30,6 +33,8 @@ OK, NEEDS_USER, CANCELLED, BLOCKED, FAILED = "ok", "needs-user", "cancelled", "b
 DEFAULT_WAIT = 5.0          # Chance's kDefaultHeadlessTime
 MAX_WAIT = 14.0             # learned waits over this are "unreasonable"
 RECENT = 10.0               # a check again this soon: the site wants the browser itself
+POW_WAIT = 150.0            # proof-of-work checks (8chan's POWBlock) take 40 s or more
+POW_MARKERS = ("POWBlock", 'id="progressFill"')
 
 TITLES = ("Cloudflare", "Just a moment", "Please wait", "Verification Required", "Un momento",
           "Um momento", "لحظة", "Managed challenge", "DDoS-Guard", "Checking your browser")
@@ -44,9 +49,13 @@ window.addEventListener('blur', () => window.webkit.messageHandlers.brightInput.
 """
 
 FETCH_JS = """
+for (const c of cookie.split(';')) if (c.trim()) document.cookie = c.trim() + '; path=/';
 const opts = {credentials: 'include', headers: JSON.parse(headers)};
 const r = await fetch(url, opts);
-return JSON.stringify([r.status, await r.text()]);
+const b = new Uint8Array(await r.arrayBuffer());
+let s = '';
+for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+return JSON.stringify([r.status, btoa(s), r.headers.get('retry-after') || '']);
 """
 FORBIDDEN = {"user-agent", "accept-encoding", "referer", "origin", "cookie", "host", "connection"}
 
@@ -58,6 +67,19 @@ def challenge_title(title: str) -> bool:
 
 def is_challenge(title: str, html: str) -> bool:
     return challenge_title(title) or net.looks_like_gateway(html.encode("utf-8", "replace"))
+
+
+def check_url(exc) -> str:
+    """Where the check runs. A refused script or JSON address (8chan's boards.js),
+    or an answer with no page, would be downloaded instead of shown: those go
+    to the site's home page, as Chance does for 8chan. Everything else stays on
+    the refused address itself, because some hosts have no home page of their
+    own (sys.4chan.org sends you to another domain, where the pass is no good)."""
+    import urllib.parse
+    path = urllib.parse.urlsplit(exc.url).path.lower()
+    if path.endswith((".js", ".json")) or b"<html" not in (exc.body or b"")[:4000].lower():
+        return exc.page
+    return exc.url
 
 
 class _Job:
@@ -74,6 +96,7 @@ class _Job:
         self.timer = 0
         self.done = False
         self.loads = 0
+        self.pow = False           # a proof-of-work page: it passes on its own, given time
 
 
 class Clearance:
@@ -98,6 +121,8 @@ class Clearance:
 
     def _learn(self, job: _Job, shown: bool):
         known = self.known_wait(job.key)
+        if job.pow:
+            return                 # proof of work: no learned wait, _timed_out keeps waiting
         if job.user_input:
             if known is not None:
                 self.window.storage.set_value(self._wait_key(job.key), None)   # back to the default
@@ -132,7 +157,7 @@ class Clearance:
         key = net.host_key(exc.url)
         job = self.jobs.get(key)
         if job is None:
-            job = self.jobs[key] = _Job(key, exc.url, site_name)
+            job = self.jobs[key] = _Job(key, check_url(exc), site_name)
             job.waiters.append(on_done)
             job.interactive = interactive
             self._run(job, show_now=show_now and interactive)
@@ -181,6 +206,19 @@ class Clearance:
         except GLib.Error:
             return
         title, _sep, html = text.partition("\n")
+        if net.is_disclaimer(view.get_uri() or ""):
+            # 8chan's "I agree" page, after its proof of work: the person agrees
+            job.pow = False
+            if job.window is None:
+                if job.interactive:
+                    self._show(job)
+                else:
+                    self._finish(job, NEEDS_USER)
+            return
+        if any(m in html for m in POW_MARKERS):
+            job.pow = True
+        if not title and not re.sub(r"<[^>]*>", "", html).strip():
+            return                 # an empty error page is not a passed check
         if net.looks_blocked(html.encode("utf-8", "replace")):
             self._finish(job, BLOCKED)
         elif not is_challenge(title, html):
@@ -189,6 +227,9 @@ class Clearance:
     def _timed_out(self, job: _Job):
         job.timer = 0
         if job.done:
+            return False
+        if job.pow and time.monotonic() - job.started < POW_WAIT:
+            job.timer = GLib.timeout_add(2000, self._timed_out, job)   # still counting
             return False
         if job.interactive:
             self._show(job)
@@ -245,11 +286,11 @@ class Clearance:
             raise TimeoutError(f"timed out: {url}")
         if "error" in box:
             raise box["error"]
-        status, text = box["result"]
-        body = text.encode("utf-8")
+        status, b64, retry_after = box["result"]
+        body = base64.b64decode(b64)   # raw bytes: pictures and non-UTF-8 pages too
         if status in (403, 429, 503) and net.looks_blocked(body):
             raise net.Blocked(status, url, body)
-        if status in (403, 429, 503) and net.looks_like_gateway(body):
+        if status in (403, 429, 503) and net.looks_like_gateway(body) or status == 403 and retry_after:
             raise net.GatewayRequired(url, status, body)
         if status >= 400:
             raise net.HTTPError(status, url, body)
@@ -263,12 +304,16 @@ class Clearance:
         def run(view):
             hdrs = {k: v for k, v in headers.items() if k.lower() not in FORBIDDEN}
             args = GLib.Variant("a{sv}", {"url": GLib.Variant("s", net.rewrite(url)),
-                                          "headers": GLib.Variant("s", json.dumps(hdrs))})
+                                          "headers": GLib.Variant("s", json.dumps(hdrs)),
+                                          # the site's own cookies (karachan's rules), set on the page
+                                          "cookie": GLib.Variant("s", next(
+                                              (v for k, v in headers.items() if k.lower() == "cookie"), ""))})
 
             def got(v, res, _d):
                 try:
                     box["result"] = json.loads(v.call_async_javascript_function_finish(res).to_string())
                 except (GLib.Error, ValueError) as e:
+                    print("bright: fetch through the browser failed:", url, e, flush=True)
                     box["error"] = net.HTTPError(0, url, str(e).encode())
                 done.set()
             try:
@@ -285,8 +330,19 @@ class Clearance:
             view.load_uri(net.rewrite(origin + "/"))
 
         def loaded(v, event):
-            if event == WebKit.LoadEvent.FINISHED:
-                v.disconnect(hid)
-                run(v)
+            if event != WebKit.LoadEvent.FINISHED:
+                return
+
+            def titled(vv, res, _d):
+                try:
+                    title = vv.evaluate_javascript_finish(res).to_string()
+                except GLib.Error:
+                    title = ""
+                if box.get("ran") or challenge_title(title) or net.is_disclaimer(vv.get_uri() or ""):
+                    return             # a check page: wait for the page it leads to
+                box["ran"] = True
+                vv.disconnect(hid)
+                run(vv)
+            v.evaluate_javascript("document.title", -1, None, None, None, titled, None)
         hid = view.connect("load-changed", loaded)
 
