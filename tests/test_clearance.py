@@ -22,6 +22,11 @@ FX = os.environ["BRIGHT_FIXTURES"]
 
 
 class HelperTests(unittest.TestCase):
+    def test_challenge_header(self):
+        # holotower answers 403 with "cf-mitigated: challenge" (real test, 2026-12-19)
+        self.assertTrue(net.is_challenge_header({"cf-mitigated": "challenge"}))
+        self.assertFalse(net.is_challenge_header({"server": "Apache"}))
+
     def test_host_key(self):
         self.assertEqual(net.host_key("https://a.4cdn.org/po/catalog.json"), "4cdn.org")
         self.assertEqual(net.host_key("https://boards.4chan.org/po/"), "4chan.org")
