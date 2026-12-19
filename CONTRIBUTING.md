@@ -9,7 +9,7 @@ On Fedora:
 
 ```sh
 sudo dnf install python3-gobject gtk4 libadwaita gstreamer1-plugins-good webkitgtk6.0 \
-    python3-pyflakes xorg-x11-server-Xvfb squashfs-tools
+    python3-pyflakes python3-pillow xorg-x11-server-Xvfb squashfs-tools
 git clone https://github.com/goliv04053/bright
 cd bright
 ./bright-dev
