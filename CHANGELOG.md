@@ -10,6 +10,8 @@ Fixes brought over from Chance name the Chance commit they come from.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-19
+
 ### Added
 - **Go to Board** (Ctrl+K), after Chance's board switcher: a search over the boards of every
   site you have, with results as you type, tolerance for typos, favorites and the most used
@@ -173,8 +175,9 @@ First version: the complete port of Chance to GNOME.
 - All 19 of Chance's site types and the FoolFuuka, Fuuka and Ayase Quart archives.
 - Preferences, Chance's themes, the shortcuts window, the About window and the AppImage.
 
-[Unreleased]: https://github.com/goliv04053/bright/commits/main
-[2.0.0]: https://github.com/goliv04053/bright/compare/e9b01c5...main
+[Unreleased]: https://github.com/goliv04053/bright/compare/v2.1.0...main
+[2.1.0]: https://github.com/goliv04053/bright/compare/2cbb909...v2.1.0
+[2.0.0]: https://github.com/goliv04053/bright/compare/e9b01c5...2cbb909
 [1.2.1]: https://github.com/goliv04053/bright/compare/9e30866...e9b01c5
 [1.2.0]: https://github.com/goliv04053/bright/compare/5327664...9e30866
 [1.1.0]: https://github.com/goliv04053/bright/compare/f3c48c3...5327664
