@@ -196,6 +196,27 @@ def import_cookies(cookies) -> None:
             bool(secure), expires, expires is None, None, None, {}))
 
 
+_site_cookies: list[tuple[str, str, str]] = []
+_site_cookie_hooks: list = []
+
+
+def add_site_cookie(host: str, name: str, value: str) -> None:
+    """A cookie a site needs on every visit (karachan's "rules accepted").
+    It goes in the app's jar and in the built-in browser, so the check
+    window and browser-mode requests carry it too."""
+    entry = (host, name, value)
+    if entry in _site_cookies:
+        return
+    _site_cookies.append(entry)
+    import_cookies([(host, "/", name, value, False, None)])
+    for hook in _site_cookie_hooks:
+        hook(*entry)
+
+
+def site_cookies() -> list[tuple[str, str, str]]:
+    return list(_site_cookies)
+
+
 def media_cache_size() -> int:
     total = 0
     for p in (cache_dir() / "media").rglob("*"):
