@@ -64,6 +64,13 @@ class HelperTests(unittest.TestCase):
         self.assertIn("regulamin=accepted", seen[0])
         self.assertIn("cf_clearance=abc", seen[0])
 
+    def test_karachan_rules_cookie(self):
+        # the rules page hides the boards; the cookie must be in the jar (and the browser)
+        from bright.sites import make_site
+        make_site("karachan", {"type": "karachan", "name": "Karachan", "baseUrl": "karachan.org"})
+        self.assertIn(("karachan.org", "regulamin", "accepted"), net.site_cookies())
+        self.assertTrue(any(c.name == "regulamin" and c.domain == "karachan.org" for c in net._cookies))
+
     def test_ascii_url(self):
         # lainchan's /λ/ board: urllib refuses non-ASCII addresses
         self.assertEqual(net.ascii_url("https://lainchan.org/λ/catalog.json"),

@@ -26,9 +26,11 @@ class SiteKarachan(Site):
     def __init__(self, key, data):
         super().__init__(key, data)
         self.base_url = data["baseUrl"]
+        # the site shows its rules until they are accepted (Chance sends the same cookie)
+        net.add_site_cookie(self.base_url, "regulamin", "accepted")
 
     def extra_headers(self):
-        return {"Cookie": "regulamin=accepted"}
+        return {}
 
     def _get(self, url):
         return net.get_text(url, headers=self.extra_headers())

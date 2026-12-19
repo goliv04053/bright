@@ -90,7 +90,19 @@ def network_session():
         _session = WebKit.NetworkSession.new(str(data), str(cache))
         _session.get_cookie_manager().set_persistent_storage(
             str(data / "cookies.sqlite"), WebKit.CookiePersistentStorage.SQLITE)
+        from .. import net
+        for entry in net.site_cookies():
+            _push_site_cookie(*entry)
+        net._site_cookie_hooks.append(lambda *e: GLib.idle_add(lambda: (_push_site_cookie(*e), False)[1]))
     return _session
+
+
+def _push_site_cookie(host, name, value):
+    """Put a site's own cookie (karachan's rules) in the built-in browser."""
+    gi.require_version("Soup", "3.0")
+    from gi.repository import Soup
+    cookie = Soup.Cookie.new(name, value, host, "/", 365 * 24 * 3600)
+    _session.get_cookie_manager().add_cookie(cookie, None, None, None)
 
 
 FILL_JS = """
