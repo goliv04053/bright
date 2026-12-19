@@ -24,7 +24,7 @@ with `hasattr`, so the app keeps running on 1.5.
 | Folder or file | What it holds |
 |---|---|
 | `bright/app.py` | the `Adw.Application`: actions, global shortcuts, theme, About window |
-| `bright/ui/` | the screens: `window.py` (sidebar and tabs), `catalog.py`, `thread.py`, `post.py`, `viewer.py` (gallery), `composer.py` (reply box), `preferences.py` and `prefs_pages.py`, `lists.py` (Watched, Saved, History), `search.py` (archive search), `webpost.py` (the site's page in WebKitGTK) |
+| `bright/ui/` | the screens: `window.py` (sidebar and tabs), `catalog.py`, `thread.py`, `post.py`, `viewer.py` (gallery), `composer.py` (reply box), `preferences.py` and `prefs_pages.py`, `lists.py` (Watched, Saved, History), `search.py` (archive search), `webpost.py` (the site's page in WebKitGTK), `clearance.py` (passing browser checks in a hidden WebKitGTK view) |
 | `bright/sites/` | one engine per site type, all with the interface in `base.py`; `archives.py` holds the archives |
 | `bright/models.py` | data shared by every site (Board, Thread, Post, Attachment) |
 | `bright/net.py` | HTTP in the background, media cache, cookies and the site's browser check |
@@ -73,6 +73,12 @@ BRIGHT_LANG=pt_BR BRIGHT_FIXTURES=/tmp/fx XDG_CONFIG_HOME=/tmp/t/c XDG_DATA_HOME
 ```
 
 Each script ends with `ERRORS []` when everything passed.
+
+Browser checks can't be tested against real sites, so `tests/cfserver.py` is a small local server
+that plays the part of a site behind one (a check that passes by itself, one that wants a click, one
+that only accepts the browser, a blocked connection). `test_clearance.py` uses it for the app's own
+requests and `drive15.py` for the hidden browser (it needs the `webkitgtk6.0` package). The
+`BRIGHT_REWRITE` variable used there sends some addresses to that server.
 
 ## Interface texts
 
