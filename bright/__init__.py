@@ -1,3 +1,3 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 APP_ID = "io.github.goliv04053.Bright"
