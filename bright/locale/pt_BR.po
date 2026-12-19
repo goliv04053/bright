@@ -28,55 +28,59 @@ msgstr "Baseado em"
 msgid "Chance, by Callum Moffat"
 msgstr "Chance, de Callum Moffat"
 
-#: bright/errors.py:30 bright/net.py:56
+#: bright/errors.py:30 bright/net.py:64
+msgid "The site blocked this connection"
+msgstr "O site bloqueou esta conexão"
+
+#: bright/errors.py:32 bright/net.py:56
 msgid "The site asks for a browser check"
 msgstr "O site pede uma verificação do navegador"
 
-#: bright/errors.py:34
+#: bright/errors.py:36
 msgid "Not found on the site; it may have been deleted"
 msgstr "Não encontrado no site; pode ter sido apagado"
 
-#: bright/errors.py:36
+#: bright/errors.py:38
 msgid "The site refused access"
 msgstr "O site recusou o acesso"
 
-#: bright/errors.py:38
+#: bright/errors.py:40
 msgid "The site got too many requests; wait a little and try again"
 msgstr "O site recebeu pedidos demais; espere um pouco e tente de novo"
 
-#: bright/errors.py:40
+#: bright/errors.py:42
 msgid "The site is down or having problems"
 msgstr "O site está fora do ar ou com problemas"
 
-#: bright/errors.py:41
+#: bright/errors.py:43
 msgid "The site answered with an error ({code})"
 msgstr "O site respondeu com um erro ({code})"
 
-#: bright/errors.py:43 bright/ui/window.py:699
+#: bright/errors.py:45 bright/ui/window.py:699
 msgid "No internet connection"
 msgstr "Sem conexão com a internet"
 
-#: bright/errors.py:46
+#: bright/errors.py:48
 msgid "The site took too long to answer"
 msgstr "O site demorou demais para responder"
 
-#: bright/errors.py:48
+#: bright/errors.py:50
 msgid "Problem with the site's security certificate"
 msgstr "Problema no certificado de segurança do site"
 
-#: bright/errors.py:50
+#: bright/errors.py:52
 msgid "The site refused the connection"
 msgstr "O site recusou a conexão"
 
-#: bright/errors.py:52
+#: bright/errors.py:54
 msgid "Could not reach the site"
 msgstr "Não foi possível falar com o site"
 
-#: bright/errors.py:54
+#: bright/errors.py:56
 msgid "The site answered something the app does not understand"
 msgstr "O site respondeu algo que o app não entende"
 
-#: bright/errors.py:55
+#: bright/errors.py:57
 msgid "Something went wrong"
 msgstr "Algo deu errado"
 
@@ -476,11 +480,11 @@ msgstr "Esconder thread"
 msgid "Open in Browser"
 msgstr "Abrir no navegador"
 
-#: bright/ui/catalog.py:410 bright/ui/thread.py:580 bright/ui/window.py:898
+#: bright/ui/catalog.py:410 bright/ui/thread.py:580 bright/ui/window.py:947
 msgid "Watching the thread"
 msgstr "Vigiando a thread"
 
-#: bright/ui/catalog.py:413 bright/ui/thread.py:569 bright/ui/window.py:906
+#: bright/ui/catalog.py:413 bright/ui/thread.py:569 bright/ui/window.py:955
 msgid "Thread saved"
 msgstr "Thread salva"
 
@@ -488,7 +492,7 @@ msgstr "Thread salva"
 msgid "Thread hidden"
 msgstr "Thread escondida"
 
-#: bright/ui/catalog.py:417 bright/ui/prefs_pages.py:286 bright/ui/thread.py:678 bright/ui/window.py:872
+#: bright/ui/catalog.py:417 bright/ui/prefs_pages.py:289 bright/ui/thread.py:678 bright/ui/window.py:921
 msgid "Undo"
 msgstr "Desfazer"
 
@@ -510,7 +514,7 @@ msgstr "arquivo sumiu"
 msgid "Mark as spoiler"
 msgstr "Marcar como spoiler"
 
-#: bright/ui/composer.py:65 bright/ui/lists.py:27 bright/ui/preferences.py:146
+#: bright/ui/composer.py:65 bright/ui/lists.py:27 bright/ui/preferences.py:147
 msgid "Remove"
 msgstr "Remover"
 
@@ -814,127 +818,127 @@ msgstr "Nome"
 msgid "Address (e.g. lainchan.org)"
 msgstr "Endereço (ex.: lainchan.org)"
 
-#: bright/ui/preferences.py:44 bright/ui/preferences.py:195
+#: bright/ui/preferences.py:44 bright/ui/preferences.py:196
 msgid "Add"
 msgstr "Adicionar"
 
-#: bright/ui/preferences.py:54
+#: bright/ui/preferences.py:55
 msgid "Behavior"
 msgstr "Comportamento"
 
-#: bright/ui/preferences.py:56
+#: bright/ui/preferences.py:57
 msgid "Content"
 msgstr "Conteúdo"
 
-#: bright/ui/preferences.py:58
+#: bright/ui/preferences.py:59
 msgid "Show 18+ boards"
 msgstr "Mostrar boards 18+"
 
-#: bright/ui/preferences.py:63
+#: bright/ui/preferences.py:64
 msgid "Threads"
 msgstr "Threads"
 
-#: bright/ui/preferences.py:66
+#: bright/ui/preferences.py:67
 msgid "Refresh the open thread every (seconds)"
 msgstr "Atualizar a thread aberta a cada (segundos)"
 
-#: bright/ui/preferences.py:72
+#: bright/ui/preferences.py:73
 msgid "Thread watcher"
 msgstr "Vigia de threads"
 
-#: bright/ui/preferences.py:75
+#: bright/ui/preferences.py:76
 msgid "Check watched threads every (minutes)"
 msgstr "Verificar threads vigiadas a cada (minutos)"
 
-#: bright/ui/preferences.py:79
+#: bright/ui/preferences.py:80
 msgid "Show a notification when there are new posts"
 msgstr "Mostrar notificação quando houver posts novos"
 
-#: bright/ui/preferences.py:87 bright/ui/preferences.py:90 bright/ui/thread.py:651
+#: bright/ui/preferences.py:88 bright/ui/preferences.py:91 bright/ui/thread.py:651
 msgid "Filters"
 msgstr "Filtros"
 
-#: bright/ui/preferences.py:91
+#: bright/ui/preferences.py:92
 msgid "One rule per line, in Chance and 4chan X format: <tt>name/regex/flags;options</tt>. Without options, whatever matches is hidden."
 msgstr "Uma regra por linha, no formato do Chance e do 4chan X: <tt>nome/regex/flags;opções</tt>. Sem opções, o que casar fica escondido."
 
-#: bright/ui/preferences.py:105
+#: bright/ui/preferences.py:106
 msgid "Apply Filters"
 msgstr "Aplicar filtros"
 
-#: bright/ui/preferences.py:111
+#: bright/ui/preferences.py:112
 msgid "Examples"
 msgstr "Exemplos"
 
-#: bright/ui/preferences.py:114
+#: bright/ui/preferences.py:115
 msgid "hides posts and threads with “spoiler” (any case)"
 msgstr "esconde posts e threads com “spoiler” (sem diferenciar maiúsculas)"
 
-#: bright/ui/preferences.py:115
+#: bright/ui/preferences.py:116
 msgid "highlights instead of hiding"
 msgstr "destaca em vez de esconder"
 
-#: bright/ui/preferences.py:116
+#: bright/ui/preferences.py:117
 msgid "/cat/i;boards:g,v;top"
 msgstr "/gato/i;boards:g,v;top"
 
-#: bright/ui/preferences.py:116
+#: bright/ui/preferences.py:117
 msgid "puts threads with “cat” at the top of the /g/ and /v/ catalogs"
 msgstr "põe no topo do catálogo de /g/ e /v/ as threads com “gato”"
 
-#: bright/ui/preferences.py:117
+#: bright/ui/preferences.py:118
 msgid "posts with only an image and no text"
 msgstr "posts só com imagem e sem texto"
 
-#: bright/ui/preferences.py:118
+#: bright/ui/preferences.py:119
 msgid "threads with 300 replies or more"
 msgstr "threads com 300 respostas ou mais"
 
-#: bright/ui/preferences.py:119
+#: bright/ui/preferences.py:120
 msgid "Name/^John$/;type:name;hideReplies"
 msgstr "Nome/^Fulano$/;type:name;hideReplies"
 
-#: bright/ui/preferences.py:119
+#: bright/ui/preferences.py:120
 msgid "hides John and the replies to him"
 msgstr "esconde o Fulano e as respostas a ele"
 
-#: bright/ui/preferences.py:120
+#: bright/ui/preferences.py:121
 msgid "#/off/"
 msgstr "#/desligado/"
 
-#: bright/ui/preferences.py:120
+#: bright/ui/preferences.py:121
 msgid "a line starting with # is turned off"
 msgstr "linha começando com # fica desligada"
 
-#: bright/ui/preferences.py:127
+#: bright/ui/preferences.py:128
 msgid "Options"
 msgstr "Opções"
 
-#: bright/ui/preferences.py:128
+#: bright/ui/preferences.py:129
 msgid "highlight[:color], top, show, collapse, hideThumbnails, hideReplies, type:fields (subject, name, filename, text, posterID, trip, md5, flag, capcode, email, postID, dimensions), boards:a,b or site/board, exclude:, site:, file:only|no, thread, reply, minReplyCount:n, maxReplyCount:n, minReplied:n, repliesToOP:only|no"
 msgstr "highlight[:cor], top, show, collapse, hideThumbnails, hideReplies, type:campos (subject, name, filename, text, posterID, trip, md5, flag, capcode, email, postID, dimensions), boards:a,b ou site/board, exclude:, site:, file:only|no, thread, reply, minReplyCount:n, maxReplyCount:n, minReplied:n, repliesToOP:only|no"
 
-#: bright/ui/preferences.py:168
+#: bright/ui/preferences.py:169
 msgid "{site} added"
 msgstr "{site} adicionado"
 
-#: bright/ui/preferences.py:202
+#: bright/ui/preferences.py:203
 msgid "{n} more site of a type Bright can't open yet"
 msgid_plural "{n} more sites of types Bright can't open yet"
 msgstr[0] "Mais {n} site de um tipo que o Bright ainda não abre"
 msgstr[1] "Mais {n} sites de tipos que o Bright ainda não abre"
 
-#: bright/ui/preferences.py:215
+#: bright/ui/preferences.py:216
 msgid "{n} active filter"
 msgid_plural "{n} active filters"
 msgstr[0] "{n} filtro ativo"
 msgstr[1] "{n} filtros ativos"
 
-#: bright/ui/preferences.py:223
+#: bright/ui/preferences.py:224
 msgid "Filters applied"
 msgstr "Filtros aplicados"
 
-#: bright/ui/prefs_pages.py:18 bright/ui/prefs_pages.py:88
+#: bright/ui/prefs_pages.py:18 bright/ui/prefs_pages.py:87
 msgid "Follow the System"
 msgstr "Seguir o sistema"
 
@@ -981,362 +985,352 @@ msgid "Large"
 msgstr "Grandes"
 
 #: bright/ui/prefs_pages.py:23
-msgctxt "layout"
-msgid "Linear"
-msgstr "Linear"
-
-#: bright/ui/prefs_pages.py:23
-msgctxt "layout"
-msgid "Tree"
-msgstr "Árvore"
-
-#: bright/ui/prefs_pages.py:24
 msgid "Forever"
 msgstr "Para sempre"
 
-#: bright/ui/prefs_pages.py:24
+#: bright/ui/prefs_pages.py:23
 msgid "1 week"
 msgstr "1 semana"
 
-#: bright/ui/prefs_pages.py:24
+#: bright/ui/prefs_pages.py:23
 msgid "1 month"
 msgstr "1 mês"
 
-#: bright/ui/prefs_pages.py:24
+#: bright/ui/prefs_pages.py:23
 msgid "3 months"
 msgstr "3 meses"
 
-#: bright/ui/prefs_pages.py:24
+#: bright/ui/prefs_pages.py:23
 msgid "1 year"
 msgstr "1 ano"
 
-#: bright/ui/prefs_pages.py:38
+#: bright/ui/prefs_pages.py:37
 msgid "{n} thread"
 msgid_plural "{n} threads"
 msgstr[0] "{n} thread"
 msgstr[1] "{n} threads"
 
-#: bright/ui/prefs_pages.py:86
+#: bright/ui/prefs_pages.py:85
 msgid "Language"
 msgstr "Idioma"
 
-#: bright/ui/prefs_pages.py:89
+#: bright/ui/prefs_pages.py:88
 msgid "Interface language"
 msgstr "Idioma da interface"
 
-#: bright/ui/prefs_pages.py:99
+#: bright/ui/prefs_pages.py:98
 msgid "Restart Bright to change the language"
 msgstr "Reinicie o Bright para trocar o idioma"
 
-#: bright/ui/prefs_pages.py:110
+#: bright/ui/prefs_pages.py:109
 msgid "Appearance"
 msgstr "Aparência"
 
-#: bright/ui/prefs_pages.py:118
+#: bright/ui/prefs_pages.py:117
 msgid "Theme"
 msgstr "Tema"
 
-#: bright/ui/prefs_pages.py:118
+#: bright/ui/prefs_pages.py:117
 msgid "Themes recolor the app, like Chance's themes"
 msgstr "Os temas recolorem o app, como os temas do Chance"
 
-#: bright/ui/prefs_pages.py:120
+#: bright/ui/prefs_pages.py:119
 msgid "Color theme"
 msgstr "Tema de cores"
 
-#: bright/ui/prefs_pages.py:122
+#: bright/ui/prefs_pages.py:121
 msgid "Light or dark"
 msgstr "Claro ou escuro"
 
-#: bright/ui/prefs_pages.py:123
+#: bright/ui/prefs_pages.py:122
 msgid "Only for the Adwaita theme; the others have their own"
 msgstr "Só para o tema Adwaita; os outros já têm o seu"
 
-#: bright/ui/prefs_pages.py:126
+#: bright/ui/prefs_pages.py:125
 msgid "Custom theme"
 msgstr "Tema personalizado"
 
-#: bright/ui/prefs_pages.py:126
+#: bright/ui/prefs_pages.py:125
 msgid "Pick the four colors, as in Chance"
 msgstr "Escolha as quatro cores, como no Chance"
 
-#: bright/ui/prefs_pages.py:130
+#: bright/ui/prefs_pages.py:129
 msgid "Background"
 msgstr "Fundo"
 
-#: bright/ui/prefs_pages.py:130
+#: bright/ui/prefs_pages.py:129
 msgid "Bars"
 msgstr "Barras"
 
-#: bright/ui/prefs_pages.py:130 bright/ui/shortcuts.py:44
+#: bright/ui/prefs_pages.py:129 bright/ui/shortcuts.py:44
 msgid "Text"
 msgstr "Texto"
 
-#: bright/ui/prefs_pages.py:131
+#: bright/ui/prefs_pages.py:130
 msgid "Accent"
 msgstr "Destaque"
 
-#: bright/ui/prefs_pages.py:138
+#: bright/ui/prefs_pages.py:137
 msgid "Dark theme"
 msgstr "Tema escuro"
 
-#: bright/ui/prefs_pages.py:138
+#: bright/ui/prefs_pages.py:137
 msgid "Uses GNOME's dark icons and controls"
 msgstr "Usa os ícones e controles escuros do GNOME"
 
-#: bright/ui/prefs_pages.py:160
+#: bright/ui/prefs_pages.py:159
 msgid "Sizes"
 msgstr "Tamanhos"
 
-#: bright/ui/prefs_pages.py:163
+#: bright/ui/prefs_pages.py:162
 msgid "Post text size (%)"
 msgstr "Tamanho do texto dos posts (%)"
 
-#: bright/ui/prefs_pages.py:171
+#: bright/ui/prefs_pages.py:170
 msgid "Thumbnails in posts"
 msgstr "Miniaturas nos posts"
 
-#: bright/ui/prefs_pages.py:172
+#: bright/ui/prefs_pages.py:171
 msgid "Catalog cards"
 msgstr "Cartões do catálogo"
 
-#: bright/ui/prefs_pages.py:172
+#: bright/ui/prefs_pages.py:171
 msgid "Applies to catalogs opened later"
 msgstr "Vale para catálogos abertos depois"
 
-#: bright/ui/prefs_pages.py:174
+#: bright/ui/prefs_pages.py:173
 msgid "Posts"
 msgstr "Posts"
 
-#: bright/ui/prefs_pages.py:177
+#: bright/ui/prefs_pages.py:176
 msgid "Show date and time"
 msgstr "Mostrar data e hora"
 
-#: bright/ui/prefs_pages.py:177
+#: bright/ui/prefs_pages.py:176
 msgid "Instead of “5 min ago”"
 msgstr "Em vez de “há 5 min”"
 
-#: bright/ui/prefs_pages.py:178
+#: bright/ui/prefs_pages.py:177
 msgid "Show poster IDs"
 msgstr "Mostrar IDs dos autores"
 
-#: bright/ui/prefs_pages.py:179
+#: bright/ui/prefs_pages.py:178
 msgid "Show flags"
 msgstr "Mostrar bandeiras"
 
-#: bright/ui/prefs_pages.py:180
+#: bright/ui/prefs_pages.py:179
 msgid "Hide the default name"
 msgstr "Esconder o nome padrão"
 
-#: bright/ui/prefs_pages.py:181
+#: bright/ui/prefs_pages.py:180
 msgid "Hides “Anonymous” and the like; names and tripcodes stay"
 msgstr "Não mostra “Anonymous” e parecidos; nomes e tripcodes continuam"
 
-#: bright/ui/prefs_pages.py:182
+#: bright/ui/prefs_pages.py:181
 msgid "Hide spoiler images"
 msgstr "Esconder imagens com spoiler"
 
-#: bright/ui/prefs_pages.py:182
+#: bright/ui/prefs_pages.py:181
 msgid "They stay blurred until opened"
 msgstr "Ficam borradas até abrir"
 
-#: bright/ui/prefs_pages.py:185
+#: bright/ui/prefs_pages.py:184
 msgid "Thread Layout"
 msgstr "Layout das threads"
 
-#: bright/ui/prefs_pages.py:186
+#: bright/ui/prefs_pages.py:185
 msgid "In a tree, each reply sits under the post it answers. Reddit and Hacker News always use a tree."
 msgstr "Na árvore, cada resposta fica embaixo do post que ela responde. Reddit e Hacker News sempre usam árvore."
 
 #: bright/ui/prefs_pages.py:189
-msgid "Layout of new threads"
-msgstr "Layout das threads novas"
+msgid "Show new threads as trees"
+msgstr "Mostrar as threads novas em árvore"
 
-#: bright/ui/prefs_pages.py:190
+#: bright/ui/prefs_pages.py:189
 msgid "Change one thread from its menu"
 msgstr "Mude uma thread pelo menu dela"
 
-#: bright/ui/prefs_pages.py:191
+#: bright/ui/prefs_pages.py:194
 msgid "Hide nested replies at first"
 msgstr "Esconder respostas aninhadas no início"
 
-#: bright/ui/prefs_pages.py:192
+#: bright/ui/prefs_pages.py:195
 msgid "Only the top-level posts show; open their replies with the arrow"
 msgstr "Só os posts do primeiro nível aparecem; abra as respostas pela seta"
 
-#: bright/ui/prefs_pages.py:193
+#: bright/ui/prefs_pages.py:196
 msgid "Collapsed posts show their text"
 msgstr "Posts recolhidos mostram o texto"
 
-#: bright/ui/prefs_pages.py:194
+#: bright/ui/prefs_pages.py:197
 msgid "Replies to the OP at the top level"
 msgstr "Respostas ao OP no primeiro nível"
 
-#: bright/ui/prefs_pages.py:195
+#: bright/ui/prefs_pages.py:198
 msgid "Otherwise they go under the OP"
 msgstr "Senão, elas ficam embaixo do OP"
 
-#: bright/ui/prefs_pages.py:196
+#: bright/ui/prefs_pages.py:199
 msgid "New replies at the bottom"
 msgstr "Respostas novas no fim"
 
-#: bright/ui/prefs_pages.py:197
+#: bright/ui/prefs_pages.py:200
 msgid "Replies that arrive while you read stay below the tree until you refresh"
 msgstr "As respostas que chegam enquanto você lê ficam abaixo da árvore até você atualizar"
 
-#: bright/ui/prefs_pages.py:203 bright/ui/thread.py:268
+#: bright/ui/prefs_pages.py:206 bright/ui/thread.py:268
 msgid "Media"
 msgstr "Mídia"
 
-#: bright/ui/prefs_pages.py:205
+#: bright/ui/prefs_pages.py:208
 msgid "Start videos muted"
 msgstr "Começar vídeos sem som"
 
-#: bright/ui/prefs_pages.py:206
+#: bright/ui/prefs_pages.py:209
 msgid "Loop videos"
 msgstr "Repetir vídeos"
 
-#: bright/ui/prefs_pages.py:207
+#: bright/ui/prefs_pages.py:210
 msgid "Save folder"
 msgstr "Pasta para salvar"
 
-#: bright/ui/prefs_pages.py:207 bright/ui/prefs_pages.py:210 bright/ui/prefs_pages.py:219
+#: bright/ui/prefs_pages.py:210 bright/ui/prefs_pages.py:213 bright/ui/prefs_pages.py:222
 msgid "Always ask"
 msgstr "Perguntar sempre"
 
-#: bright/ui/prefs_pages.py:208
+#: bright/ui/prefs_pages.py:211
 msgid "Choose folder"
 msgstr "Escolher pasta"
 
-#: bright/ui/prefs_pages.py:223
+#: bright/ui/prefs_pages.py:226
 msgid "Folder for saving images and videos"
 msgstr "Pasta para salvar imagens e vídeos"
 
-#: bright/ui/prefs_pages.py:235
+#: bright/ui/prefs_pages.py:238
 msgid "Posting"
 msgstr "Postar"
 
-#: bright/ui/prefs_pages.py:237
+#: bright/ui/prefs_pages.py:240
 msgid "Default name in posts"
 msgstr "Nome padrão nos posts"
 
-#: bright/ui/prefs_pages.py:240
+#: bright/ui/prefs_pages.py:243
 msgid "Watch the threads I post in"
 msgstr "Vigiar as threads em que eu postar"
 
-#: bright/ui/prefs_pages.py:246
+#: bright/ui/prefs_pages.py:249
 msgid "Data"
 msgstr "Dados"
 
-#: bright/ui/prefs_pages.py:248
+#: bright/ui/prefs_pages.py:251
 msgid "Image and video cache"
 msgstr "Cache de imagens e vídeos"
 
-#: bright/ui/prefs_pages.py:250
+#: bright/ui/prefs_pages.py:253
 msgid "Space used"
 msgstr "Espaço usado"
 
-#: bright/ui/prefs_pages.py:250
+#: bright/ui/prefs_pages.py:253
 msgid "Calculating…"
 msgstr "Calculando…"
 
-#: bright/ui/prefs_pages.py:251
+#: bright/ui/prefs_pages.py:254
 msgid "Clear"
 msgstr "Limpar"
 
-#: bright/ui/prefs_pages.py:262
+#: bright/ui/prefs_pages.py:265
 msgid "Cache cleared"
 msgstr "Cache limpo"
 
-#: bright/ui/prefs_pages.py:266 bright/ui/shortcuts.py:36 bright/ui/window.py:134
+#: bright/ui/prefs_pages.py:269 bright/ui/shortcuts.py:36 bright/ui/window.py:134
 msgid "History"
 msgstr "Histórico"
 
-#: bright/ui/prefs_pages.py:272
+#: bright/ui/prefs_pages.py:275
 msgid "{n} old thread left the history"
 msgid_plural "{n} old threads left the history"
 msgstr[0] "{n} thread antiga saiu do histórico"
 msgstr[1] "{n} threads antigas saíram do histórico"
 
-#: bright/ui/prefs_pages.py:273
+#: bright/ui/prefs_pages.py:276
 msgid "Keep history for"
 msgstr "Guardar histórico por"
 
-#: bright/ui/prefs_pages.py:274
+#: bright/ui/prefs_pages.py:277
 msgid "Saved and watched threads always stay"
 msgstr "Threads salvas e vigiadas ficam sempre"
 
-#: bright/ui/prefs_pages.py:275
+#: bright/ui/prefs_pages.py:278
 msgid "Delete all history"
 msgstr "Apagar todo o histórico"
 
-#: bright/ui/prefs_pages.py:276 bright/ui/thread.py:742
+#: bright/ui/prefs_pages.py:279 bright/ui/thread.py:742
 msgid "Delete"
 msgstr "Apagar"
 
-#: bright/ui/prefs_pages.py:286
+#: bright/ui/prefs_pages.py:289
 msgid "History deleted"
 msgstr "Histórico apagado"
 
-#: bright/ui/prefs_pages.py:295
+#: bright/ui/prefs_pages.py:298
 msgid "Settings backup"
 msgstr "Backup das configurações"
 
-#: bright/ui/prefs_pages.py:296
+#: bright/ui/prefs_pages.py:299
 msgid "Sites, favorite boards, filters and preferences in a JSON file. It does not include history, cookies or passwords."
 msgstr "Sites, boards favoritos, filtros e preferências num arquivo JSON. Não leva histórico, cookies nem senhas."
 
-#: bright/ui/prefs_pages.py:299
+#: bright/ui/prefs_pages.py:302
 msgid "Export"
 msgstr "Exportar"
 
-#: bright/ui/prefs_pages.py:301
+#: bright/ui/prefs_pages.py:304
 msgid "Import"
 msgstr "Importar"
 
-#: bright/ui/prefs_pages.py:307
+#: bright/ui/prefs_pages.py:310
 msgid "Bright backup (JSON)"
 msgstr "Backup do Bright (JSON)"
 
-#: bright/ui/prefs_pages.py:314
+#: bright/ui/prefs_pages.py:317
 msgid "Export Settings"
 msgstr "Exportar configurações"
 
-#: bright/ui/prefs_pages.py:323
+#: bright/ui/prefs_pages.py:326
 msgid "Settings exported"
 msgstr "Configurações exportadas"
 
-#: bright/ui/prefs_pages.py:327
+#: bright/ui/prefs_pages.py:330
 msgid "Import Settings"
 msgstr "Importar configurações"
 
-#: bright/ui/prefs_pages.py:337
+#: bright/ui/prefs_pages.py:340
 msgid "Could not import: {error}"
 msgstr "Não deu para importar: {error}"
 
-#: bright/ui/prefs_pages.py:342
+#: bright/ui/prefs_pages.py:345
 msgid "{n} setting imported"
 msgid_plural "{n} settings imported"
 msgstr[0] "{n} configuração importada"
 msgstr[1] "{n} configurações importadas"
 
-#: bright/ui/prefs_pages.py:347
+#: bright/ui/prefs_pages.py:350
 msgid "Where the files are"
 msgstr "Onde ficam os arquivos"
 
-#: bright/ui/prefs_pages.py:351
+#: bright/ui/prefs_pages.py:354
 msgid "Settings"
 msgstr "Configurações"
 
-#: bright/ui/prefs_pages.py:351
+#: bright/ui/prefs_pages.py:354
 msgid "History, saved items and drafts"
 msgstr "Histórico, salvos e rascunhos"
 
-#: bright/ui/prefs_pages.py:352
+#: bright/ui/prefs_pages.py:355
 msgid "Cache"
 msgstr "Cache"
 
-#: bright/ui/prefs_pages.py:354
+#: bright/ui/prefs_pages.py:357
 msgid "Open folder"
 msgstr "Abrir pasta"
 
@@ -1952,29 +1946,33 @@ msgstr "Não deu para salvar: {error}"
 msgid "{done} of {total} saved"
 msgstr "{done} de {total} salvas"
 
-#: bright/ui/webpost.py:98 bright/ui/webpost.py:106
+#: bright/ui/webpost.py:107 bright/ui/webpost.py:115
 msgid "Post Through the Site's Page"
 msgstr "Postar pela página do site"
 
-#: bright/ui/webpost.py:110
+#: bright/ui/webpost.py:119
 msgid "{reason}. Your reply is already filled in: solve the captcha and send it with the site's button."
 msgstr "{reason}. Sua resposta já foi preenchida: resolva o captcha e envie pelo botão do site."
 
-#: bright/ui/webpost.py:113
+#: bright/ui/webpost.py:122
 msgid "Attach the file again in the site's form."
 msgstr "Anexe o arquivo de novo no formulário do site."
 
-#: bright/ui/webpost.py:159 bright/ui/webpost.py:165
+#: bright/ui/webpost.py:171 bright/ui/webpost.py:176
 msgid "Site Check"
 msgstr "Verificação do site"
 
-#: bright/ui/webpost.py:167
+#: bright/ui/webpost.py:177
 msgid "Done"
 msgstr "Pronto"
 
-#: bright/ui/webpost.py:172
-msgid "Pass the site's check; when the normal page shows up, the window closes by itself (or click Done)."
-msgstr "Passe pela verificação do site; quando a página normal aparecer, a janela fecha sozinha (ou clique em Pronto)."
+#: bright/ui/webpost.py:177
+msgid "Use the page as it is now"
+msgstr "Usar a página como ela está agora"
+
+#: bright/ui/webpost.py:182
+msgid "Pass the site's check; when the normal page shows up, this window closes by itself (or press Done)."
+msgstr "Passe pela verificação do site; quando a página normal aparecer, esta janela fecha sozinha (ou aperte Pronto)."
 
 #: bright/ui/widgets.py:54
 msgid "Details"
@@ -2076,34 +2074,55 @@ msgstr "Fixar"
 msgid "Duplicate"
 msgstr "Duplicar"
 
-#: bright/ui/window.py:703
+#: bright/ui/window.py:703 bright/ui/window.py:774
 msgid "Verify"
 msgstr "Verificar"
 
-#: bright/ui/window.py:724
-msgid "{site} asks for a browser check"
-msgstr "{site} pede uma verificação do navegador"
-
-#: bright/ui/window.py:724
-msgid "The site"
-msgstr "O site"
-
-#: bright/ui/window.py:734
+#: bright/ui/window.py:731 bright/ui/window.py:784
 msgid "The site asks for a browser check; install webkitgtk6.0 to do it inside the app"
 msgstr "O site pede verificação no navegador; instale o webkitgtk6.0 para fazer isso no app"
 
-#: bright/ui/window.py:800 bright/ui/window.py:887
+#: bright/ui/window.py:753 bright/ui/window.py:791
+msgid "{site} blocked this connection"
+msgstr "{site} bloqueou esta conexão"
+
+#: bright/ui/window.py:753 bright/ui/window.py:773 bright/ui/window.py:791
+msgid "The site"
+msgstr "O site"
+
+#: bright/ui/window.py:773
+msgid "{site} asks for a browser check"
+msgstr "{site} pede uma verificação do navegador"
+
+#: bright/ui/window.py:849 bright/ui/window.py:936
 msgid "That site is no longer set up"
 msgstr "Esse site não está mais configurado"
 
-#: bright/ui/window.py:826
+#: bright/ui/window.py:875
 msgid "This thread has no media"
 msgstr "Esta thread não tem mídia"
 
-#: bright/ui/window.py:882
+#: bright/ui/window.py:931
 msgid "Stopped watching the thread"
 msgstr "Parou de vigiar a thread"
 
-#: bright/ui/window.py:919
+#: bright/ui/window.py:968
 msgid "Thread removed from saved"
 msgstr "Thread removida dos salvos"
+
+#~ msgid "Passing {site}'s browser check…"
+#~ msgstr "Passando pela verificação do navegador de {site}…"
+
+#~ msgid "the site"
+#~ msgstr "o site"
+
+#~ msgctxt "layout"
+#~ msgid "Linear"
+#~ msgstr "Linear"
+
+#~ msgctxt "layout"
+#~ msgid "Tree"
+#~ msgstr "Árvore"
+
+#~ msgid "Layout of new threads"
+#~ msgstr "Layout das threads novas"

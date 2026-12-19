@@ -68,9 +68,12 @@ Para gerar o AppImage, para rodar os testes e para mexer no código, veja
   ou Ayase Quart; o 4chan já vem com desuarchive, archived.moe, 4plebs, b4k e palanq). Uma faixa
   no topo avisa de onde veio a cópia. A busca do catálogo tem **Buscar nos arquivos**, com
   filtros de board, só threads, mídia e ordem.
-- Se um site pede verificação de navegador (Cloudflare, DDoS-Guard etc.), uma faixa avisa e o
-  botão **Verificar** abre a página numa janela. Depois que você passa por ela, os cookies
-  voltam para o app.
+- **Verificações de navegador** (Cloudflare, DDoS-Guard etc.) passam sozinhas, como no Chance: a
+  verificação roda num navegador escondido e a página carrega quando ela termina. Cada site
+  aprende quanto tempo a verificação dele leva. Ela só aparece quando pede um clique: numa janela,
+  para algo que você acabou de abrir, ou numa faixa com **Verificar**, para uma página que se
+  atualiza sozinha. Sites que só aceitam o navegador que passou na verificação recebem os pedidos
+  por ele. Se um site bloqueia a conexão de vez, o app avisa. Precisa do pacote `webkitgtk6.0`.
 
 ### Ler
 

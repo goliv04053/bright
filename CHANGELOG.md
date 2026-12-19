@@ -21,10 +21,18 @@ Fixes brought over from Chance name the Chance commit they come from.
   its layout and hidden branches. Four options from Chance: hide nested replies at first, show
   the text of collapsed posts, replies to the OP at the top level, and new replies at the bottom
   until you refresh. Reddit and Hacker News comments can now be collapsed too.
+- **Browser checks pass on their own** (Cloudflare, DDoS-Guard, POWBlock…), after Chance's
+  Cloudflare handler: the check runs in a hidden WebKitGTK view and the request is retried when
+  it is done. Each site learns how long its check takes (up to 14 s). A check that wants a click
+  shows in a window for something you just opened, or behind the page's Verify banner for pages
+  that refresh on their own, and the window keeps the check where it was. Requests to the same
+  site wait for one check. Sites that refuse the app's own requests after the check get them
+  through the browser that passed it.
 - `tools/readme_shots.py` takes the README screenshots from a real board, with a throwaway
   profile.
 
 ### Changed
+- Cloudflare's "you have been blocked" page is reported as such instead of as a check.
 - Bright no longer copies the data of the old name (`chance-gtk`) on its first start. The code
   moved to `archive/`.
 - The README screenshots now show a real board: 4chan's /po/ (papercraft and origami).

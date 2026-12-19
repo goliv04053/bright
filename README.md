@@ -67,8 +67,12 @@ To build the AppImage, run the tests or work on the code, see [CONTRIBUTING.md](
   (FoolFuuka, Fuuka or Ayase Quart; 4chan comes with desuarchive, archived.moe, 4plebs, b4k and
   palanq). A banner at the top says where the copy came from. The catalog search has **Search the
   Archives**, with filters for board, threads only, media and order.
-- When a site asks for a browser check (Cloudflare, DDoS-Guard, etc.), a banner says so and the
-  **Verify** button opens the page in a window. Once you pass it, the cookies go back to the app.
+- **Browser checks** (Cloudflare, DDoS-Guard, etc.) are passed on their own, like in Chance: the
+  check runs in a hidden browser and the page loads once it is done. Each site learns how long its
+  check takes. Only when the check wants a click does it show up: in a window, for something you
+  just opened, or behind a banner with **Verify**, for a page that refreshes on its own. Sites that
+  only accept the browser that passed the check get their requests through it. If a site blocks
+  the connection outright, the app says so. Needs the `webkitgtk6.0` package.
 
 ### Reading
 

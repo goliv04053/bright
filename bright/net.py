@@ -56,6 +56,24 @@ class GatewayRequired(HTTPError):
         return _("The site asks for a browser check")
 
 
+class Blocked(HTTPError):
+    """The site's firewall blocked this connection ("You have been blocked").
+    Passing a check does not help, so nothing is retried."""
+
+    def __str__(self):
+        return _("The site blocked this connection")
+
+
+BLOCK_MARKERS = (b"you have been blocked", b"the action you just performed triggered the security solution",
+                 b"cloudflare.com/5xx-error-landing")
+
+
+def looks_blocked(body: bytes) -> bool:
+    """Cloudflare's block page (Chance's _bodyMatchesBlock): all three markers."""
+    low = body[:60000].lower()
+    return all(m in low for m in BLOCK_MARKERS)
+
+
 GATEWAY_MARKERS = (b"cf-chl", b"challenge-platform", b"Just a moment", b"cf_chl_opt", b"DDoS-Guard",
                    b"POWBlock", b"Checking\xe2\x80\xa6", b"ddos-guard", b"/.static/pages/disclaimer.html")
 
@@ -63,6 +81,53 @@ GATEWAY_MARKERS = (b"cf-chl", b"challenge-platform", b"Just a moment", b"cf_chl_
 def looks_like_gateway(body: bytes) -> bool:
     head = body[:20000]
     return any(m in head for m in GATEWAY_MARKERS)
+
+
+def origin(url: str) -> str:
+    u = urllib.parse.urlsplit(url)
+    return f"{u.scheme}://{u.netloc}"
+
+
+def host_key(url: str) -> str:
+    """The site's main domain (a.4cdn.org -> 4cdn.org): browser checks are
+    passed once for all its hosts, like Chance's per-domain lock."""
+    host = urllib.parse.urlsplit(url).hostname or url
+    parts = host.split(".")
+    if len(parts) <= 2 or host.replace(".", "").isdigit():
+        return host
+    return ".".join(parts[-2:])
+
+
+def rewrite(url: str) -> str:
+    """Tests: BRIGHT_REWRITE="https://a.test=http://127.0.0.1:8000;..." sends
+    those addresses to a local server (and past BRIGHT_FIXTURES)."""
+    spec = os.environ.get("BRIGHT_REWRITE")
+    if spec:
+        for pair in spec.split(";"):
+            src, _sep, dst = pair.partition("=")
+            if src and url.startswith(src):
+                return dst + url[len(src):]
+    return url
+
+
+# Origins whose requests go through the in-app browser after its check, for
+# sites that only accept the browser itself (Chance's "cloudflare" requests).
+# The UI sets the fetcher; it is called from worker threads and blocks.
+_browser_origins: set[str] = set()
+_browser_fetcher = None
+
+
+def set_browser_fetcher(fn) -> None:
+    global _browser_fetcher
+    _browser_fetcher = fn
+
+
+def use_browser_for(origin_: str, on: bool = True) -> None:
+    (_browser_origins.add if on else _browser_origins.discard)(origin_)
+
+
+def uses_browser(origin_: str) -> bool:
+    return _browser_fetcher is not None and origin_ in _browser_origins
 
 
 def cookie_value(host: str, name: str) -> str | None:
@@ -121,7 +186,8 @@ def get_bytes(url: str, headers: dict | None = None, timeout: float = 30) -> byt
 
 def fetch(url: str, headers: dict | None = None, timeout: float = 30) -> tuple[bytes, str]:
     """GET following redirects; returns (body, final_url)."""
-    fx = _fixture_path(url)
+    real = rewrite(url)
+    fx = _fixture_path(url) if real == url else None
     if fx is not None:
         loc = fx.with_name(fx.name + ".location")
         if loc.is_file():                      # tests: emulate a redirect
@@ -131,7 +197,9 @@ def fetch(url: str, headers: dict | None = None, timeout: float = 30) -> tuple[b
         if fx.is_file():
             return fx.read_bytes(), url
         raise HTTPError(404, url)
-    req = urllib.request.Request(url, headers={
+    if uses_browser(origin(url)):
+        return _browser_fetcher(url, headers or {}, timeout), url
+    req = urllib.request.Request(real, headers={
         "User-Agent": USER_AGENT,
         "Accept-Encoding": "gzip, deflate",
         **(headers or {}),
@@ -140,7 +208,7 @@ def fetch(url: str, headers: dict | None = None, timeout: float = 30) -> tuple[b
         with _opener.open(req, timeout=timeout) as resp:
             data = resp.read()
             enc = resp.headers.get("Content-Encoding", "")
-            final = resp.geturl()
+            final = resp.geturl() if real == url else url
     except urllib.error.HTTPError as e:
         body = e.read() if e.fp else b""
         if e.headers.get("Content-Encoding") == "gzip":
@@ -148,6 +216,8 @@ def fetch(url: str, headers: dict | None = None, timeout: float = 30) -> tuple[b
                 body = gzip.decompress(body)
             except OSError:
                 pass
+        if e.code in (403, 503) and looks_blocked(body):
+            raise Blocked(e.code, url, body) from None
         if e.code in (403, 429, 503) and (looks_like_gateway(body) or e.headers.get("Retry-After")
                                            and b"<html" in body[:2000].lower()):
             raise GatewayRequired(url, e.code, body) from None
@@ -179,7 +249,8 @@ def download(url: str, dest: Path, headers: dict | None = None, progress=None,
     from the worker thread."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_name(dest.name + f".{threading.get_ident()}.part")
-    fx = _fixture_path(url)
+    real = rewrite(url)
+    fx = _fixture_path(url) if real == url else None
     if fx is not None:
         if not fx.is_file():
             raise HTTPError(404, url)
@@ -189,7 +260,7 @@ def download(url: str, dest: Path, headers: dict | None = None, progress=None,
             progress(len(data), len(data))
         tmp.replace(dest)
         return dest
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
+    req = urllib.request.Request(real, headers={"User-Agent": USER_AGENT, **(headers or {})})
     try:
         with _opener.open(req, timeout=60) as resp, open(tmp, "wb") as out:
             total = int(resp.headers.get("Content-Length") or 0)
