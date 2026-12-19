@@ -49,7 +49,12 @@ Fixes brought over from Chance name the Chance commit they come from.
 - On sites that only let the browser in, thumbnails and pictures stayed empty, and pages that are
   not UTF-8 came out garbled.
 - Sites that set a cookie of their own (karachan's rules, vichan settings) lost the Cloudflare
-  clearance on every request, so they showed no boards even after the check passed.
+  clearance on every request, so they showed no boards even after the check passed. karachan's
+  rules cookie now also goes into the built-in browser, so its check window no longer stops at
+  the rules page.
+- 4chan's messages in the captcha dialog showed raw HTML ("<a href=...>here</a>"); links are
+  now links. Reopening the dialog during 4chan's wait asked again and started the wait over; the
+  dialog now remembers the wait and shows it without asking.
 
 ### Changed
 - Cloudflare's "you have been blocked" page is reported as such instead of as a check.
