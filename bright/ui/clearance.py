@@ -6,7 +6,8 @@ after Chance's CloudflareInterceptor (lib/services/cloudflare.dart).
    the browser's own cookies. Most checks pass there by themselves in a few
    seconds; the cookies are then copied to the app and the request is retried.
 2. Each site's main domain learns how long its check takes (up to 14 s), so the
-   next time the app waits that long before asking anything.
+   next time the app waits that long before asking anything. Proof-of-work
+   checks (8chan's POWBlock, 40 s or more) are left to finish, up to POW_WAIT.
 3. If the check wants a click, the same view (the check does not start over)
    moves into a small window, but only for something the user just did. Pages
    that refresh on their own show a banner with a Verify button instead.
@@ -31,6 +32,8 @@ OK, NEEDS_USER, CANCELLED, BLOCKED, FAILED = "ok", "needs-user", "cancelled", "b
 DEFAULT_WAIT = 5.0          # Chance's kDefaultHeadlessTime
 MAX_WAIT = 14.0             # learned waits over this are "unreasonable"
 RECENT = 10.0               # a check again this soon: the site wants the browser itself
+POW_WAIT = 150.0            # proof-of-work checks (8chan's POWBlock) take 40 s or more
+POW_MARKERS = ("POWBlock", 'id="progressFill"')
 
 TITLES = ("Cloudflare", "Just a moment", "Please wait", "Verification Required", "Un momento",
           "Um momento", "لحظة", "Managed challenge", "DDoS-Guard", "Checking your browser")
@@ -79,6 +82,7 @@ class _Job:
         self.timer = 0
         self.done = False
         self.loads = 0
+        self.pow = False           # a proof-of-work page: it passes on its own, given time
 
 
 class Clearance:
@@ -103,6 +107,8 @@ class Clearance:
 
     def _learn(self, job: _Job, shown: bool):
         known = self.known_wait(job.key)
+        if job.pow:
+            return                 # proof of work: no learned wait, _timed_out keeps waiting
         if job.user_input:
             if known is not None:
                 self.window.storage.set_value(self._wait_key(job.key), None)   # back to the default
@@ -186,6 +192,17 @@ class Clearance:
         except GLib.Error:
             return
         title, _sep, html = text.partition("\n")
+        if net.is_disclaimer(view.get_uri() or ""):
+            # 8chan's "I agree" page, after its proof of work: the person agrees
+            job.pow = False
+            if job.window is None:
+                if job.interactive:
+                    self._show(job)
+                else:
+                    self._finish(job, NEEDS_USER)
+            return
+        if any(m in html for m in POW_MARKERS):
+            job.pow = True
         if net.looks_blocked(html.encode("utf-8", "replace")):
             self._finish(job, BLOCKED)
         elif not is_challenge(title, html):
@@ -194,6 +211,9 @@ class Clearance:
     def _timed_out(self, job: _Job):
         job.timer = 0
         if job.done:
+            return False
+        if job.pow and time.monotonic() - job.started < POW_WAIT:
+            job.timer = GLib.timeout_add(2000, self._timed_out, job)   # still counting
             return False
         if job.interactive:
             self._show(job)
@@ -293,8 +313,19 @@ class Clearance:
             view.load_uri(net.rewrite(origin + "/"))
 
         def loaded(v, event):
-            if event == WebKit.LoadEvent.FINISHED:
-                v.disconnect(hid)
-                run(v)
+            if event != WebKit.LoadEvent.FINISHED:
+                return
+
+            def titled(vv, res, _d):
+                try:
+                    title = vv.evaluate_javascript_finish(res).to_string()
+                except GLib.Error:
+                    title = ""
+                if box.get("ran") or challenge_title(title) or net.is_disclaimer(vv.get_uri() or ""):
+                    return             # a check page: wait for the page it leads to
+                box["ran"] = True
+                vv.disconnect(hid)
+                run(vv)
+            v.evaluate_javascript("document.title", -1, None, None, None, titled, None)
         hid = view.connect("load-changed", loaded)
 

@@ -57,6 +57,10 @@ Fixes brought over from Chance name the Chance commit they come from.
 - 4chan's messages in the captcha dialog showed raw HTML ("<a href=...>here</a>"); links are
   now links. Reopening the dialog during 4chan's wait asked again and started the wait over; the
   dialog now remembers the wait and shows it without asking.
+- 8chan.moe said "The site refused access": its proof-of-work check (POWBlock) takes 40 s or
+  more, and the app gave up after a few seconds. The check now runs to the end out of sight;
+  a window shows only for 8chan's "I agree" page. Its 403 answers with no page, and the
+  stand-in pictures it sends once the pass runs out, now ask for the check too.
 
 ### Changed
 - Cloudflare's "you have been blocked" page is reported as such instead of as a check.
