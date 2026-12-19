@@ -176,9 +176,9 @@ First version: the complete port of Chance to GNOME.
 - Preferences, Chance's themes, the shortcuts window, the About window and the AppImage.
 
 [Unreleased]: https://github.com/goliv04053/bright/compare/v2.1.0...main
-[2.1.0]: https://github.com/goliv04053/bright/compare/2cbb909...v2.1.0
-[2.0.0]: https://github.com/goliv04053/bright/compare/e9b01c5...2cbb909
-[1.2.1]: https://github.com/goliv04053/bright/compare/9e30866...e9b01c5
-[1.2.0]: https://github.com/goliv04053/bright/compare/5327664...9e30866
-[1.1.0]: https://github.com/goliv04053/bright/compare/f3c48c3...5327664
-[1.0.0]: https://github.com/goliv04053/bright/tree/f3c48c3
+[2.1.0]: https://github.com/goliv04053/bright/compare/6065df9...v2.1.0
+[2.0.0]: https://github.com/goliv04053/bright/compare/393bab5...6065df9
+[1.2.1]: https://github.com/goliv04053/bright/compare/ea1a6a4...393bab5
+[1.2.0]: https://github.com/goliv04053/bright/compare/b852bc2...ea1a6a4
+[1.1.0]: https://github.com/goliv04053/bright/compare/cc5098c...b852bc2
+[1.0.0]: https://github.com/goliv04053/bright/tree/cc5098c
