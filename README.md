@@ -14,7 +14,8 @@ Callum Moffat: the site logic follows Chance, and so does the list of sites it k
 separate project with its own name, not an official version of Chance. Licensed under GPL-3.0,
 like Chance.
 
-Current version: **2.0.0** (what changed in each version: [CHANGELOG.md](CHANGELOG.md)).
+Current version: **2.0.0**. This README already describes the next version: what changed in each
+version, and what is new since 2.0.0, is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Install (AppImage)
 
@@ -37,8 +38,9 @@ app menu with one click. The AppImage tells Gear Lever where new versions are pu
 repository's GitHub releases), so Gear Lever can find and install updates.
 
 The AppImage uses the system's own Python, GTK 4 and Libadwaita (1.5 or newer).
-`webkitgtk6.0` is optional: without it, when a site requires a browser captcha, the app opens the
-page in your browser and copies your reply so you can paste it there.
+`webkitgtk6.0` is optional, but most sites behind a browser check (Cloudflare, 8chan's POWBlock)
+only open with it. Without it, the app opens those checks, and pages that require a browser
+captcha, in your browser, and copies your reply so you can paste it there.
 
 ## Run from source
 
@@ -71,8 +73,10 @@ To build the AppImage, run the tests or work on the code, see [CONTRIBUTING.md](
   check runs in a hidden browser and the page loads once it is done. Each site learns how long its
   check takes. Only when the check wants a click does it show up: in a window, for something you
   just opened, or behind a banner with **Verify**, for a page that refreshes on its own. Sites that
-  only accept the browser that passed the check get their requests through it. If a site blocks
-  the connection outright, the app says so. Needs the `webkitgtk6.0` package.
+  only accept the browser that passed the check get their requests through it. Proof-of-work
+  checks, like 8chan's POWBlock, are left to finish out of sight; after it, 8chan's "I agree" page
+  opens in a window, and agreeing is up to you. If a site blocks the connection outright, the app
+  says so. Needs the `webkitgtk6.0` package.
 
 ### Reading
 
@@ -144,8 +148,10 @@ To build the AppImage, run the tests or work on the code, see [CONTRIBUTING.md](
   captcha opens already lined up so the text is easy to read (you can still move it), the answer
   field fixes look-alike letters (O becomes 0, B becomes 8), and the pick-the-picture captcha shows
   its choices as buttons. The dialog shows when the captcha expires and when 4chan lets you ask for
-  another one. You solve it yourself: Bright doesn't use Chance's cloud solver, which is closed
-  source.
+  another one. 4chan's own messages (a wait, a request to verify your e-mail) show with working
+  links, and the dialog remembers 4chan's wait instead of asking again, since every new request
+  starts the wait over. You solve the captcha yourself: Bright doesn't use Chance's cloud solver,
+  which is closed source.
 - When the site asks for a browser captcha (hCaptcha, reCAPTCHA, Turnstile, or 4chan asking for
   more than its own captcha), the **site's own page opens inside the app** (WebKitGTK) with your reply already filled in. You solve the
   captcha and send, and the app recognizes the post and closes the window. 2ch and Karachan post
@@ -204,6 +210,20 @@ a browser. 4chan's own captcha works inside the app, but when 4chan asks for hCa
 e-mail verification, its page opens too. With the `webkitgtk6.0` package installed, the site's page opens inside the
 app with your reply already filled in. Without it, it opens in your browser and the app copies the
 reply for you to paste.
+
+### Why does 4chan tell me to wait, or to verify my e-mail?
+
+That message comes from 4chan, not from Bright. 4chan decides, by your connection, whether to give
+a captcha: it can ask you to wait a few minutes (every new captcha request starts that wait over)
+or to verify an e-mail at sys.4chan.org. It is stricter with new threads than with replies.
+Bright shows the wait and doesn't ask again before it ends.
+
+### A site says it refused access or blocked the connection. What now?
+
+Some sites block apps on their own side (Reddit, for example, refuses many connections that don't
+come from a regular browser), and passing a check doesn't change that. Try again later, or open
+the site in your browser from the thread menu. If the site works in a browser but not in Bright,
+report it (see below).
 
 ### A thread is gone from the site. Is it lost?
 

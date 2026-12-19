@@ -112,8 +112,13 @@ software que o seu e comece pela entrada dele.
 - **Nenhum board aparece:** abra `https://SITE/boards.json` (vichan, jschan) ou
   `https://SITE/boards.js` (LynxChan) no navegador. Se der erro, tente `lainchan_org`, ou escreva
   a lista de boards na entrada com `lainchan2`.
-- **O site pede uma verificação do navegador (Cloudflare e outros):** o Bright passa sozinho ou
-  abre uma janelinha para você clicar na caixa. Isso precisa do pacote `webkitgtk6.0`.
+- **O site pede uma verificação do navegador (Cloudflare, DDoS-Guard, POWBlock e outros):** o
+  Bright passa sozinho ou abre uma janelinha para você clicar na caixa ou concordar com os termos
+  do site. Verificações de prova de trabalho podem levar um minuto. Isso precisa do pacote
+  `webkitgtk6.0`.
+- **"O site recusou o acesso" ou "bloqueou esta conexão":** o site recusa apps do lado dele (o
+  Reddit faz isso com muitas conexões). Se o endereço abre no navegador, abra uma issue com o que
+  você está vendo.
 - **As imagens não carregam:** o site guarda as imagens em outro servidor. Preencha `imageUrl`.
 - **Postar falha:** alguns sites só aceitam captchas resolvidos num navegador. O Bright então abre
   a página do próprio site com a sua resposta já preenchida.
