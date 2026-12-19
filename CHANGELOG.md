@@ -70,6 +70,10 @@ Fixes brought over from Chance name the Chance commit they come from.
   once the pass runs out ask for the check too.
 
 ### Changed
+- The README and CONTRIBUTING now give the install commands for Debian, Ubuntu and the distros
+  based on them, next to Fedora's, and say which versions work (Ubuntu 24.04, Debian 13, Fedora 40
+  or newer). The app's messages and the AppImage's "missing libraries" message no longer name
+  Fedora's package only. The AppImage was checked on Ubuntu 24.04.
 - Cloudflare's "you have been blocked" page is reported as such instead of as a check.
 - The app's color in GNOME Software is now the purple of Bright's icon, not Chance's green.
 - `webkitgtk6.0` is still optional, but the README now says that most sites behind a browser check

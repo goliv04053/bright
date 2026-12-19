@@ -20,11 +20,26 @@ version, and what is new since 2.1.0, is in [CHANGELOG.md](CHANGELOG.md).
 ## Install (AppImage)
 
 1. Get `Bright-x86_64.AppImage`.
-2. On Fedora, install the dependencies (GNOME already ships most of them):
+2. Install the dependencies (GNOME already ships most of them). Bright needs Python 3.10 or newer,
+   GTK 4 and Libadwaita 1.5 or newer, so it runs on Fedora 40, Ubuntu 24.04 LTS, Debian 13 and
+   newer, and on the distros based on them (Linux Mint 22, Pop!_OS 24.04, Zorin OS 18,
+   elementary OS 8 and others).
+
+   Fedora:
 
    ```sh
    sudo dnf install python3-gobject gtk4 libadwaita gstreamer1-plugins-good webkitgtk6.0
    ```
+
+   Debian, Ubuntu and distros based on them:
+
+   ```sh
+   sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gstreamer1.0-plugins-good \
+       libgtk-4-media-gstreamer gir1.2-webkit-6.0
+   ```
+
+   On other distros, install PyGObject, GTK 4, Libadwaita, GStreamer's "good" plugins and
+   WebKitGTK 6.0 from your package manager.
 
 3. Make the file executable and open it:
 
@@ -38,14 +53,16 @@ app menu with one click. The AppImage tells Gear Lever where new versions are pu
 repository's GitHub releases), so Gear Lever can find and install updates.
 
 The AppImage uses the system's own Python, GTK 4 and Libadwaita (1.5 or newer).
-`webkitgtk6.0` is optional, but most sites behind a browser check (Cloudflare, 8chan's POWBlock)
+WebKitGTK 6.0 (`webkitgtk6.0` on Fedora, `gir1.2-webkit-6.0` on Debian and Ubuntu) is optional,
+but most sites behind a browser check (Cloudflare, 8chan's POWBlock)
 only open with it. Without it, the app opens those checks, and pages that require a browser
 captcha, in your browser, and copies your reply so you can paste it there.
 
 ## Run from source
 
+Install the dependencies from step 2 above, then:
+
 ```sh
-sudo dnf install python3-gobject gtk4 libadwaita gstreamer1-plugins-good webkitgtk6.0
 git clone https://github.com/goliv04053/bright
 cd bright
 ./bright-dev
@@ -76,7 +93,7 @@ To build the AppImage, run the tests or work on the code, see [CONTRIBUTING.md](
   only accept the browser that passed the check get their requests through it. Proof-of-work
   checks, like 8chan's POWBlock, are left to finish out of sight; after it, 8chan's "I agree" page
   opens in a window, and agreeing is up to you. If a site blocks the connection outright, the app
-  says so. Needs the `webkitgtk6.0` package.
+  says so. Needs WebKitGTK 6.0.
 
 ### Reading
 
@@ -196,6 +213,12 @@ The app follows the GNOME Human Interface Guidelines (HIG):
 
 ## Frequently asked questions
 
+### Does Bright run on my distro?
+
+If your distro has Libadwaita 1.5 or newer, yes. Ubuntu 22.04 and Debian 12 ship older versions
+(1.1 and 1.2), so the app won't start there and the AppImage says what is missing. Ubuntu 24.04,
+Debian 13, Fedora 40 and anything newer work. The AppImage is for 64-bit PCs (x86_64).
+
 ### How do I add more sites?
 
 The app starts on **4chan**. In Preferences > Sites you can add sites from the list that ships
@@ -207,7 +230,7 @@ To add a site that isn't in the list, for you or for everyone, see
 
 Some sites (sites with hCaptcha, reCAPTCHA or Cloudflare Turnstile) only accept a captcha solved in
 a browser. 4chan's own captcha works inside the app, but when 4chan asks for hCaptcha or for
-e-mail verification, its page opens too. With the `webkitgtk6.0` package installed, the site's page opens inside the
+e-mail verification, its page opens too. With WebKitGTK 6.0 installed, the site's page opens inside the
 app with your reply already filled in. Without it, it opens in your browser and the app copies the
 reply for you to paste.
 
