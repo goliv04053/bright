@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_sites  # noqa: E402,F401  (base fixtures + BRIGHT_FIXTURES)
 from cfserver import Server  # noqa: E402
+from langs import InLanguage  # noqa: E402
 
 from bright import errors, net  # noqa: E402
 from bright.storage import Storage  # noqa: E402
@@ -59,11 +60,13 @@ class HelperTests(unittest.TestCase):
         self.assertFalse(net.looks_blocked(b"<title>Just a moment...</title> you have been blocked"))
 
 
-class AppRequestTests(unittest.TestCase):
+class AppRequestTests(InLanguage, unittest.TestCase):
     """What the app's own requests (urllib) meet behind each kind of check."""
+    LANGUAGE = "en"  # the checks below read the English texts, whatever the system language
 
     @classmethod
     def setUpClass(cls):
+        super().setUpClass()
         cls.server = Server(FX)
         cls.env = mock.patch.dict(os.environ, {"BRIGHT_REWRITE": cls.server.rewrite_spec({
             "https://autochan.test": "auto", "https://strictchan.test": "strict",
@@ -74,6 +77,7 @@ class AppRequestTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.env.stop()
         cls.server.close()
+        super().tearDownClass()
 
     def test_check_then_cookie(self):
         with self.assertRaises(net.GatewayRequired) as cm:
