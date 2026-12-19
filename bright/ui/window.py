@@ -728,7 +728,7 @@ class BrightWindow(Adw.ApplicationWindow):
                 self._gate_needs_user(banner, exc, retry, site_name)
                 return True
             Gtk.UriLauncher.new(exc.page).launch(self, None, None, None)
-            self.toast(_("The site asks for a browser check; install webkitgtk6.0 to do it inside the app"))
+            self.toast(_("The site asks for a browser check; install WebKitGTK 6.0 to do it inside the app"))
             return False
         if banner is not None and banner.pending is not None and banner.get_revealed():
             return True                        # already waiting for Verify
@@ -781,7 +781,7 @@ class BrightWindow(Adw.ApplicationWindow):
         from . import clearance, webpost
         if not webpost.available():
             Gtk.UriLauncher.new(exc.page).launch(self, None, None, None)
-            self.toast(_("The site asks for a browser check; install webkitgtk6.0 to do it inside the app"))
+            self.toast(_("The site asks for a browser check; install WebKitGTK 6.0 to do it inside the app"))
             return False
 
         def done(result):

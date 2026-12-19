@@ -490,7 +490,7 @@ class Composer(Gtk.Box):
             Gdk.Display.get_default().get_clipboard().set(draft.text)
             Gtk.UriLauncher.new(self.site.web_post_url(draft)).launch(self.window, None, None, None)
             self._error(_("{reason}. The page was opened in the browser and your reply was copied; paste it "
-                          "there. (Install the webkitgtk6.0 package to post without leaving the app.)").format(
+                          "there. (Install WebKitGTK 6.0 to post without leaving the app.)").format(
                               reason=reason))
             return
 
