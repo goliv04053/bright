@@ -110,8 +110,12 @@ software as yours and start from its entry.
 - **No boards appear:** open `https://SITE/boards.json` (vichan, jschan) or
   `https://SITE/boards.js` (LynxChan) in a browser. If it gives an error, try `lainchan_org`, or
   write the board list in the entry with `lainchan2`.
-- **The site asks for a browser check (Cloudflare and others):** Bright passes it by itself or
-  opens a small window where you click the box. This needs the `webkitgtk6.0` package.
+- **The site asks for a browser check (Cloudflare, DDoS-Guard, POWBlock and others):** Bright
+  passes it by itself or opens a small window where you click the box or agree to the site's
+  terms. Proof-of-work checks can take a minute. This needs the `webkitgtk6.0` package.
+- **"The site refused access" or "blocked this connection":** the site turns apps away on its
+  own side (Reddit does this to many connections). If the address opens in a browser, open an
+  issue with what you see.
 - **Pictures don't load:** the site keeps them on another server. Set `imageUrl`.
 - **Posting fails:** some sites only accept captchas solved in a browser. Bright then opens the
   site's own page with your reply filled in.

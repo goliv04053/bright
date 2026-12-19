@@ -12,8 +12,11 @@
   </developer>
   <description>
     <p>Bright browses imageboards (4chan, vichan, lainchan, LynxChan, jschan, 2ch, futaba and more), Reddit, Hacker News, forums and archives with a native GNOME interface. Based on Chance, by Callum Moffat; written in Python with GTK 4 and libadwaita by Claude (Anthropic).</p>
+    <p>It passes the sites' browser checks on its own, posts to 4chan with 4chan's own captcha in a dialog, and shows threads as a list or as a tree.</p>
     <p xml:lang="pt_BR">O Bright navega em imageboards (4chan, vichan, lainchan, LynxChan, jschan, 2ch, futaba e outros), Reddit, Hacker News, fóruns e arquivos com uma interface nativa do GNOME. Baseado no Chance, de Callum Moffat; escrito em Python com GTK 4 e libadwaita pelo Claude (Anthropic).</p>
+    <p xml:lang="pt_BR">Ele passa sozinho pelas verificações de navegador dos sites, posta no 4chan com o captcha do próprio 4chan numa janela e mostra as threads em lista ou em árvore.</p>
     <p xml:lang="es">Bright navega por imageboards (4chan, vichan, lainchan, LynxChan, jschan, 2ch, futaba y más), Reddit, Hacker News, foros y archivos con una interfaz nativa de GNOME. Basado en Chance, de Callum Moffat; escrito en Python con GTK 4 y libadwaita por Claude (Anthropic).</p>
+    <p xml:lang="es">Pasa por sí solo las verificaciones de navegador de los sitios, publica en 4chan con el captcha del propio 4chan en un diálogo y muestra los hilos como lista o como árbol.</p>
   </description>
   <url type="homepage">https://github.com/goliv04053/bright</url>
   <url type="vcs-browser">https://github.com/goliv04053/bright</url>
@@ -21,8 +24,8 @@
   <url type="translate">https://github.com/goliv04053/bright/blob/main/TRANSLATING.md</url>
   <url type="contribute">https://github.com/goliv04053/bright/blob/main/CONTRIBUTING.md</url>
   <branding>
-    <color type="primary" scheme_preference="light">#9fd6a2</color>
-    <color type="primary" scheme_preference="dark">#2d5a31</color>
+    <color type="primary" scheme_preference="light">#e4b3ff</color>
+    <color type="primary" scheme_preference="dark">#4a1666</color>
   </branding>
   <requires>
     <display_length compare="ge">360</display_length>
