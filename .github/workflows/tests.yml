@@ -23,6 +23,7 @@ jobs:
     container: registry.fedoraproject.org/fedora:latest
     steps:
       - name: Install GTK, Libadwaita and the tools
+        shell: bash
         run: >
           dnf install -y --setopt=install_weak_deps=False
           git python3 python3-gobject gtk4 libadwaita webkitgtk6.0 python3-pyflakes
@@ -34,7 +35,11 @@ jobs:
           persist-credentials: false
 
       - name: Unit tests
-        run: python3 -m unittest discover -s tests
+        shell: bash
+        run: |
+          python3 -m unittest discover -s tests > /tmp/u.log 2>&1 || { grep -E -B2 -A14 '^(ERROR|FAIL):' /tmp/u.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done; tail -5 /tmp/u.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
 
       - name: pyflakes
-        run: python3 -m pyflakes bright tools tests
+        shell: bash
+        run: |
+          python3 -m pyflakes bright tools tests > /tmp/p.log 2>&1 || { head -30 /tmp/p.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
