@@ -43,6 +43,10 @@ Fixes brought over from Chance name the Chance commit they come from.
 - Cloudflare checks (karachan, soyjak, 4chan's captcha) kept restarting and never passed: the
   built-in browser said it was Chrome. It now uses WebKit's own user agent, and so does the rest
   of the app, so the clearance it gets still fits.
+- Cloudflare checks that only show up in the `cf-mitigated` header (holotower) were reported as
+  plain HTTP 403 errors instead of asking for the check.
+- On sites that only let the browser in, thumbnails and pictures stayed empty, and pages that are
+  not UTF-8 came out garbled.
 
 ### Changed
 - Cloudflare's "you have been blocked" page is reported as such instead of as a check.

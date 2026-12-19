@@ -16,6 +16,7 @@ after Chance's CloudflareInterceptor (lib/services/cloudflare.dart).
 """
 from __future__ import annotations
 
+import base64
 import json
 import threading
 import time
@@ -46,7 +47,10 @@ window.addEventListener('blur', () => window.webkit.messageHandlers.brightInput.
 FETCH_JS = """
 const opts = {credentials: 'include', headers: JSON.parse(headers)};
 const r = await fetch(url, opts);
-return JSON.stringify([r.status, await r.text()]);
+const b = new Uint8Array(await r.arrayBuffer());
+let s = '';
+for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+return JSON.stringify([r.status, btoa(s)]);
 """
 FORBIDDEN = {"user-agent", "accept-encoding", "referer", "origin", "cookie", "host", "connection"}
 
@@ -245,8 +249,8 @@ class Clearance:
             raise TimeoutError(f"timed out: {url}")
         if "error" in box:
             raise box["error"]
-        status, text = box["result"]
-        body = text.encode("utf-8")
+        status, b64 = box["result"]
+        body = base64.b64decode(b64)   # raw bytes: pictures and non-UTF-8 pages too
         if status in (403, 429, 503) and net.looks_blocked(body):
             raise net.Blocked(status, url, body)
         if status in (403, 429, 503) and net.looks_like_gateway(body):

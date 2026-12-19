@@ -83,6 +83,12 @@ def looks_like_gateway(body: bytes) -> bool:
     return any(m in head for m in GATEWAY_MARKERS)
 
 
+def is_challenge_header(headers) -> bool:
+    """Cloudflare marks its checks with "cf-mitigated: challenge", even when
+    the page itself is compressed or has none of the markers above."""
+    return (headers.get("cf-mitigated") or "").lower() == "challenge"
+
+
 def origin(url: str) -> str:
     u = urllib.parse.urlsplit(url)
     return f"{u.scheme}://{u.netloc}"
@@ -241,7 +247,8 @@ def fetch(url: str, headers: dict | None = None, timeout: float = 30) -> tuple[b
                 pass
         if e.code in (403, 503) and looks_blocked(body):
             raise Blocked(e.code, url, body) from None
-        if e.code in (403, 429, 503) and (looks_like_gateway(body) or e.headers.get("Retry-After")
+        if e.code in (403, 429, 503) and (looks_like_gateway(body) or is_challenge_header(e.headers)
+                                           or e.headers.get("Retry-After")
                                            and b"<html" in body[:2000].lower()):
             raise GatewayRequired(url, e.code, body) from None
         raise HTTPError(e.code, url, body) from None
@@ -278,6 +285,13 @@ def download(url: str, dest: Path, headers: dict | None = None, progress=None,
         if not fx.is_file():
             raise HTTPError(404, url)
         data = fx.read_bytes()
+        tmp.write_bytes(data)
+        if progress:
+            progress(len(data), len(data))
+        tmp.replace(dest)
+        return dest
+    if uses_browser(origin(url)):   # pictures of a browser-only site come through the browser too
+        data = _browser_fetcher(url, headers or {}, 60)
         tmp.write_bytes(data)
         if progress:
             progress(len(data), len(data))
