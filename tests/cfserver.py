@@ -56,6 +56,7 @@ class Server:
     def __init__(self, fixtures: str, base: str = "boards.example.test"):
         self.root = Path(fixtures) / base
         self.epoch = 1
+        self.pow_page = True    # /pow/ refusals carry the check page (not shown by a browser)
         self.log: list[tuple[str, str, bool]] = []      # (kind, path, passed)
         server = self
 
@@ -76,9 +77,12 @@ class Server:
                 if kind == "bare":
                     return self._send(403, b"", "text/plain", {"Retry-After": "1"})
                 if kind == "pow":
-                    if not has:       # like 8chan: the check page only at the top, no page elsewhere
-                        body = POW.format(name=name, value=server.epoch).encode() if rest == "" else b""
-                        return self._send(403, body, "text/html", {"Retry-After": "1"})
+                    if not has:       # like 8chan: the check page at the top; elsewhere a refusal
+                        body = POW.format(name=name, value=server.epoch).encode()  # that a browser
+                        if rest == "":                                            # does not show
+                            return self._send(403, body, "text/html", {"Retry-After": "1"})
+                        return self._send(403, body if server.pow_page else b"", "application/octet-stream",
+                                          {"Retry-After": "1"})
                     if rest.startswith(".static/pages/disclaimer.html"):
                         return self._send(200, DISCLAIMER.format(value=server.epoch).encode(), "text/html")
                     if not ("pow_agree" in jar and jar["pow_agree"].value == str(server.epoch)):
