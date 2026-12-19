@@ -59,6 +59,8 @@ try:
     req = urllib.request.Request("https://api.chance.surf/preferences/sites",
                                  headers={"User-Agent": net.USER_AGENT})
     remote = json.loads(urllib.request.urlopen(req, timeout=30).read())
+    if isinstance(remote, dict) and isinstance(remote.get("data"), dict):
+        remote = remote["data"]          # the API now wraps the list in "data"
     remote = remote.get("sites", remote)
     remote.pop("testchan", None)
     with open(os.path.join(OUT, "chance-sites.json"), "w") as f:

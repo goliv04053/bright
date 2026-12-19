@@ -30,6 +30,14 @@ class HelperTests(unittest.TestCase):
     def test_origin(self):
         self.assertEqual(net.origin("https://a.4cdn.org/po/catalog.json?x=1"), "https://a.4cdn.org")
 
+    def test_ascii_url(self):
+        # lainchan's /λ/ board: urllib refuses non-ASCII addresses
+        self.assertEqual(net.ascii_url("https://lainchan.org/λ/catalog.json"),
+                         "https://lainchan.org/%CE%BB/catalog.json")
+        self.assertEqual(net.ascii_url("https://a.test/x%20y/ç?q=é#p1"), "https://a.test/x%20y/%C3%A7?q=%C3%A9#p1")
+        self.assertEqual(net.ascii_url("https://bücher.de/"), "https://xn--bcher-kva.de/")
+        self.assertEqual(net.ascii_url("https://a.test/b?c=d"), "https://a.test/b?c=d")
+
     def test_rewrite(self):
         with mock.patch.dict(os.environ, {"BRIGHT_REWRITE": "https://a.test=http://127.0.0.1:9/a;https://b.test=x"}):
             self.assertEqual(net.rewrite("https://a.test/b/c.json"), "http://127.0.0.1:9/a/b/c.json")

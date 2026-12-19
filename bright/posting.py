@@ -179,7 +179,7 @@ def post_form(url: str, fields: dict, files: dict, headers: dict | None = None,
         ctype = "application/x-www-form-urlencoded"
     else:
         body, ctype = encode_multipart(fields, files)
-    req = urllib.request.Request(url, data=body, method="POST", headers={
+    req = urllib.request.Request(net.ascii_url(url), data=body, method="POST", headers={
         "User-Agent": net.USER_AGENT, "Content-Type": ctype, **(headers or {})})
     opener = net._opener if follow else net.no_redirect_opener()
     try:

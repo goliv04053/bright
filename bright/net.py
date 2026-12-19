@@ -110,6 +110,29 @@ def rewrite(url: str) -> str:
     return url
 
 
+def ascii_url(url: str) -> str:
+    """The address as HTTP wants it: non-ASCII characters percent-encoded
+    (lainchan's /λ/ board) and the host in IDNA. Already-encoded parts stay."""
+    try:
+        url.encode("ascii")
+        return url
+    except UnicodeEncodeError:
+        pass
+    u = urllib.parse.urlsplit(url)
+    host = u.hostname or ""
+    try:
+        host = host.encode("idna").decode("ascii")
+    except UnicodeError:
+        pass
+    netloc = host + (f":{u.port}" if u.port else "")
+    if u.username:
+        netloc = u.username + (f":{u.password}" if u.password else "") + "@" + netloc
+    safe = "/%:@!$&'()*+,;=~-._"
+    return urllib.parse.urlunsplit((u.scheme, netloc, urllib.parse.quote(u.path, safe=safe),
+                                    urllib.parse.quote(u.query, safe=safe + "?"),
+                                    urllib.parse.quote(u.fragment, safe=safe + "?")))
+
+
 # Origins whose requests go through the in-app browser after its check, for
 # sites that only accept the browser itself (Chance's "cloudflare" requests).
 # The UI sets the fetcher; it is called from worker threads and blocks.
@@ -199,7 +222,7 @@ def fetch(url: str, headers: dict | None = None, timeout: float = 30) -> tuple[b
         raise HTTPError(404, url)
     if uses_browser(origin(url)):
         return _browser_fetcher(url, headers or {}, timeout), url
-    req = urllib.request.Request(real, headers={
+    req = urllib.request.Request(ascii_url(real), headers={
         "User-Agent": USER_AGENT,
         "Accept-Encoding": "gzip, deflate",
         **(headers or {}),
@@ -260,7 +283,7 @@ def download(url: str, dest: Path, headers: dict | None = None, progress=None,
             progress(len(data), len(data))
         tmp.replace(dest)
         return dest
-    req = urllib.request.Request(real, headers={"User-Agent": USER_AGENT, **(headers or {})})
+    req = urllib.request.Request(ascii_url(real), headers={"User-Agent": USER_AGENT, **(headers or {})})
     try:
         with _opener.open(req, timeout=60) as resp, open(tmp, "wb") as out:
             total = int(resp.headers.get("Content-Length") or 0)
