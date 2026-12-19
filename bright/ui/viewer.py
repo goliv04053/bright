@@ -310,12 +310,12 @@ class MediaViewer(Adw.Window):
         self.set_content(self.toasts)
 
         group = Gio.SimpleActionGroup()
-        for name, cb in (("save", lambda *_: self.save()), ("save-all", lambda *_: self.save_all()),
-                         ("copy", lambda *_: self.copy_image()), ("copy-link", lambda *_: self.copy_link()),
-                         ("open-web", lambda *_: self.open_web()), ("rotate", lambda *_: self.rotate()),
-                         ("zoom-1", lambda *_: self.image.set_scale(1.0)), ("fit", lambda *_: self.image.fit()),
-                         ("thumbs", lambda *_: self.toggle_strip()), ("mute", lambda *_: self.toggle_mute()),
-                         ("goto-post", lambda *_: self.goto_post())):
+        for name, cb in (("save", lambda *_args: self.save()), ("save-all", lambda *_args: self.save_all()),
+                         ("copy", lambda *_args: self.copy_image()), ("copy-link", lambda *_args: self.copy_link()),
+                         ("open-web", lambda *_args: self.open_web()), ("rotate", lambda *_args: self.rotate()),
+                         ("zoom-1", lambda *_args: self.image.set_scale(1.0)), ("fit", lambda *_args: self.image.fit()),
+                         ("thumbs", lambda *_args: self.toggle_strip()), ("mute", lambda *_args: self.toggle_mute()),
+                         ("goto-post", lambda *_args: self.goto_post())):
             act = Gio.SimpleAction.new(name, None)
             act.connect("activate", cb)
             group.add_action(act)

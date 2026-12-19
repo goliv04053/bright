@@ -9,7 +9,7 @@ Closes #<!-- the issue where this was agreed; needed for anything bigger than a 
 ## How I tested it
 
 - [ ] `python3 -m unittest discover -s tests` passes
-- [ ] `python3 -m pyflakes bright tools tests` is clean
+- [ ] `python3 -m flake8 --select=F bright tools tests` is clean
 - [ ] I ran the app and used the change (say how below; screenshots for anything visible)
 
 ## AI tools

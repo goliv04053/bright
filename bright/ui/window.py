@@ -174,15 +174,15 @@ class BrightWindow(Adw.ApplicationWindow):
         # Tab shortcuts (Ctrl+Tab, Ctrl+Page Up/Down, Ctrl+Home/End, Alt+1…9)
         # come from Adw.TabView itself.
         for name, cb, accels in (
-            ("new-tab", lambda *_: self.new_tab(), ["<Control>t"]),
-            ("close-tab", lambda *_: self._close_current_tab(), ["<Control>w"]),
-            ("toggle-sidebar", lambda *_: self.split.set_show_sidebar(not self.split.get_show_sidebar()), ["F9"]),
-            ("open-location", lambda *_: self.ask_location(), ["<Control>l"]),
-            ("switch-board", lambda *_: self.show_board_switcher(), ["<Control>k"]),
-            ("show-boards", lambda *_: self.show_side("boards"), ["<Control>1"]),
-            ("show-watched", lambda *_: self.show_side("watched"), ["<Control>2"]),
-            ("show-saved", lambda *_: self.show_side("saved"), ["<Control>3"]),
-            ("show-history", lambda *_: self.show_side("history"), ["<Control>4"]),
+            ("new-tab", lambda *_args: self.new_tab(), ["<Control>t"]),
+            ("close-tab", lambda *_args: self._close_current_tab(), ["<Control>w"]),
+            ("toggle-sidebar", lambda *_args: self.split.set_show_sidebar(not self.split.get_show_sidebar()), ["F9"]),
+            ("open-location", lambda *_args: self.ask_location(), ["<Control>l"]),
+            ("switch-board", lambda *_args: self.show_board_switcher(), ["<Control>k"]),
+            ("show-boards", lambda *_args: self.show_side("boards"), ["<Control>1"]),
+            ("show-watched", lambda *_args: self.show_side("watched"), ["<Control>2"]),
+            ("show-saved", lambda *_args: self.show_side("saved"), ["<Control>3"]),
+            ("show-history", lambda *_args: self.show_side("history"), ["<Control>4"]),
         ):
             act = Gio.SimpleAction.new(name, None)
             act.connect("activate", cb)

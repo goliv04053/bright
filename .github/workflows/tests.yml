@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   unit:
-    name: Unit tests and pyflakes
+    name: Unit tests and flake8
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -26,7 +26,7 @@ jobs:
         shell: bash
         run: >
           dnf install -y --setopt=install_weak_deps=False
-          git python3 python3-gobject gtk4 libadwaita webkitgtk6.0 python3-pyflakes
+          git python3 python3-gobject gtk4 libadwaita webkitgtk6.0 python3-flake8
           python3-pillow dejavu-sans-fonts
           xorg-x11-server-Xvfb xorg-x11-xauth gobject-introspection
 
@@ -40,7 +40,7 @@ jobs:
         run: |
           xvfb-run -a python3 -m unittest discover -s tests > /tmp/u.log 2>&1 || { grep -E 'Error|error:|Exception|assert' /tmp/u.log | tail -9 | while IFS= read -r l; do echo "::error::$l"; done; tail -5 /tmp/u.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
 
-      - name: pyflakes
+      - name: flake8 (pyflakes checks)
         shell: bash
         run: |
-          python3 -m pyflakes bright tools tests > /tmp/p.log 2>&1 || { head -30 /tmp/p.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          python3 -m flake8 --select=F bright tools tests > /tmp/p.log 2>&1 || { head -30 /tmp/p.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
