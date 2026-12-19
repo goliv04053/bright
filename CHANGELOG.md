@@ -47,6 +47,8 @@ Fixes brought over from Chance name the Chance commit they come from.
   plain HTTP 403 errors instead of asking for the check.
 - On sites that only let the browser in, thumbnails and pictures stayed empty, and pages that are
   not UTF-8 came out garbled.
+- Sites that set a cookie of their own (karachan's rules, vichan settings) lost the Cloudflare
+  clearance on every request, so they showed no boards even after the check passed.
 
 ### Changed
 - Cloudflare's "you have been blocked" page is reported as such instead of as a check.

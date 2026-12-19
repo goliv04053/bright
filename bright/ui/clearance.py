@@ -45,6 +45,7 @@ window.addEventListener('blur', () => window.webkit.messageHandlers.brightInput.
 """
 
 FETCH_JS = """
+for (const c of cookie.split(';')) if (c.trim()) document.cookie = c.trim() + '; path=/';
 const opts = {credentials: 'include', headers: JSON.parse(headers)};
 const r = await fetch(url, opts);
 const b = new Uint8Array(await r.arrayBuffer());
@@ -267,7 +268,10 @@ class Clearance:
         def run(view):
             hdrs = {k: v for k, v in headers.items() if k.lower() not in FORBIDDEN}
             args = GLib.Variant("a{sv}", {"url": GLib.Variant("s", net.rewrite(url)),
-                                          "headers": GLib.Variant("s", json.dumps(hdrs))})
+                                          "headers": GLib.Variant("s", json.dumps(hdrs)),
+                                          # the site's own cookies (karachan's rules), set on the page
+                                          "cookie": GLib.Variant("s", next(
+                                              (v for k, v in headers.items() if k.lower() == "cookie"), ""))})
 
             def got(v, res, _d):
                 try:
