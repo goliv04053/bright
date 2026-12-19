@@ -8,7 +8,7 @@ Reads OUTDIR/sites.json from tools/real_check_sites.py. For every site that aske
 browser check there, switches the app to that site and waits for its boards and the
 hidden check (REAL_WAIT, default 60 s; a check that wants a click shows its window). Then opens 4chan /po/ and shows 4chan's captcha
 dialog for a real captcha, takes a picture of it, and closes it without
-sending anything; REAL_SITES=karachan,4chan picks which (it waits twice REAL_WAIT, so a person can pass 4chan's check). No pictures of the sites' content are saved, only of the
+sending anything (REAL_THREAD=<number>: for a reply in that /po/ thread); REAL_SITES=karachan,4chan picks which (it waits twice REAL_WAIT, so a person can pass 4chan's check). No pictures of the sites' content are saved, only of the
 check windows and of the captcha over /po/.
 """
 import json
@@ -214,7 +214,11 @@ def main():
         from bright.ui.captcha4 import Captcha4Dialog
         site = w.site_for("4chan")
         got = {}
-        dlg = Captcha4Dialog(w, site, site.captcha_request(DraftPost("po", None)),
+        # REAL_THREAD=<number>: the captcha for a reply in that thread (4chan is
+        # stricter with new threads); otherwise the captcha for a new thread.
+        thread = int(os.environ.get("REAL_THREAD") or 0) or None
+        print("captcha for", f"a reply in thread {thread}" if thread else "a new thread", flush=True)
+        dlg = Captcha4Dialog(w, site, site.captcha_request(DraftPost("po", thread)),
                              on_solved=lambda a: got.update(solved=a),
                              on_web=lambda reason: got.update(web=reason))
 
