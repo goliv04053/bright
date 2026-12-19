@@ -5,3 +5,8 @@ build/
 *.AppImage.zsync
 tests/fixtures/data/
 runtime-x86_64
+
+# never commit secrets
+.env
+*.pem
+*.key
