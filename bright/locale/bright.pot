@@ -350,7 +350,7 @@ msgstr ""
 msgid "Try Again"
 msgstr ""
 
-#: bright/ui/captcha4.py:161 bright/ui/captcha4.py:428
+#: bright/ui/captcha4.py:161 bright/ui/captcha4.py:450
 msgid "Get Another Captcha"
 msgstr ""
 
@@ -366,49 +366,49 @@ msgstr ""
 msgid "Characters in the image"
 msgstr ""
 
-#: bright/ui/captcha4.py:261
+#: bright/ui/captcha4.py:260 bright/ui/captcha4.py:282
 msgid "Wait a moment"
 msgstr ""
 
-#: bright/ui/captcha4.py:263
+#: bright/ui/captcha4.py:284
 msgid "4chan did not give a captcha"
 msgstr ""
 
-#: bright/ui/captcha4.py:266
+#: bright/ui/captcha4.py:287
 msgid "Could not get the captcha"
 msgstr ""
 
-#: bright/ui/captcha4.py:354
+#: bright/ui/captcha4.py:376
 msgid "Question {n}"
 msgstr ""
 
-#: bright/ui/captcha4.py:356
+#: bright/ui/captcha4.py:378
 msgid "Pick the matching picture"
 msgstr ""
 
-#: bright/ui/captcha4.py:369
+#: bright/ui/captcha4.py:391
 msgid "Picture {n}"
 msgstr ""
 
-#: bright/ui/captcha4.py:405
+#: bright/ui/captcha4.py:427
 msgid "You can try again in {n} second."
 msgid_plural "You can try again in {n} seconds."
 msgstr[0] ""
 msgstr[1] ""
 
-#: bright/ui/captcha4.py:422
+#: bright/ui/captcha4.py:444
 msgid "The captcha expired"
 msgstr ""
 
-#: bright/ui/captcha4.py:422
+#: bright/ui/captcha4.py:444
 msgid "Get another one to send your reply."
 msgstr ""
 
-#: bright/ui/captcha4.py:426
+#: bright/ui/captcha4.py:448
 msgid "Expires in {time}"
 msgstr ""
 
-#: bright/ui/captcha4.py:428
+#: bright/ui/captcha4.py:450
 msgid "Another captcha in {n} second"
 msgid_plural "Another captcha in {n} seconds"
 msgstr[0] ""
@@ -713,7 +713,7 @@ msgid "Could not get the captcha: {error}"
 msgstr ""
 
 #: bright/ui/composer.py:492
-msgid "{reason}. The page was opened in the browser and your reply was copied; paste it there. (Install the webkitgtk6.0 package to post without leaving the app.)"
+msgid "{reason}. The page was opened in the browser and your reply was copied; paste it there. (Install WebKitGTK 6.0 to post without leaving the app.)"
 msgstr ""
 
 #: bright/ui/lists.py:129
@@ -2034,31 +2034,31 @@ msgstr ""
 msgid "{done} of {total} saved"
 msgstr ""
 
-#: bright/ui/webpost.py:120 bright/ui/webpost.py:128
+#: bright/ui/webpost.py:132 bright/ui/webpost.py:140
 msgid "Post Through the Site's Page"
 msgstr ""
 
-#: bright/ui/webpost.py:132
+#: bright/ui/webpost.py:144
 msgid "{reason}. Your reply is already filled in: solve the captcha and send it with the site's button."
 msgstr ""
 
-#: bright/ui/webpost.py:135
+#: bright/ui/webpost.py:147
 msgid "Attach the file again in the site's form."
 msgstr ""
 
-#: bright/ui/webpost.py:184 bright/ui/webpost.py:189
+#: bright/ui/webpost.py:196 bright/ui/webpost.py:201
 msgid "Site Check"
 msgstr ""
 
-#: bright/ui/webpost.py:190
+#: bright/ui/webpost.py:202
 msgid "Done"
 msgstr ""
 
-#: bright/ui/webpost.py:190
+#: bright/ui/webpost.py:202
 msgid "Use the page as it is now"
 msgstr ""
 
-#: bright/ui/webpost.py:195
+#: bright/ui/webpost.py:207
 msgid "Pass the site's check; when the normal page shows up, this window closes by itself (or press Done)."
 msgstr ""
 
@@ -2163,7 +2163,7 @@ msgid "Verify"
 msgstr ""
 
 #: bright/ui/window.py:731 bright/ui/window.py:784
-msgid "The site asks for a browser check; install webkitgtk6.0 to do it inside the app"
+msgid "The site asks for a browser check; install WebKitGTK 6.0 to do it inside the app"
 msgstr ""
 
 #: bright/ui/window.py:753 bright/ui/window.py:791

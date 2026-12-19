@@ -20,11 +20,26 @@ que há de novo desde a 2.1.0, está no [CHANGELOG.md](CHANGELOG.md), em inglês
 ## Instalar (AppImage)
 
 1. Pegue o `Bright-x86_64.AppImage`.
-2. No Fedora, instale as dependências (o GNOME já traz quase tudo):
+2. Instale as dependências (o GNOME já traz quase tudo). O Bright precisa do Python 3.10 ou mais
+   novo, do GTK 4 e da Libadwaita 1.5 ou mais nova, então roda no Fedora 40, no Ubuntu 24.04 LTS,
+   no Debian 13 e mais novos, e nas distros baseadas neles (Linux Mint 22, Pop!_OS 24.04,
+   Zorin OS 18, elementary OS 8 e outras).
+
+   Fedora:
 
    ```sh
    sudo dnf install python3-gobject gtk4 libadwaita gstreamer1-plugins-good webkitgtk6.0
    ```
+
+   Debian, Ubuntu e distros baseadas neles:
+
+   ```sh
+   sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gstreamer1.0-plugins-good \
+       libgtk-4-media-gstreamer gir1.2-webkit-6.0
+   ```
+
+   Em outras distros, instale pelo gerenciador de pacotes o PyGObject, o GTK 4, a Libadwaita, os
+   plugins "good" do GStreamer e o WebKitGTK 6.0.
 
 3. Torne o arquivo executável e abra:
 
@@ -38,14 +53,16 @@ de apps com um clique. O AppImage diz ao Gear Lever onde saem as versões novas 
 repositório no GitHub), e assim o Gear Lever acha e instala as atualizações.
 
 O AppImage usa o Python, o GTK 4 e a Libadwaita (1.5 ou mais nova) do próprio sistema. O
-`webkitgtk6.0` é opcional, mas a maioria dos sites com verificação de navegador (Cloudflare,
+WebKitGTK 6.0 (`webkitgtk6.0` no Fedora, `gir1.2-webkit-6.0` no Debian e no Ubuntu) é opcional,
+mas a maioria dos sites com verificação de navegador (Cloudflare,
 POWBlock do 8chan) só abre com ele. Sem ele, o app abre essas verificações, e as páginas que
 exigem captcha de navegador, no seu navegador, e copia a sua resposta para você colar lá.
 
 ## Rodar do código
 
+Instale as dependências do passo 2 acima e depois:
+
 ```sh
-sudo dnf install python3-gobject gtk4 libadwaita gstreamer1-plugins-good webkitgtk6.0
 git clone https://github.com/goliv04053/bright
 cd bright
 ./bright-dev
@@ -77,7 +94,7 @@ Para gerar o AppImage, para rodar os testes e para mexer no código, veja
   atualiza sozinha. Sites que só aceitam o navegador que passou na verificação recebem os pedidos
   por ele. Verificações de prova de trabalho, como o POWBlock do 8chan, terminam escondidas;
   depois dela, a página de aviso do 8chan ("I agree") abre numa janela, e concordar é com você. Se
-  um site bloqueia a conexão de vez, o app avisa. Precisa do pacote `webkitgtk6.0`.
+  um site bloqueia a conexão de vez, o app avisa. Precisa do WebKitGTK 6.0.
 
 ### Ler
 
@@ -195,6 +212,13 @@ O app segue o guia de interface do GNOME (HIG):
 
 ## Perguntas frequentes
 
+### O Bright roda na minha distro?
+
+Se a sua distro tem a Libadwaita 1.5 ou mais nova, roda. O Ubuntu 22.04 e o Debian 12 trazem
+versões mais antigas (1.1 e 1.2), então o app não abre neles, e o AppImage avisa o que falta. O
+Ubuntu 24.04, o Debian 13, o Fedora 40 e os mais novos funcionam. O AppImage é para PCs de
+64 bits (x86_64).
+
 ### Como adiciono mais sites?
 
 O app começa no **4chan**. Em Preferências > Sites dá para adicionar os sites da lista que vem
@@ -206,7 +230,7 @@ Para adicionar um site que não está na lista, só para você ou para todo mund
 
 Alguns sites (sites com hCaptcha, reCAPTCHA ou Cloudflare Turnstile) só aceitam o captcha resolvido
 num navegador. O captcha do próprio 4chan funciona dentro do app, mas quando o 4chan pede hCaptcha
-ou verificação de e-mail, a página dele abre também. Com o pacote `webkitgtk6.0` instalado, a página do site abre dentro do
+ou verificação de e-mail, a página dele abre também. Com o WebKitGTK 6.0 instalado, a página do site abre dentro do
 app já com a sua resposta preenchida. Sem ele, abre no navegador e o app copia a resposta para
 você colar.
 

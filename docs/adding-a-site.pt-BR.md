@@ -114,8 +114,8 @@ software que o seu e comece pela entrada dele.
   a lista de boards na entrada com `lainchan2`.
 - **O site pede uma verificação do navegador (Cloudflare, DDoS-Guard, POWBlock e outros):** o
   Bright passa sozinho ou abre uma janelinha para você clicar na caixa ou concordar com os termos
-  do site. Verificações de prova de trabalho podem levar um minuto. Isso precisa do pacote
-  `webkitgtk6.0`.
+  do site. Verificações de prova de trabalho podem levar um minuto. Isso precisa do WebKitGTK
+  6.0 (`webkitgtk6.0` no Fedora, `gir1.2-webkit-6.0` no Debian e no Ubuntu).
 - **"O site recusou o acesso" ou "bloqueou esta conexão":** o site recusa apps do lado dele (o
   Reddit faz isso com muitas conexões). Se o endereço abre no navegador, abra uma issue com o que
   você está vendo.
