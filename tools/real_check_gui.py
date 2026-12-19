@@ -136,6 +136,26 @@ def main():
                 out["get_boards"] = f"{type(e).__name__}: {str(e)[:200]}"
             if key == "karachan":
                 import re
+                # where the board list lives now: board-like links on the home page,
+                # and the element that holds them (names and ids only, no posts)
+                try:
+                    home = site._get(f"https://{site.base_url}/")
+                    from bright.spans import parse_html
+                    doc = parse_html(home)
+                    links = {}
+                    for a in doc.select("a"):
+                        href = a.attr("href") or ""
+                        m = re.fullmatch(r"(?:https?://[^/]*karachan[^/]*)?/([a-z0-9]{1,8})/(?:index\.html)?", href)
+                        if m:
+                            links.setdefault(m.group(1), [a.attr("title") or "", {k: v for k, v in a.attrs.items()
+                                                                                  if k != "href"}])
+                    t = re.search(r"<title>(.*?)</title>", home, re.S | re.I)
+                    out["home"] = {"length": len(home), "title": t.group(1).strip()[:80] if t else None,
+                                   "board_links": len(links), "examples": dict(list(links.items())[:6]),
+                                   "ids": sorted(set(re.findall(r'id="([^"]+)"', home)))[:40],
+                                   "data_attrs": sorted(set(re.findall(r'(data-[a-z-]+)=', home)))[:30]}
+                except Exception as e:  # noqa: BLE001
+                    out["home"] = f"{type(e).__name__}: {str(e)[:200]}"
                 try:
                     html = site._get(f"https://{site.base_url}/search.php")
                     t = re.search(r"<title>(.*?)</title>", html, re.S | re.I)
