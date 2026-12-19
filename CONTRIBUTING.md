@@ -9,7 +9,7 @@ On Fedora:
 
 ```sh
 sudo dnf install python3-gobject gtk4 libadwaita gstreamer1-plugins-good webkitgtk6.0 \
-    python3-pyflakes python3-pillow xorg-x11-server-Xvfb squashfs-tools
+    python3-flake8 python3-pillow xorg-x11-server-Xvfb squashfs-tools
 git clone https://github.com/goliv04053/bright
 cd bright
 ./bright-dev
@@ -53,7 +53,7 @@ Unit tests (fast, no network):
 
 ```sh
 python3 -m unittest discover -s tests
-python3 -m pyflakes bright tools tests
+python3 -m flake8 --select=F bright tools tests
 ```
 
 Open the app with sample data, offline:
@@ -158,7 +158,7 @@ the review queue small enough for every pull request to get a real look:
   small, obvious bug fixes can go straight to a pull request.
 - **Small and focused.** One topic per pull request. Pull requests that change many unrelated
   files, reformat code or rename things "for consistency" are closed.
-- **Tested by you.** Run the unit tests and pyflakes, then use the change in the app. Say in the
+- **Tested by you.** Run the unit tests and flake8, then use the change in the app. Say in the
   pull request how you tested it.
 - **Fill in the template.** Pull requests that skip it may be closed without review.
 - **A few at a time.** People new to the project can have only a few pull requests open at once.
