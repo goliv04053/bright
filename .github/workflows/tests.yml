@@ -28,6 +28,7 @@ jobs:
           dnf install -y --setopt=install_weak_deps=False
           git python3 python3-gobject gtk4 libadwaita webkitgtk6.0 python3-pyflakes
           python3-pillow dejavu-sans-fonts
+          xorg-x11-server-Xvfb xorg-x11-xauth
 
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,7 +38,7 @@ jobs:
       - name: Unit tests
         shell: bash
         run: |
-          python3 -m unittest discover -s tests > /tmp/u.log 2>&1 || { grep -E -B2 -A14 '^(ERROR|FAIL):' /tmp/u.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done; tail -5 /tmp/u.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          xvfb-run -a python3 -m unittest discover -s tests > /tmp/u.log 2>&1 || { grep -E 'Error|error:|Exception|assert' /tmp/u.log | tail -9 | while IFS= read -r l; do echo "::error::$l"; done; tail -5 /tmp/u.log | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
 
       - name: pyflakes
         shell: bash
