@@ -5,10 +5,10 @@
     python3 tools/real_check_gui.py . OUTDIR
 
 Reads OUTDIR/sites.json from tools/real_check_sites.py. For every site that asked for a
-browser check there, opens that site's board in the app and waits for the
-hidden check (up to 45 s). Then opens 4chan /po/ and shows 4chan's captcha
+browser check there, switches the app to that site and waits for its boards and the
+hidden check (up to 60 s; a check that wants a click shows its window). Then opens 4chan /po/ and shows 4chan's captcha
 dialog for a real captcha, takes a picture of it, and closes it without
-sending anything. No pictures of the sites' content are saved, only of the
+sending anything (it waits up to 2 min, so a person can pass 4chan's check). No pictures of the sites' content are saved, only of the
 check windows and of the captcha over /po/.
 """
 import json
@@ -82,32 +82,29 @@ def main():
         if i >= len(gated):
             return captcha_test()
         key = gated[i]
-        r = results[key]
-        board = r.get("board")
-        print(f"== {key} /{board}/", flush=True)
-        if not board:
-            report[key] = "no board name to open"
-            return site_test(i + 1)
-        w.go_to_board(key, board)
+        print(f"== {key}", flush=True)
+        w.boards_by_name = {}
+        w.select_site(key, open_last_board=False)
         state = {"shot": False}
 
         def loaded():
-            p = page()
-            if gateway_windows() and not state["shot"]:
+            wins = gateway_windows()
+            if wins and not state["shot"]:
                 state["shot"] = True
-                drive.shot(gateway_windows()[0], f"verificacao-{key}")
-            return bool(getattr(p, "threads", None))
+                drive.shot(wins[0], f"verificacao-{key}")
+                print(key, "the check window is showing", flush=True)
+            return w.site is not None and w.site.key == key and len(w.boards_by_name) > 0
 
         def done(ok, took):
             host = net.host_key(f"https://{sites[key].get('baseUrl', '')}/")
-            report[key] = {"loaded": ok, "seconds": round(took), "window_shown": state["shot"],
-                           "learned_wait": w.clearance.known_wait(host) if hasattr(w, "clearance") else None,
-                           "browser_mode": any(net.uses_browser(o) for o in list(net._browser_origins))}
+            report[key] = {"boards_loaded": ok, "n_boards": len(w.boards_by_name), "seconds": round(took),
+                           "window_shown": state["shot"], "learned_wait": w.clearance.known_wait(host),
+                           "browser_mode": sorted(net._browser_origins)}
             print(key, report[key], flush=True)
             for g in gateway_windows():
                 g.close()
             GLib.timeout_add(500, lambda: (site_test(i + 1), False)[1])
-        wait_for(loaded, 45, done)
+        wait_for(loaded, 60, done)
 
     def captcha_test():
         w = app.window
@@ -124,9 +121,21 @@ def main():
             dlg.present_for(w)
             return False
 
+        state = {"shot": False, "start": time.time()}
+
         def look():
+            wins = gateway_windows()
+            if wins and not state["shot"]:
+                state["shot"] = True
+                drive.shot(wins[0], "verificacao-4chan-captcha")
+                print("captcha: the check window is showing; click it if it asks", flush=True)
             name = dlg.stack.get_visible_child_name()
-            info = {"page": name, "falls_back_to_4chan_page": got.get("web"), "closed": dlg.closed}
+            waiting = name == "wait" and not dlg.closed and not got.get("web")
+            if waiting and time.time() - state["start"] < 120:
+                return True
+            info = {"page": name, "falls_back_to_4chan_page": got.get("web"), "closed": dlg.closed,
+                    "seconds": round(time.time() - state["start"]), "check_window_shown": state["shot"],
+                    "browser_mode": sorted(net._browser_origins)}
             if dlg.challenge is not None:
                 info["kind"] = dlg.challenge.kind
                 info["slide"] = int(dlg.scale.get_value())
@@ -135,17 +144,23 @@ def main():
                 info["message"] = dlg.status_title.get_label() + " / " + dlg.status_desc.get_label()
             report["captcha"] = info
             print("captcha", info, flush=True)
+            GLib.timeout_add(1500, shoot)
+            return False
+
+        def shoot():
             drive.shot(w, "captcha-real")
+            GLib.timeout_add(1000, finish)
             return False
 
         def finish():
             if not dlg.closed:
                 dlg.force_close()
+            for g in gateway_windows():
+                g.close()
             app.quit()
             return False
         GLib.timeout_add(3000, show)
-        GLib.timeout_add(13000, look)
-        GLib.timeout_add(15000, finish)
+        GLib.timeout_add(4000, lambda: (GLib.timeout_add(1000, look), False)[1])
 
     def on_activate(_a):
         app.window.set_default_size(1200, 820)

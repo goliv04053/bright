@@ -37,6 +37,10 @@ Fixes brought over from Chance name the Chance commit they come from.
 - `tools/readme_shots.py` takes the README screenshots from a real board, with a throwaway
   profile.
 
+### Fixed
+- Boards with non-ASCII names, like lainchan's /λ/, failed to open ("'ascii' codec can't
+  encode character").
+
 ### Changed
 - Cloudflare's "you have been blocked" page is reported as such instead of as a check.
 - Bright no longer copies the data of the old name (`chance-gtk`) on its first start. The code
