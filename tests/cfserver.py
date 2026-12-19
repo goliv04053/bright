@@ -9,6 +9,10 @@ files come from the fixtures folder (tests/make_fixtures.py):
 - /strict/...  passes by itself, but only the browser may use the cookie: the
                app's own requests (urllib sends "Connection: close") are refused
 - /blocked/... Cloudflare's "you have been blocked" page
+- /pow/...     8chan's POWBlock: a proof of work that takes 7 s (longer than the
+               usual wait), answered with 403 + Retry-After, then an "I agree"
+               page at /.static/pages/disclaimer.html
+- /bare/...    403 + Retry-After and no page at all
 
 The cookie of each check holds the current epoch; raising the epoch (expire())
 makes every browser ask again.
@@ -30,6 +34,17 @@ AUTO_JS = """<script>setTimeout(function() {{
 
 CLICK = """<p>Confirm you are human.</p><button id="human" onclick="document.cookie='{name}={value}; path=/';
 location.reload();">I am human</button>"""
+
+POW = """<!DOCTYPE html><html><head><title>POWBlock Check…</title></head><body>
+<h1>Just a moment...</h1><div id="progressFill"></div><p>POWBlock</p>
+<script>setTimeout(function() {{
+  document.cookie = "{name}={value}; path=/";
+  location.reload();
+}}, 7000);</script></body></html>"""
+
+DISCLAIMER = """<!DOCTYPE html><html><head><title>8chan</title></head><body>
+<h1><a id="agree" href="#" onclick="document.cookie='pow_agree={value}; path=/';
+location.href = location.href.replace(/\\.static.*/, ''); return false;">I agree</a></h1></body></html>"""
 
 BLOCKED = """<!DOCTYPE html><html><head><title>Attention Required! | Cloudflare</title></head><body>
 <h1>Sorry, you have been blocked</h1><p>The action you just performed triggered the security solution.</p>
@@ -57,6 +72,17 @@ class Server:
                 server.log.append((kind, rest, has))
                 if kind == "blocked":
                     return self._send(403, BLOCKED.encode(), "text/html")
+                if kind == "bare":
+                    return self._send(403, b"", "text/plain", {"Retry-After": "1"})
+                if kind == "pow":
+                    if not has:
+                        return self._send(403, POW.format(name=name, value=server.epoch).encode(),
+                                          "text/html", {"Retry-After": "1"})
+                    if rest.startswith(".static/pages/disclaimer.html"):
+                        return self._send(200, DISCLAIMER.format(value=server.epoch).encode(), "text/html")
+                    if not ("pow_agree" in jar and jar["pow_agree"].value == str(server.epoch)):
+                        return self._send(302, b"", "text/html",
+                                          {"Location": "/pow/.static/pages/disclaimer.html"})
                 if not has:
                     extra = (CLICK if kind == "click" else AUTO_JS).format(name=name, value=server.epoch)
                     return self._send(403, CHALLENGE.format(extra=extra).encode(), "text/html")
@@ -68,11 +94,13 @@ class Server:
                 ctype = "application/json" if path.suffix == ".json" else "application/octet-stream"
                 self._send(200, path.read_bytes(), ctype)
 
-            def _send(self, code, body, ctype):
+            def _send(self, code, body, ctype, headers=None):
                 self.send_response(code)
                 self.send_header("Content-Type", ctype)
                 self.send_header("Content-Length", str(len(body)))
-                if code == 403:
+                for k, v in (headers or {}).items():
+                    self.send_header(k, v)
+                if code == 403 and not headers:
                     self.send_header("cf-mitigated", "challenge")
                 self.end_headers()
                 self.wfile.write(body)

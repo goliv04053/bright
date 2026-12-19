@@ -27,6 +27,14 @@ class HelperTests(unittest.TestCase):
         self.assertTrue(net.is_challenge_header({"cf-mitigated": "challenge"}))
         self.assertFalse(net.is_challenge_header({"server": "Apache"}))
 
+    def test_disclaimer_and_fake_media(self):
+        self.assertTrue(net.is_disclaimer("https://8chan.moe/.static/pages/disclaimer.html?r=1"))
+        self.assertFalse(net.is_disclaimer("https://8chan.moe/v/res/1.html"))
+        fake = {"Age": "0", "Expires": "0", "Cache-Control": "no-cache, no-store"}
+        self.assertTrue(net.is_fake_media("https://8chan.moe/.media/abc.png", fake))
+        self.assertFalse(net.is_fake_media("https://8chan.moe/.media/abc.png", {"Age": "10"}))
+        self.assertFalse(net.is_fake_media("https://8chan.moe/boards.js", fake))
+
     def test_host_key(self):
         self.assertEqual(net.host_key("https://a.4cdn.org/po/catalog.json"), "4cdn.org")
         self.assertEqual(net.host_key("https://boards.4chan.org/po/"), "4chan.org")
@@ -110,7 +118,8 @@ class AppRequestTests(InLanguage, unittest.TestCase):
         cls.server = Server(FX)
         cls.env = mock.patch.dict(os.environ, {"BRIGHT_REWRITE": cls.server.rewrite_spec({
             "https://autochan.test": "auto", "https://strictchan.test": "strict",
-            "https://blockchan.test": "blocked"})})
+            "https://blockchan.test": "blocked", "https://powchan.test": "pow",
+            "https://barechan.test": "bare"})})
         cls.env.start()
 
     @classmethod
@@ -141,6 +150,21 @@ class AppRequestTests(InLanguage, unittest.TestCase):
         with self.assertRaises(net.Blocked) as cm:
             net.get_json("https://blockchan.test/boards.json")
         self.assertEqual(errors.describe(cm.exception), "The site blocked this connection")
+
+    def test_retry_after_without_page(self):
+        with self.assertRaises(net.GatewayRequired):
+            net.get_text("https://barechan.test/boards.js")
+
+    def test_proof_of_work_then_disclaimer(self):
+        with self.assertRaises(net.GatewayRequired) as cm:
+            net.get_json("https://powchan.test/boards.json")
+        self.assertEqual(cm.exception.status, 403)
+        net.import_cookies([("127.0.0.1", "/", "cf_pow", str(self.server.epoch), False, None)])
+        with self.assertRaises(net.GatewayRequired) as cm:      # redirected to "I agree"
+            net.get_json("https://powchan.test/boards.json")
+        self.assertEqual(cm.exception.status, 200)
+        net.import_cookies([("127.0.0.1", "/", "pow_agree", str(self.server.epoch), False, None)])
+        self.assertIn("boards", net.get_json("https://powchan.test/boards.json"))
 
     def test_browser_mode(self):
         calls = []

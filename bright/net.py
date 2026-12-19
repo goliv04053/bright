@@ -110,6 +110,21 @@ def is_challenge_header(headers) -> bool:
     return (headers.get("cf-mitigated") or "").lower() == "challenge"
 
 
+DISCLAIMER_PATH = "/.static/pages/disclaimer.html"   # 8chan's "I agree" page
+
+
+def is_disclaimer(url: str) -> bool:
+    return urllib.parse.urlsplit(url).path.endswith(DISCLAIMER_PATH)
+
+
+def is_fake_media(url: str, headers) -> bool:
+    """8chan answers a picture with a stand-in image (and no error) once its
+    POWBlock pass runs out (Chance's Site8ChanPoWBlockFakePngInterceptor)."""
+    return (urllib.parse.urlsplit(url).path.startswith("/.media/")
+            and headers.get("Age") == "0" and headers.get("Expires") == "0"
+            and "no-cache" in (headers.get("Cache-Control") or ""))
+
+
 def origin(url: str) -> str:
     u = urllib.parse.urlsplit(url)
     return f"{u.scheme}://{u.netloc}"
@@ -279,7 +294,8 @@ def fetch(url: str, headers: dict | None = None, timeout: float = 30) -> tuple[b
         with _opener.open(req, timeout=timeout) as resp:
             data = resp.read()
             enc = resp.headers.get("Content-Encoding", "")
-            final = resp.geturl() if real == url else url
+            real_final = resp.geturl()
+            final = real_final if real == url else url
     except urllib.error.HTTPError as e:
         body = e.read() if e.fp else b""
         if e.headers.get("Content-Encoding") == "gzip":
@@ -291,13 +307,16 @@ def fetch(url: str, headers: dict | None = None, timeout: float = 30) -> tuple[b
             raise Blocked(e.code, url, body) from None
         if e.code in (403, 429, 503) and (looks_like_gateway(body) or is_challenge_header(e.headers)
                                            or e.headers.get("Retry-After")
-                                           and b"<html" in body[:2000].lower()):
+                                           and (e.code == 403 or b"<html" in body[:2000].lower())):
+            # 8chan's POWBlock answers 403 + Retry-After, often with no page at all
             raise GatewayRequired(url, e.code, body) from None
         raise HTTPError(e.code, url, body) from None
     if enc == "gzip":
         data = gzip.decompress(data)
     elif enc == "deflate":
         data = zlib.decompress(data)
+    if is_disclaimer(real_final):
+        raise GatewayRequired(url, 200, data)
     return data, final
 
 
@@ -342,6 +361,8 @@ def download(url: str, dest: Path, headers: dict | None = None, progress=None,
     req = urllib.request.Request(ascii_url(real), headers={"User-Agent": USER_AGENT, **(headers or {})})
     try:
         with _opener.open(req, timeout=60) as resp, open(tmp, "wb") as out:
+            if is_fake_media(url, resp.headers):
+                raise GatewayRequired(url, resp.status)
             total = int(resp.headers.get("Content-Length") or 0)
             done = 0
             while True:
@@ -354,6 +375,8 @@ def download(url: str, dest: Path, headers: dict | None = None, progress=None,
                     progress(done, total)
     except urllib.error.HTTPError as e:
         tmp.unlink(missing_ok=True)
+        if e.code == 403 and (e.headers.get("Retry-After") or is_challenge_header(e.headers)):
+            raise GatewayRequired(url, e.code) from None
         raise HTTPError(e.code, url) from None
     except BaseException:
         tmp.unlink(missing_ok=True)
