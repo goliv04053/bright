@@ -37,6 +37,9 @@ Fixes brought over from Chance name the Chance commit they come from.
 - `tools/readme_shots.py` takes the README screenshots from a real board, with a throwaway
   profile.
 - A guide to adding your own site, in English and Portuguese (`docs/adding-a-site.md`).
+- `tools/real_check_sites.py` and `tools/real_check_gui.py` check the real sites, their browser
+  checks and 4chan's captcha on a person's own computer, with a throwaway profile and without
+  posting anything (see CONTRIBUTING).
 
 ### Fixed
 - Boards with non-ASCII names, like lainchan's /λ/, failed to open ("'ascii' codec can't
@@ -57,13 +60,18 @@ Fixes brought over from Chance name the Chance commit they come from.
 - 4chan's messages in the captcha dialog showed raw HTML ("<a href=...>here</a>"); links are
   now links. Reopening the dialog during 4chan's wait asked again and started the wait over; the
   dialog now remembers the wait and shows it without asking.
-- 8chan.moe said "The site refused access": its proof-of-work check (POWBlock) takes 40 s or
-  more, and the app gave up after a few seconds. The check now runs to the end out of sight;
-  a window shows only for 8chan's "I agree" page. Its 403 answers with no page, and the
-  stand-in pictures it sends once the pass runs out, now ask for the check too.
+- 8chan.moe said "The site refused access": its proof-of-work check (POWBlock, 40 s or more in
+  Chrome) was cut off after a few seconds, the check ran on the refused `boards.js` (which the
+  browser downloaded instead of showing, leaving a blank window), and 8chan's refusals with no
+  page weren't taken as a check. The check now runs on the home page and is left to finish out of
+  sight, and a window shows only for 8chan's "I agree" page. The stand-in pictures 8chan sends
+  once the pass runs out ask for the check too.
 
 ### Changed
 - Cloudflare's "you have been blocked" page is reported as such instead of as a check.
+- The app's color in GNOME Software is now the purple of Bright's icon, not Chance's green.
+- `webkitgtk6.0` is still optional, but the README now says that most sites behind a browser check
+  only open with it.
 - Bright no longer copies the data of the old name (`chance-gtk`) on its first start. The code
   moved to `archive/`.
 - The README screenshots now show a real board: 4chan's /po/ (papercraft and origami).

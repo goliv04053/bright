@@ -14,7 +14,8 @@ Callum Moffat: a lógica dos sites segue a do Chance, e a lista de sites conheci
 Bright é um projeto à parte, com nome próprio, e não uma versão oficial do Chance. Licença
 GPL-3.0, a mesma do Chance.
 
-Versão atual: **2.0.0** (o que mudou em cada versão: [CHANGELOG.md](CHANGELOG.md), em inglês).
+Versão atual: **2.0.0**. Este README já descreve a próxima versão: o que mudou em cada versão, e o
+que há de novo desde a 2.0.0, está no [CHANGELOG.md](CHANGELOG.md), em inglês.
 
 ## Instalar (AppImage)
 
@@ -37,8 +38,9 @@ de apps com um clique. O AppImage diz ao Gear Lever onde saem as versões novas 
 repositório no GitHub), e assim o Gear Lever acha e instala as atualizações.
 
 O AppImage usa o Python, o GTK 4 e a Libadwaita (1.5 ou mais nova) do próprio sistema. O
-`webkitgtk6.0` é opcional: sem ele, quando um site exige um captcha de navegador, o app abre a
-página no navegador e copia a sua resposta para você colar lá.
+`webkitgtk6.0` é opcional, mas a maioria dos sites com verificação de navegador (Cloudflare,
+POWBlock do 8chan) só abre com ele. Sem ele, o app abre essas verificações, e as páginas que
+exigem captcha de navegador, no seu navegador, e copia a sua resposta para você colar lá.
 
 ## Rodar do código
 
@@ -73,7 +75,9 @@ Para gerar o AppImage, para rodar os testes e para mexer no código, veja
   aprende quanto tempo a verificação dele leva. Ela só aparece quando pede um clique: numa janela,
   para algo que você acabou de abrir, ou numa faixa com **Verificar**, para uma página que se
   atualiza sozinha. Sites que só aceitam o navegador que passou na verificação recebem os pedidos
-  por ele. Se um site bloqueia a conexão de vez, o app avisa. Precisa do pacote `webkitgtk6.0`.
+  por ele. Verificações de prova de trabalho, como o POWBlock do 8chan, terminam escondidas;
+  depois dela, a página de aviso do 8chan ("I agree") abre numa janela, e concordar é com você. Se
+  um site bloqueia a conexão de vez, o app avisa. Precisa do pacote `webkitgtk6.0`.
 
 ### Ler
 
@@ -144,8 +148,10 @@ Para gerar o AppImage, para rodar os testes e para mexer no código, veja
   captcha de deslizar já abre alinhado para o texto ficar fácil de ler (dá para mexer mesmo
   assim), o campo da resposta troca letras parecidas (O vira 0, B vira 8) e o captcha de escolher a
   figura mostra as opções como botões. A janela mostra quando o captcha expira e quando o 4chan
-  deixa pedir outro. Quem resolve é você: o Bright não usa o resolvedor na nuvem do Chance, que é
-  fechado.
+  deixa pedir outro. As mensagens do próprio 4chan (uma espera, um pedido para verificar o e-mail)
+  aparecem com links que funcionam, e a janela lembra a espera do 4chan em vez de pedir de novo,
+  porque cada pedido novo recomeça a espera. Quem resolve o captcha é você: o Bright não usa o
+  resolvedor na nuvem do Chance, que é fechado.
 - Quando o site pede captcha de navegador (hCaptcha, reCAPTCHA, Turnstile, ou o 4chan pedindo mais
   que o captcha dele), abre a **página do próprio site dentro do app** (WebKitGTK) já com a resposta preenchida. Você resolve o
   captcha, envia, e o app reconhece o post e fecha a janela. 2ch e Karachan postam pela página do
@@ -203,6 +209,20 @@ num navegador. O captcha do próprio 4chan funciona dentro do app, mas quando o 
 ou verificação de e-mail, a página dele abre também. Com o pacote `webkitgtk6.0` instalado, a página do site abre dentro do
 app já com a sua resposta preenchida. Sem ele, abre no navegador e o app copia a resposta para
 você colar.
+
+### Por que o 4chan manda esperar ou verificar o e-mail?
+
+Essa mensagem vem do 4chan, não do Bright. O 4chan decide, pela sua conexão, se entrega um
+captcha: ele pode mandar esperar alguns minutos (cada pedido novo de captcha recomeça a espera) ou
+pedir que você verifique um e-mail em sys.4chan.org. Ele é mais rígido com thread nova do que com
+resposta. O Bright mostra a espera e não pede de novo antes de ela acabar.
+
+### Um site diz que recusou o acesso ou bloqueou a conexão. E agora?
+
+Alguns sites bloqueiam apps do lado deles (o Reddit, por exemplo, recusa muitas conexões que não
+vêm de um navegador comum), e passar uma verificação não muda isso. Tente de novo mais tarde, ou
+abra o site no navegador pelo menu da thread. Se o site funciona no navegador mas não no Bright,
+avise (veja abaixo).
 
 ### Uma thread sumiu do site. Perdi?
 

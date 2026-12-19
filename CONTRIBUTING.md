@@ -76,11 +76,34 @@ BRIGHT_LANG=pt_BR BRIGHT_FIXTURES=/tmp/fx XDG_CONFIG_HOME=/tmp/t/c XDG_DATA_HOME
 
 Each script ends with `ERRORS []` when everything passed.
 
-Browser checks can't be tested against real sites, so `tests/cfserver.py` is a small local server
-that plays the part of a site behind one (a check that passes by itself, one that wants a click, one
-that only accepts the browser, a blocked connection). `test_clearance.py` uses it for the app's own
-requests and `drive15.py` for the hidden browser (it needs the `webkitgtk6.0` package). The
-`BRIGHT_REWRITE` variable used there sends some addresses to that server.
+Browser checks can't be tested against real sites in the tests, so `tests/cfserver.py` is a small
+local server that plays the part of a site behind one: a check that passes by itself, one that
+wants a click, one that only accepts the browser, a blocked connection, a refusal with no page,
+and a stand-in 8chan (a proof of work slower than the usual wait, a script refusal a browser would
+download, and an "I agree" page). `test_clearance.py` uses it for the app's own requests and
+`drive15.py` for the hidden browser (it needs the `webkitgtk6.0` package). The `BRIGHT_REWRITE`
+variable used there sends some addresses to that server.
+
+### Testing against the real sites
+
+Two scripts check the real sites on a person's own computer (the build machines can't reach
+them). Both use a throwaway profile and never post anything:
+
+- `tools/real_check_sites.py OUTDIR` runs first, without a window: it compares
+  `bright/data/sites.json` with Chance's live list, asks each site for its boards and one catalog
+  with the app's own requests (OK, browser check, blocked, or the error), and reads one 4chan
+  captcha. It writes `OUTDIR/sites.json`.
+- `tools/real_check_gui.py OUTDIR` reads that file, opens the app, goes through the sites that
+  asked for a check, then opens
+  4chan's captcha dialog over /po/ without sending it. `REAL_SITES` picks the sites (for example
+  `REAL_SITES=8chan.moe`, or `4chan` for the captcha), `REAL_WAIT` how many seconds each one gets,
+  `REAL_PAUSE` the pause between sites and `REAL_THREAD` a /po/ thread, to ask for a reply's
+  captcha instead of a new thread's. The report lists, for each site, the boards it loaded and
+  every check the app ran.
+
+Be gentle with the sites: one site per run, minutes between runs, and don't retry a site that
+keeps asking. Each new 4chan captcha request starts 4chan's wait over. The scripts save pictures
+of check windows and of the captcha dialog only, never of the sites' content.
 
 4chan's captcha (`bright/captcha4chan.py`, no GTK) is tested with made-up captchas:
 `tests/captcha_fixture.py` draws them with Pillow, `test_captcha4chan.py` checks the challenge
