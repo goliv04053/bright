@@ -151,54 +151,41 @@ class WebPostWindow(Adw.Window):
 
 
 class GatewayWindow(Adw.Window):
-    """Opens a site's browser check (Cloudflare, POWBlock, disclaimer…) so the
-    user can pass it; then hands the cookies to the app and calls on_done()."""
+    """Shows a site's browser check (Cloudflare, POWBlock, disclaimer…) that
+    could not be passed in the background, so the user can pass it. It takes
+    the hidden view as it is, so the check does not start over. The
+    clearance job (clearance.py) watches the page and closes the window."""
 
-    def __init__(self, parent, url: str, site_name: str, on_done):
+    def __init__(self, parent, view, site_name: str, on_close, on_done):
         super().__init__(transient_for=parent, modal=True, default_width=900, default_height=720,
                          title=_("Site Check"))
-        self.url = url
-        self.on_done = on_done
-        self.finished = False
+        self.view = view
+        self._on_close = on_close
         tv = Adw.ToolbarView()
         header = Adw.HeaderBar()
-        self.wtitle = Adw.WindowTitle(title=_("Site Check"), subtitle=site_name)
-        header.set_title_widget(self.wtitle)
-        ok = Gtk.Button(label=_("Done"))
+        header.set_title_widget(Adw.WindowTitle(title=_("Site Check"), subtitle=site_name))
+        ok = Gtk.Button(label=_("Done"), tooltip_text=_("Use the page as it is now"))
         ok.add_css_class("suggested-action")
-        ok.connect("clicked", lambda *_: self._finish())
+        ok.connect("clicked", lambda *_: on_done())
         header.pack_end(ok)
         tv.add_top_bar(header)
         banner = Adw.Banner(revealed=True, title=_("Pass the site's check; when the normal page shows up, "
-                                                   "the window closes by itself (or click Done)."))
+                                                   "this window closes by itself (or press Done)."))
         tv.add_top_bar(banner)
-        self.view = make_view()
-        self.view.connect("load-changed", self._on_load)
-        tv.set_content(self.view)
+        self.tv = tv
+        tv.set_content(view)
         self.set_content(tv)
-        self.view.load_uri(url)
+        self.connect("close-request", self._closing)
 
-    def _on_load(self, view, event):
-        if event != WebKit.LoadEvent.FINISHED:
-            return
-        view.evaluate_javascript("document.title + '\\n' + document.documentElement.outerHTML.slice(0, 20000)",
-                                 -1, None, None, None, self._check, None)
+    def release(self):
+        """Close and give the view back (it stays alive for later requests)."""
+        self._on_close = None
+        self.tv.set_content(None)
+        self.close()
 
-    def _check(self, view, res, _d):
-        from .. import net
-        try:
-            text = view.evaluate_javascript_finish(res).to_string()
-        except GLib.Error:
-            return
-        if not net.looks_like_gateway(text.encode()):
-            GLib.timeout_add(600, lambda: (self._finish(), False)[1])
-
-    def _finish(self):
-        if self.finished:
-            return
-        self.finished = True
-
-        def done(_n):
-            self.close()
-            self.on_done()
-        copy_cookies(self.view, self.url, done)
+    def _closing(self, *_a):
+        self.tv.set_content(None)
+        if self._on_close is not None:
+            cb, self._on_close = self._on_close, None
+            cb()
+        return False

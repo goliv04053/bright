@@ -28,55 +28,59 @@ msgstr "Baseado em"
 msgid "Chance, by Callum Moffat"
 msgstr "Chance, de Callum Moffat"
 
-#: bright/errors.py:30 bright/net.py:56
+#: bright/errors.py:30 bright/net.py:64
+msgid "The site blocked this connection"
+msgstr "O site bloqueou esta conexão"
+
+#: bright/errors.py:32 bright/net.py:56
 msgid "The site asks for a browser check"
 msgstr "O site pede uma verificação do navegador"
 
-#: bright/errors.py:34
+#: bright/errors.py:36
 msgid "Not found on the site; it may have been deleted"
 msgstr "Não encontrado no site; pode ter sido apagado"
 
-#: bright/errors.py:36
+#: bright/errors.py:38
 msgid "The site refused access"
 msgstr "O site recusou o acesso"
 
-#: bright/errors.py:38
+#: bright/errors.py:40
 msgid "The site got too many requests; wait a little and try again"
 msgstr "O site recebeu pedidos demais; espere um pouco e tente de novo"
 
-#: bright/errors.py:40
+#: bright/errors.py:42
 msgid "The site is down or having problems"
 msgstr "O site está fora do ar ou com problemas"
 
-#: bright/errors.py:41
+#: bright/errors.py:43
 msgid "The site answered with an error ({code})"
 msgstr "O site respondeu com um erro ({code})"
 
-#: bright/errors.py:43 bright/ui/window.py:699
+#: bright/errors.py:45 bright/ui/window.py:699
 msgid "No internet connection"
 msgstr "Sem conexão com a internet"
 
-#: bright/errors.py:46
+#: bright/errors.py:48
 msgid "The site took too long to answer"
 msgstr "O site demorou demais para responder"
 
-#: bright/errors.py:48
+#: bright/errors.py:50
 msgid "Problem with the site's security certificate"
 msgstr "Problema no certificado de segurança do site"
 
-#: bright/errors.py:50
+#: bright/errors.py:52
 msgid "The site refused the connection"
 msgstr "O site recusou a conexão"
 
-#: bright/errors.py:52
+#: bright/errors.py:54
 msgid "Could not reach the site"
 msgstr "Não foi possível falar com o site"
 
-#: bright/errors.py:54
+#: bright/errors.py:56
 msgid "The site answered something the app does not understand"
 msgstr "O site respondeu algo que o app não entende"
 
-#: bright/errors.py:55
+#: bright/errors.py:57
 msgid "Something went wrong"
 msgstr "Algo deu errado"
 
@@ -476,11 +480,11 @@ msgstr "Esconder thread"
 msgid "Open in Browser"
 msgstr "Abrir no navegador"
 
-#: bright/ui/catalog.py:410 bright/ui/thread.py:580 bright/ui/window.py:898
+#: bright/ui/catalog.py:410 bright/ui/thread.py:580 bright/ui/window.py:951
 msgid "Watching the thread"
 msgstr "Vigiando a thread"
 
-#: bright/ui/catalog.py:413 bright/ui/thread.py:569 bright/ui/window.py:906
+#: bright/ui/catalog.py:413 bright/ui/thread.py:569 bright/ui/window.py:959
 msgid "Thread saved"
 msgstr "Thread salva"
 
@@ -488,7 +492,7 @@ msgstr "Thread salva"
 msgid "Thread hidden"
 msgstr "Thread escondida"
 
-#: bright/ui/catalog.py:417 bright/ui/prefs_pages.py:286 bright/ui/thread.py:678 bright/ui/window.py:872
+#: bright/ui/catalog.py:417 bright/ui/prefs_pages.py:286 bright/ui/thread.py:678 bright/ui/window.py:925
 msgid "Undo"
 msgstr "Desfazer"
 
@@ -502,6 +506,14 @@ msgid_plural "{n} hidden"
 msgstr[0] "{n} escondida"
 msgstr[1] "{n} escondidas"
 
+#: bright/ui/clearance.py:317
+msgid "Passing {site}'s browser check…"
+msgstr "Passando pela verificação do navegador de {site}…"
+
+#: bright/ui/clearance.py:317
+msgid "the site"
+msgstr "o site"
+
 #: bright/ui/composer.py:54
 msgid "file is gone"
 msgstr "arquivo sumiu"
@@ -510,7 +522,7 @@ msgstr "arquivo sumiu"
 msgid "Mark as spoiler"
 msgstr "Marcar como spoiler"
 
-#: bright/ui/composer.py:65 bright/ui/lists.py:27 bright/ui/preferences.py:146
+#: bright/ui/composer.py:65 bright/ui/lists.py:27 bright/ui/preferences.py:147
 msgid "Remove"
 msgstr "Remover"
 
@@ -814,123 +826,123 @@ msgstr "Nome"
 msgid "Address (e.g. lainchan.org)"
 msgstr "Endereço (ex.: lainchan.org)"
 
-#: bright/ui/preferences.py:44 bright/ui/preferences.py:195
+#: bright/ui/preferences.py:44 bright/ui/preferences.py:196
 msgid "Add"
 msgstr "Adicionar"
 
-#: bright/ui/preferences.py:54
+#: bright/ui/preferences.py:55
 msgid "Behavior"
 msgstr "Comportamento"
 
-#: bright/ui/preferences.py:56
+#: bright/ui/preferences.py:57
 msgid "Content"
 msgstr "Conteúdo"
 
-#: bright/ui/preferences.py:58
+#: bright/ui/preferences.py:59
 msgid "Show 18+ boards"
 msgstr "Mostrar boards 18+"
 
-#: bright/ui/preferences.py:63
+#: bright/ui/preferences.py:64
 msgid "Threads"
 msgstr "Threads"
 
-#: bright/ui/preferences.py:66
+#: bright/ui/preferences.py:67
 msgid "Refresh the open thread every (seconds)"
 msgstr "Atualizar a thread aberta a cada (segundos)"
 
-#: bright/ui/preferences.py:72
+#: bright/ui/preferences.py:73
 msgid "Thread watcher"
 msgstr "Vigia de threads"
 
-#: bright/ui/preferences.py:75
+#: bright/ui/preferences.py:76
 msgid "Check watched threads every (minutes)"
 msgstr "Verificar threads vigiadas a cada (minutos)"
 
-#: bright/ui/preferences.py:79
+#: bright/ui/preferences.py:80
 msgid "Show a notification when there are new posts"
 msgstr "Mostrar notificação quando houver posts novos"
 
-#: bright/ui/preferences.py:87 bright/ui/preferences.py:90 bright/ui/thread.py:651
+#: bright/ui/preferences.py:88 bright/ui/preferences.py:91 bright/ui/thread.py:651
 msgid "Filters"
 msgstr "Filtros"
 
-#: bright/ui/preferences.py:91
+#: bright/ui/preferences.py:92
 msgid "One rule per line, in Chance and 4chan X format: <tt>name/regex/flags;options</tt>. Without options, whatever matches is hidden."
 msgstr "Uma regra por linha, no formato do Chance e do 4chan X: <tt>nome/regex/flags;opções</tt>. Sem opções, o que casar fica escondido."
 
-#: bright/ui/preferences.py:105
+#: bright/ui/preferences.py:106
 msgid "Apply Filters"
 msgstr "Aplicar filtros"
 
-#: bright/ui/preferences.py:111
+#: bright/ui/preferences.py:112
 msgid "Examples"
 msgstr "Exemplos"
 
-#: bright/ui/preferences.py:114
+#: bright/ui/preferences.py:115
 msgid "hides posts and threads with “spoiler” (any case)"
 msgstr "esconde posts e threads com “spoiler” (sem diferenciar maiúsculas)"
 
-#: bright/ui/preferences.py:115
+#: bright/ui/preferences.py:116
 msgid "highlights instead of hiding"
 msgstr "destaca em vez de esconder"
 
-#: bright/ui/preferences.py:116
+#: bright/ui/preferences.py:117
 msgid "/cat/i;boards:g,v;top"
 msgstr "/gato/i;boards:g,v;top"
 
-#: bright/ui/preferences.py:116
+#: bright/ui/preferences.py:117
 msgid "puts threads with “cat” at the top of the /g/ and /v/ catalogs"
 msgstr "põe no topo do catálogo de /g/ e /v/ as threads com “gato”"
 
-#: bright/ui/preferences.py:117
+#: bright/ui/preferences.py:118
 msgid "posts with only an image and no text"
 msgstr "posts só com imagem e sem texto"
 
-#: bright/ui/preferences.py:118
+#: bright/ui/preferences.py:119
 msgid "threads with 300 replies or more"
 msgstr "threads com 300 respostas ou mais"
 
-#: bright/ui/preferences.py:119
+#: bright/ui/preferences.py:120
 msgid "Name/^John$/;type:name;hideReplies"
 msgstr "Nome/^Fulano$/;type:name;hideReplies"
 
-#: bright/ui/preferences.py:119
+#: bright/ui/preferences.py:120
 msgid "hides John and the replies to him"
 msgstr "esconde o Fulano e as respostas a ele"
 
-#: bright/ui/preferences.py:120
+#: bright/ui/preferences.py:121
 msgid "#/off/"
 msgstr "#/desligado/"
 
-#: bright/ui/preferences.py:120
+#: bright/ui/preferences.py:121
 msgid "a line starting with # is turned off"
 msgstr "linha começando com # fica desligada"
 
-#: bright/ui/preferences.py:127
+#: bright/ui/preferences.py:128
 msgid "Options"
 msgstr "Opções"
 
-#: bright/ui/preferences.py:128
+#: bright/ui/preferences.py:129
 msgid "highlight[:color], top, show, collapse, hideThumbnails, hideReplies, type:fields (subject, name, filename, text, posterID, trip, md5, flag, capcode, email, postID, dimensions), boards:a,b or site/board, exclude:, site:, file:only|no, thread, reply, minReplyCount:n, maxReplyCount:n, minReplied:n, repliesToOP:only|no"
 msgstr "highlight[:cor], top, show, collapse, hideThumbnails, hideReplies, type:campos (subject, name, filename, text, posterID, trip, md5, flag, capcode, email, postID, dimensions), boards:a,b ou site/board, exclude:, site:, file:only|no, thread, reply, minReplyCount:n, maxReplyCount:n, minReplied:n, repliesToOP:only|no"
 
-#: bright/ui/preferences.py:168
+#: bright/ui/preferences.py:169
 msgid "{site} added"
 msgstr "{site} adicionado"
 
-#: bright/ui/preferences.py:202
+#: bright/ui/preferences.py:203
 msgid "{n} more site of a type Bright can't open yet"
 msgid_plural "{n} more sites of types Bright can't open yet"
 msgstr[0] "Mais {n} site de um tipo que o Bright ainda não abre"
 msgstr[1] "Mais {n} sites de tipos que o Bright ainda não abre"
 
-#: bright/ui/preferences.py:215
+#: bright/ui/preferences.py:216
 msgid "{n} active filter"
 msgid_plural "{n} active filters"
 msgstr[0] "{n} filtro ativo"
 msgstr[1] "{n} filtros ativos"
 
-#: bright/ui/preferences.py:223
+#: bright/ui/preferences.py:224
 msgid "Filters applied"
 msgstr "Filtros aplicados"
 
@@ -1964,7 +1976,7 @@ msgstr "{reason}. Sua resposta já foi preenchida: resolva o captcha e envie pel
 msgid "Attach the file again in the site's form."
 msgstr "Anexe o arquivo de novo no formulário do site."
 
-#: bright/ui/webpost.py:159 bright/ui/webpost.py:165
+#: bright/ui/webpost.py:161 bright/ui/webpost.py:166
 msgid "Site Check"
 msgstr "Verificação do site"
 
@@ -1972,9 +1984,13 @@ msgstr "Verificação do site"
 msgid "Done"
 msgstr "Pronto"
 
+#: bright/ui/webpost.py:167
+msgid "Use the page as it is now"
+msgstr "Usar a página como ela está agora"
+
 #: bright/ui/webpost.py:172
-msgid "Pass the site's check; when the normal page shows up, the window closes by itself (or click Done)."
-msgstr "Passe pela verificação do site; quando a página normal aparecer, a janela fecha sozinha (ou clique em Pronto)."
+msgid "Pass the site's check; when the normal page shows up, this window closes by itself (or press Done)."
+msgstr "Passe pela verificação do site; quando a página normal aparecer, esta janela fecha sozinha (ou aperte Pronto)."
 
 #: bright/ui/widgets.py:54
 msgid "Details"
@@ -2076,34 +2092,41 @@ msgstr "Fixar"
 msgid "Duplicate"
 msgstr "Duplicar"
 
-#: bright/ui/window.py:703
+#: bright/ui/window.py:703 bright/ui/window.py:781
 msgid "Verify"
 msgstr "Verificar"
 
-#: bright/ui/window.py:724
-msgid "{site} asks for a browser check"
-msgstr "{site} pede uma verificação do navegador"
-
-#: bright/ui/window.py:724
-msgid "The site"
-msgstr "O site"
-
-#: bright/ui/window.py:734
+#: bright/ui/window.py:731 bright/ui/window.py:790
 msgid "The site asks for a browser check; install webkitgtk6.0 to do it inside the app"
 msgstr "O site pede verificação no navegador; instale o webkitgtk6.0 para fazer isso no app"
 
-#: bright/ui/window.py:800 bright/ui/window.py:887
+#: bright/ui/window.py:762 bright/ui/window.py:797
+msgid "{site} blocked this connection"
+msgstr "{site} bloqueou esta conexão"
+
+#: bright/ui/window.py:762 bright/ui/window.py:780 bright/ui/window.py:797
+msgid "The site"
+msgstr "O site"
+
+#: bright/ui/window.py:780
+msgid "{site} asks for a browser check"
+msgstr "{site} pede uma verificação do navegador"
+
+#: bright/ui/window.py:853 bright/ui/window.py:940
 msgid "That site is no longer set up"
 msgstr "Esse site não está mais configurado"
 
-#: bright/ui/window.py:826
+#: bright/ui/window.py:879
 msgid "This thread has no media"
 msgstr "Esta thread não tem mídia"
 
-#: bright/ui/window.py:882
+#: bright/ui/window.py:935
 msgid "Stopped watching the thread"
 msgstr "Parou de vigiar a thread"
 
-#: bright/ui/window.py:919
+#: bright/ui/window.py:972
 msgid "Thread removed from saved"
 msgstr "Thread removida dos salvos"
+
+#~ msgid "Pass the site's check; when the normal page shows up, the window closes by itself (or click Done)."
+#~ msgstr "Passe pela verificação do site; quando a página normal aparecer, a janela fecha sozinha (ou clique em Pronto)."
