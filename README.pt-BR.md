@@ -140,8 +140,14 @@ Para gerar o AppImage, para rodar os testes e para mexer no código, veja
   aviso de tamanho máximo. **Rascunhos** guardados por thread.
 - Sites vichan e lainchan postam direto pelo app, com a pergunta anti-spam numa janelinha. jschan e
   LynxChan postam direto com o captcha de grade ou de imagem dentro do app.
-- Quando o site pede captcha de navegador (4chan, hCaptcha, reCAPTCHA, Turnstile), abre a
-  **página do próprio site dentro do app** (WebKitGTK) já com a resposta preenchida. Você resolve o
+- **O 4chan também posta direto**, com o captcha do próprio 4chan numa janela, como no Chance: o
+  captcha de deslizar já abre alinhado para o texto ficar fácil de ler (dá para mexer mesmo
+  assim), o campo da resposta troca letras parecidas (O vira 0, B vira 8) e o captcha de escolher a
+  figura mostra as opções como botões. A janela mostra quando o captcha expira e quando o 4chan
+  deixa pedir outro. Quem resolve é você: o Bright não usa o resolvedor na nuvem do Chance, que é
+  fechado.
+- Quando o site pede captcha de navegador (hCaptcha, reCAPTCHA, Turnstile, ou o 4chan pedindo mais
+  que o captcha dele), abre a **página do próprio site dentro do app** (WebKitGTK) já com a resposta preenchida. Você resolve o
   captcha, envia, e o app reconhece o post e fecha a janela. 2ch e Karachan postam pela página do
   site. Reddit, Hacker News, fóruns e Futaba são só leitura, como no Chance.
 - Seus posts ficam marcados **(Você)**, e as citações a eles também. A thread em que você posta
@@ -190,8 +196,9 @@ com o app, ou um site à mão, e trocar de site pelo seletor no topo da barra la
 
 ### Por que alguns sites abrem a página deles para eu postar?
 
-Alguns sites (4chan, sites com hCaptcha, reCAPTCHA ou Cloudflare Turnstile) só aceitam o captcha
-resolvido num navegador. Com o pacote `webkitgtk6.0` instalado, a página do site abre dentro do
+Alguns sites (sites com hCaptcha, reCAPTCHA ou Cloudflare Turnstile) só aceitam o captcha resolvido
+num navegador. O captcha do próprio 4chan funciona dentro do app, mas quando o 4chan pede hCaptcha
+ou verificação de e-mail, a página dele abre também. Com o pacote `webkitgtk6.0` instalado, a página do site abre dentro do
 app já com a sua resposta preenchida. Sem ele, abre no navegador e o app copia a resposta para
 você colar.
 

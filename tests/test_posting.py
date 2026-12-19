@@ -102,9 +102,11 @@ class PostingTests(unittest.TestCase):
         self.assertEqual((f["delete_990001"], f["password"], f["file"]), ("on", "pw", "on"))
 
     def test_4chan_web_posting(self):
+        # Native posting asks for 4chan's captcha first (tests/test_captcha4chan.py);
+        # the site's page stays as the fallback.
         site = make_site("4chan", BUILTIN_SITES["4chan"])
         draft = DraftPost("g", 9001, text="oi", subject="")
-        with self.assertRaises(WebPostingRequired):
+        with self.assertRaises(CaptchaNeeded):
             site.submit_post(draft)
         self.assertEqual(site.web_post_url(draft), "https://boards.4chan.org/g/thread/9001")
         self.assertEqual(site.web_form_fields(draft)["com"], "oi")
