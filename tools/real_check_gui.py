@@ -8,7 +8,7 @@ Reads OUTDIR/sites.json from tools/real_check_sites.py. For every site that aske
 browser check there, switches the app to that site and waits for its boards and the
 hidden check (REAL_WAIT, default 60 s; a check that wants a click shows its window). Then opens 4chan /po/ and shows 4chan's captcha
 dialog for a real captcha, takes a picture of it, and closes it without
-sending anything (it waits twice REAL_WAIT, so a person can pass 4chan's check). No pictures of the sites' content are saved, only of the
+sending anything; REAL_SITES=karachan,4chan picks which (it waits twice REAL_WAIT, so a person can pass 4chan's check). No pictures of the sites' content are saved, only of the
 check windows and of the captcha over /po/.
 """
 import json
@@ -33,6 +33,12 @@ WAIT = int(os.environ.get("REAL_WAIT", "60"))
 PAUSE = float(os.environ.get("REAL_PAUSE", "0.5"))
 results = json.load(open(os.path.join(OUT, "sites.json")))
 gated = [k for k, r in results.items() if "browser-check" in (r.get("boards"), r.get("catalog"))]
+# REAL_SITES=karachan (comma list) tests only those sites, one careful visit
+# each; add "4chan" to also show the captcha. Unset: every gated site + captcha.
+ONLY = [k for k in os.environ.get("REAL_SITES", "").split(",") if k]
+if ONLY:
+    gated = [k for k in ONLY if k != "4chan"]
+CAPTCHA = not ONLY or "4chan" in ONLY
 
 from bright.sites import BUILTIN_SITES, known_sites  # noqa: E402
 
@@ -84,7 +90,7 @@ def main():
     def site_test(i=0):
         w = app.window
         if i >= len(gated):
-            return captcha_test()
+            return captcha_test() if CAPTCHA else end()
         key = gated[i]
         print(f"== {key}", flush=True)
         w.boards_by_name = {}
@@ -109,6 +115,11 @@ def main():
                 g.close()
             GLib.timeout_add(int(PAUSE * 1000), lambda: (site_test(i + 1), False)[1])
         wait_for(loaded, WAIT, done)
+
+    def end():
+        for g in gateway_windows():
+            g.close()
+        GLib.timeout_add(1000, lambda: (app.quit(), False)[1])
 
     def captcha_test():
         w = app.window

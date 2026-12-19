@@ -62,6 +62,8 @@ class BrightApp(Adw.Application):
 
     def do_startup(self):
         Adw.Application.do_startup(self)
+        from .ui import webpost
+        webpost.match_user_agent()   # before any request, so cf_clearance stays valid
         display = Gdk.Display.get_default()
         provider = Gtk.CssProvider()
         provider.load_from_string(CSS) if hasattr(provider, "load_from_string") else \
