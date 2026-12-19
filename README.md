@@ -14,8 +14,8 @@ Callum Moffat: the site logic follows Chance, and so does the list of sites it k
 separate project with its own name, not an official version of Chance. Licensed under GPL-3.0,
 like Chance.
 
-Current version: **2.0.0**. This README already describes the next version: what changed in each
-version, and what is new since 2.0.0, is in [CHANGELOG.md](CHANGELOG.md).
+Current version: **2.1.0**. This README already describes the next version: what changed in each
+version, and what is new since 2.1.0, is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Install (AppImage)
 
