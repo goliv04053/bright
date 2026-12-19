@@ -95,9 +95,17 @@ def main():
         print(f"== {key}", flush=True)
         w.boards_by_name = {}
         w.select_site(key, open_last_board=False)
-        state = {"shot": False}
+        state = {"shot": False, "stages": []}
+        host = net.host_key(f"https://{sites[key].get('baseUrl', '')}/")
 
         def loaded():
+            job = w.clearance.jobs.get(host)
+            if job is not None and job.view is not None:   # how far the check got (address path only)
+                import urllib.parse
+                stage = {"pow": job.pow, "loads": job.loads, "window": job.window is not None,
+                         "path": urllib.parse.urlsplit(job.view.get_uri() or "").path}
+                if not state["stages"] or state["stages"][-1][1] != stage:
+                    state["stages"].append((round(time.time() - state.setdefault("t0", time.time())), stage))
             wins = gateway_windows()
             if wins and not state["shot"]:
                 state["shot"] = True
@@ -106,8 +114,7 @@ def main():
             return w.site is not None and w.site.key == key and len(w.boards_by_name) > 0
 
         def done(ok, took):
-            host = net.host_key(f"https://{sites[key].get('baseUrl', '')}/")
-            report[key] = {"boards_loaded": ok, "n_boards": len(w.boards_by_name), "seconds": round(took),
+            report[key] = {"check_stages": state["stages"], "boards_loaded": ok, "n_boards": len(w.boards_by_name), "seconds": round(took),
                            "window_shown": state["shot"], "learned_wait": w.clearance.known_wait(host),
                            "browser_mode": sorted(net._browser_origins)}
             if ok:

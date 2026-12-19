@@ -10,7 +10,8 @@ files come from the fixtures folder (tests/make_fixtures.py):
                app's own requests (urllib sends "Connection: close") are refused
 - /blocked/... Cloudflare's "you have been blocked" page
 - /pow/...     8chan's POWBlock: a proof of work that takes 7 s (longer than the
-               usual wait), answered with 403 + Retry-After, then an "I agree"
+               usual wait) on the home page; other addresses answer 403 +
+               Retry-After with no page. Then an "I agree"
                page at /.static/pages/disclaimer.html
 - /bare/...    403 + Retry-After and no page at all
 
@@ -75,14 +76,17 @@ class Server:
                 if kind == "bare":
                     return self._send(403, b"", "text/plain", {"Retry-After": "1"})
                 if kind == "pow":
-                    if not has:
-                        return self._send(403, POW.format(name=name, value=server.epoch).encode(),
-                                          "text/html", {"Retry-After": "1"})
+                    if not has:       # like 8chan: the check page only at the top, no page elsewhere
+                        body = POW.format(name=name, value=server.epoch).encode() if rest == "" else b""
+                        return self._send(403, body, "text/html", {"Retry-After": "1"})
                     if rest.startswith(".static/pages/disclaimer.html"):
                         return self._send(200, DISCLAIMER.format(value=server.epoch).encode(), "text/html")
                     if not ("pow_agree" in jar and jar["pow_agree"].value == str(server.epoch)):
                         return self._send(302, b"", "text/html",
                                           {"Location": "/pow/.static/pages/disclaimer.html"})
+                    if rest == "":
+                        return self._send(200, b"<html><head><title>8chan</title></head><body>Home</body></html>",
+                                          "text/html")
                 if not has:
                     extra = (CLICK if kind == "click" else AUTO_JS).format(name=name, value=server.epoch)
                     return self._send(403, CHALLENGE.format(extra=extra).encode(), "text/html")
