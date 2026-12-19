@@ -6,9 +6,9 @@
 
 Reads OUTDIR/sites.json from tools/real_check_sites.py. For every site that asked for a
 browser check there, switches the app to that site and waits for its boards and the
-hidden check (up to 60 s; a check that wants a click shows its window). Then opens 4chan /po/ and shows 4chan's captcha
+hidden check (REAL_WAIT, default 60 s; a check that wants a click shows its window). Then opens 4chan /po/ and shows 4chan's captcha
 dialog for a real captcha, takes a picture of it, and closes it without
-sending anything (it waits up to 2 min, so a person can pass 4chan's check). No pictures of the sites' content are saved, only of the
+sending anything (it waits twice REAL_WAIT, so a person can pass 4chan's check). No pictures of the sites' content are saved, only of the
 check windows and of the captcha over /po/.
 """
 import json
@@ -27,6 +27,10 @@ TMP = tempfile.mkdtemp(prefix="bright-real-")
 for var, sub in (("XDG_CONFIG_HOME", "c"), ("XDG_DATA_HOME", "d"), ("XDG_CACHE_HOME", "k")):
     os.environ[var] = os.path.join(TMP, sub)
 
+# Slower runs, so a person can pass the checks: REAL_WAIT seconds per site
+# (the captcha gets twice that) and REAL_PAUSE seconds between sites.
+WAIT = int(os.environ.get("REAL_WAIT", "60"))
+PAUSE = float(os.environ.get("REAL_PAUSE", "0.5"))
 results = json.load(open(os.path.join(OUT, "sites.json")))
 gated = [k for k, r in results.items() if "browser-check" in (r.get("boards"), r.get("catalog"))]
 
@@ -103,8 +107,8 @@ def main():
             print(key, report[key], flush=True)
             for g in gateway_windows():
                 g.close()
-            GLib.timeout_add(500, lambda: (site_test(i + 1), False)[1])
-        wait_for(loaded, 60, done)
+            GLib.timeout_add(int(PAUSE * 1000), lambda: (site_test(i + 1), False)[1])
+        wait_for(loaded, WAIT, done)
 
     def captcha_test():
         w = app.window
@@ -131,7 +135,7 @@ def main():
                 print("captcha: the check window is showing; click it if it asks", flush=True)
             name = dlg.stack.get_visible_child_name()
             waiting = name == "wait" and not dlg.closed and not got.get("web")
-            if waiting and time.time() - state["start"] < 120:
+            if waiting and time.time() - state["start"] < 2 * WAIT:
                 return True
             info = {"page": name, "falls_back_to_4chan_page": got.get("web"), "closed": dlg.closed,
                     "seconds": round(time.time() - state["start"]), "check_window_shown": state["shot"],
@@ -159,8 +163,8 @@ def main():
                 g.close()
             app.quit()
             return False
-        GLib.timeout_add(3000, show)
-        GLib.timeout_add(4000, lambda: (GLib.timeout_add(1000, look), False)[1])
+        GLib.timeout_add(int(PAUSE * 1000) + 3000, show)
+        GLib.timeout_add(int(PAUSE * 1000) + 4000, lambda: (GLib.timeout_add(1000, look), False)[1])
 
     def on_activate(_a):
         app.window.set_default_size(1200, 820)
