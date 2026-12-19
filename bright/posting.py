@@ -103,6 +103,17 @@ class GridCaptcha:
     size: int = 4
 
 
+@dataclass
+class Chan4Captcha:
+    """4chan's own captcha, shown natively (bright/captcha4chan.py).
+    fetch(ticket) (blocking) returns (Challenge, ticket_update); the answer
+    goes in the t-challenge / t-response fields."""
+    fetch: object
+    letters: list = field(default_factory=list)
+    remap: dict = field(default_factory=dict)
+    letter_counts: list = field(default_factory=list)
+
+
 def random_password(n: int = 12) -> str:
     return secrets.token_hex(n // 2)
 

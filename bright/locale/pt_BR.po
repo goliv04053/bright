@@ -28,6 +28,14 @@ msgstr "Baseado em"
 msgid "Chance, by Callum Moffat"
 msgstr "Chance, de Callum Moffat"
 
+#: bright/captcha4chan.py:104 bright/captcha4chan.py:108 bright/captcha4chan.py:111 bright/captcha4chan.py:147
+msgid "4chan changed its captcha page"
+msgstr "O 4chan mudou a página do captcha"
+
+#: bright/captcha4chan.py:135
+msgid "4chan asks for an extra check"
+msgstr "O 4chan pede uma verificação a mais"
+
 #: bright/errors.py:30 bright/net.py:64
 msgid "The site blocked this connection"
 msgstr "O site bloqueou esta conexão"
@@ -214,6 +222,18 @@ msgstr "Tipo de site ainda não suportado: {type}"
 msgid "Posting on this site is done through the site's page for now"
 msgstr "Postar neste site ainda é feito pela página do site"
 
+#: bright/sites/chan4.py:194
+msgid "4chan asked for a browser check"
+msgstr "O 4chan pediu uma verificação do navegador"
+
+#: bright/sites/chan4.py:205
+msgid "4chan rejected your post. It may have been caught by the spam filter."
+msgstr "O 4chan recusou seu post. Ele pode ter caído no filtro de spam."
+
+#: bright/sites/chan4.py:212 bright/sites/jschan.py:193
+msgid "Unexpected answer from the site (HTTP {status})"
+msgstr "Resposta inesperada do site (HTTP {status})"
+
 #: bright/sites/forums.py:67
 msgid "<i>Pages {first} to {last} not loaded.</i> <a href=\"{href}\">Open page {first} in the browser</a>"
 msgstr "<i>Páginas {first} a {last} não carregadas.</i> <a href=\"{href}\">Abrir a página {first} no navegador</a>"
@@ -257,10 +277,6 @@ msgstr "Este site usa hCaptcha"
 #: bright/sites/jschan.py:159
 msgid "Error"
 msgstr "Erro"
-
-#: bright/sites/jschan.py:193
-msgid "Unexpected answer from the site (HTTP {status})"
-msgstr "Resposta inesperada do site (HTTP {status})"
 
 #: bright/sites/jschan.py:218
 msgid "Deleting on this site needs a captcha; use the site's page"
@@ -313,6 +329,90 @@ msgstr "O site não mandou a imagem do captcha"
 #: bright/sites/vichan.py:178
 msgid "This site uses a captcha and a check that only run on its own page"
 msgstr "Este site usa um captcha e uma verificação que só rodam na página dele"
+
+#: bright/ui/captcha4.py:61
+msgid "Captcha image"
+msgstr "Imagem do captcha"
+
+#: bright/ui/captcha4.py:96 bright/ui/composer.py:407
+msgid "Captcha"
+msgstr "Captcha"
+
+#: bright/ui/captcha4.py:109 bright/ui/composer.py:391 bright/ui/composer.py:439 bright/ui/thread.py:738 bright/ui/viewer.py:301 bright/ui/window.py:292
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: bright/ui/captcha4.py:112 bright/ui/composer.py:393 bright/ui/composer.py:441
+msgid "Send"
+msgstr "Enviar"
+
+#: bright/ui/captcha4.py:125 bright/ui/widgets.py:73 bright/ui/window.py:220 bright/ui/window.py:699
+msgid "Try Again"
+msgstr "Tentar de novo"
+
+#: bright/ui/captcha4.py:146 bright/ui/captcha4.py:378
+msgid "Get Another Captcha"
+msgstr "Pegar outro captcha"
+
+#: bright/ui/captcha4.py:162
+msgid "Move the slider until the text is easy to read"
+msgstr "Mova o controle até o texto ficar fácil de ler"
+
+#: bright/ui/captcha4.py:168
+msgid "Line up the captcha"
+msgstr "Alinhar o captcha"
+
+#: bright/ui/captcha4.py:171 bright/ui/captcha4.py:172
+msgid "Characters in the image"
+msgstr "Caracteres da imagem"
+
+#: bright/ui/captcha4.py:214
+msgid "Wait a moment"
+msgstr "Espere um pouco"
+
+#: bright/ui/captcha4.py:217
+msgid "4chan did not give a captcha"
+msgstr "O 4chan não deu um captcha"
+
+#: bright/ui/captcha4.py:220
+msgid "Could not get the captcha"
+msgstr "Não consegui pegar o captcha"
+
+#: bright/ui/captcha4.py:305
+msgid "Question {n}"
+msgstr "Pergunta {n}"
+
+#: bright/ui/captcha4.py:307
+msgid "Pick the matching picture"
+msgstr "Escolha a figura certa"
+
+#: bright/ui/captcha4.py:320
+msgid "Picture {n}"
+msgstr "Figura {n}"
+
+#: bright/ui/captcha4.py:356
+msgid "You can try again in {n} second."
+msgid_plural "You can try again in {n} seconds."
+msgstr[0] "Você pode tentar de novo em {n} segundo."
+msgstr[1] "Você pode tentar de novo em {n} segundos."
+
+#: bright/ui/captcha4.py:372
+msgid "The captcha expired"
+msgstr "O captcha expirou"
+
+#: bright/ui/captcha4.py:372
+msgid "Get another one to send your reply."
+msgstr "Pegue outro para enviar sua resposta."
+
+#: bright/ui/captcha4.py:376
+msgid "Expires in {time}"
+msgstr "Expira em {time}"
+
+#: bright/ui/captcha4.py:378
+msgid "Another captcha in {n} second"
+msgid_plural "Another captcha in {n} seconds"
+msgstr[0] "Outro captcha em {n} segundo"
+msgstr[1] "Outro captcha em {n} segundos"
 
 #: bright/ui/catalog.py:22
 msgid "Bump Order"
@@ -588,43 +688,31 @@ msgstr[1] "{n} anexos"
 msgid "Write something or attach a file"
 msgstr "Escreva alguma coisa ou anexe um arquivo"
 
-#: bright/ui/composer.py:378
+#: bright/ui/composer.py:385
 msgid "Could not send: {error}"
 msgstr "Não foi possível enviar: {error}"
 
-#: bright/ui/composer.py:381
+#: bright/ui/composer.py:388
 msgid "Anti-spam question"
 msgstr "Pergunta anti-spam"
 
-#: bright/ui/composer.py:384 bright/ui/composer.py:432 bright/ui/thread.py:738 bright/ui/viewer.py:301 bright/ui/window.py:292
-msgid "Cancel"
-msgstr "Cancelar"
-
-#: bright/ui/composer.py:386 bright/ui/composer.py:434
-msgid "Send"
-msgstr "Enviar"
-
-#: bright/ui/composer.py:400
-msgid "Captcha"
-msgstr "Captcha"
-
-#: bright/ui/composer.py:413
+#: bright/ui/composer.py:420
 msgid "Square {n}"
 msgstr "Quadrado {n}"
 
-#: bright/ui/composer.py:427
+#: bright/ui/composer.py:434
 msgid "Another Captcha"
 msgstr "Outro captcha"
 
-#: bright/ui/composer.py:447
+#: bright/ui/composer.py:454
 msgid "Invalid image: {error}"
 msgstr "Imagem inválida: {error}"
 
-#: bright/ui/composer.py:452
+#: bright/ui/composer.py:459
 msgid "Could not get the captcha: {error}"
 msgstr "Não consegui pegar o captcha: {error}"
 
-#: bright/ui/composer.py:483
+#: bright/ui/composer.py:490
 msgid "{reason}. The page was opened in the browser and your reply was copied; paste it there. (Install the webkitgtk6.0 package to post without leaving the app.)"
 msgstr "{reason}. Abri a página no navegador e copiei sua resposta; cole lá. (Instale o pacote webkitgtk6.0 para postar sem sair do app.)"
 
@@ -1982,10 +2070,6 @@ msgstr "Detalhes"
 msgid "Error Details"
 msgstr "Detalhes do erro"
 
-#: bright/ui/widgets.py:73 bright/ui/window.py:220 bright/ui/window.py:699
-msgid "Try Again"
-msgstr "Tentar de novo"
-
 #: bright/ui/window.py:46
 msgid "Add board to favorites"
 msgstr "Favoritar board"
@@ -2109,20 +2193,3 @@ msgstr "Parou de vigiar a thread"
 #: bright/ui/window.py:968
 msgid "Thread removed from saved"
 msgstr "Thread removida dos salvos"
-
-#~ msgid "Passing {site}'s browser check…"
-#~ msgstr "Passando pela verificação do navegador de {site}…"
-
-#~ msgid "the site"
-#~ msgstr "o site"
-
-#~ msgctxt "layout"
-#~ msgid "Linear"
-#~ msgstr "Linear"
-
-#~ msgctxt "layout"
-#~ msgid "Tree"
-#~ msgstr "Árvore"
-
-#~ msgid "Layout of new threads"
-#~ msgstr "Layout das threads novas"

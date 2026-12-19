@@ -28,6 +28,12 @@ Fixes brought over from Chance name the Chance commit they come from.
   that refresh on their own, and the window keeps the check where it was. Requests to the same
   site wait for one check. Sites that refuse the app's own requests after the check get them
   through the browser that passed it.
+- **4chan posting from the app**, with 4chan's own captcha in a dialog, after Chance's: the slider
+  captcha opens already lined up (Chance's local alignment, ported and checked against Chance's
+  own code), look-alike letters are fixed as you type, the pick-the-picture captcha has a button
+  per choice, and the dialog counts down the captcha's expiry and 4chan's wait before another one.
+  When 4chan wants hCaptcha or e-mail verification, the reply goes through 4chan's page as before.
+  No cloud solver: you solve the captcha yourself.
 - `tools/readme_shots.py` takes the README screenshots from a real board, with a throwaway
   profile.
 

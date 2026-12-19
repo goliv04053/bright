@@ -28,6 +28,14 @@ msgstr ""
 msgid "Chance, by Callum Moffat"
 msgstr ""
 
+#: bright/captcha4chan.py:104 bright/captcha4chan.py:108 bright/captcha4chan.py:111 bright/captcha4chan.py:147
+msgid "4chan changed its captcha page"
+msgstr ""
+
+#: bright/captcha4chan.py:135
+msgid "4chan asks for an extra check"
+msgstr ""
+
 #: bright/errors.py:30 bright/net.py:64
 msgid "The site blocked this connection"
 msgstr ""
@@ -214,6 +222,18 @@ msgstr ""
 msgid "Posting on this site is done through the site's page for now"
 msgstr ""
 
+#: bright/sites/chan4.py:194
+msgid "4chan asked for a browser check"
+msgstr ""
+
+#: bright/sites/chan4.py:205
+msgid "4chan rejected your post. It may have been caught by the spam filter."
+msgstr ""
+
+#: bright/sites/chan4.py:212 bright/sites/jschan.py:193
+msgid "Unexpected answer from the site (HTTP {status})"
+msgstr ""
+
 #: bright/sites/forums.py:67
 msgid "<i>Pages {first} to {last} not loaded.</i> <a href=\"{href}\">Open page {first} in the browser</a>"
 msgstr ""
@@ -256,10 +276,6 @@ msgstr ""
 
 #: bright/sites/jschan.py:159
 msgid "Error"
-msgstr ""
-
-#: bright/sites/jschan.py:193
-msgid "Unexpected answer from the site (HTTP {status})"
 msgstr ""
 
 #: bright/sites/jschan.py:218
@@ -313,6 +329,90 @@ msgstr ""
 #: bright/sites/vichan.py:178
 msgid "This site uses a captcha and a check that only run on its own page"
 msgstr ""
+
+#: bright/ui/captcha4.py:61
+msgid "Captcha image"
+msgstr ""
+
+#: bright/ui/captcha4.py:96 bright/ui/composer.py:407
+msgid "Captcha"
+msgstr ""
+
+#: bright/ui/captcha4.py:109 bright/ui/composer.py:391 bright/ui/composer.py:439 bright/ui/thread.py:738 bright/ui/viewer.py:301 bright/ui/window.py:292
+msgid "Cancel"
+msgstr ""
+
+#: bright/ui/captcha4.py:112 bright/ui/composer.py:393 bright/ui/composer.py:441
+msgid "Send"
+msgstr ""
+
+#: bright/ui/captcha4.py:125 bright/ui/widgets.py:73 bright/ui/window.py:220 bright/ui/window.py:699
+msgid "Try Again"
+msgstr ""
+
+#: bright/ui/captcha4.py:146 bright/ui/captcha4.py:378
+msgid "Get Another Captcha"
+msgstr ""
+
+#: bright/ui/captcha4.py:162
+msgid "Move the slider until the text is easy to read"
+msgstr ""
+
+#: bright/ui/captcha4.py:168
+msgid "Line up the captcha"
+msgstr ""
+
+#: bright/ui/captcha4.py:171 bright/ui/captcha4.py:172
+msgid "Characters in the image"
+msgstr ""
+
+#: bright/ui/captcha4.py:214
+msgid "Wait a moment"
+msgstr ""
+
+#: bright/ui/captcha4.py:217
+msgid "4chan did not give a captcha"
+msgstr ""
+
+#: bright/ui/captcha4.py:220
+msgid "Could not get the captcha"
+msgstr ""
+
+#: bright/ui/captcha4.py:305
+msgid "Question {n}"
+msgstr ""
+
+#: bright/ui/captcha4.py:307
+msgid "Pick the matching picture"
+msgstr ""
+
+#: bright/ui/captcha4.py:320
+msgid "Picture {n}"
+msgstr ""
+
+#: bright/ui/captcha4.py:356
+msgid "You can try again in {n} second."
+msgid_plural "You can try again in {n} seconds."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bright/ui/captcha4.py:372
+msgid "The captcha expired"
+msgstr ""
+
+#: bright/ui/captcha4.py:372
+msgid "Get another one to send your reply."
+msgstr ""
+
+#: bright/ui/captcha4.py:376
+msgid "Expires in {time}"
+msgstr ""
+
+#: bright/ui/captcha4.py:378
+msgid "Another captcha in {n} second"
+msgid_plural "Another captcha in {n} seconds"
+msgstr[0] ""
+msgstr[1] ""
 
 #: bright/ui/catalog.py:22
 msgid "Bump Order"
@@ -588,43 +688,31 @@ msgstr[1] ""
 msgid "Write something or attach a file"
 msgstr ""
 
-#: bright/ui/composer.py:378
+#: bright/ui/composer.py:385
 msgid "Could not send: {error}"
 msgstr ""
 
-#: bright/ui/composer.py:381
+#: bright/ui/composer.py:388
 msgid "Anti-spam question"
 msgstr ""
 
-#: bright/ui/composer.py:384 bright/ui/composer.py:432 bright/ui/thread.py:738 bright/ui/viewer.py:301 bright/ui/window.py:292
-msgid "Cancel"
-msgstr ""
-
-#: bright/ui/composer.py:386 bright/ui/composer.py:434
-msgid "Send"
-msgstr ""
-
-#: bright/ui/composer.py:400
-msgid "Captcha"
-msgstr ""
-
-#: bright/ui/composer.py:413
+#: bright/ui/composer.py:420
 msgid "Square {n}"
 msgstr ""
 
-#: bright/ui/composer.py:427
+#: bright/ui/composer.py:434
 msgid "Another Captcha"
 msgstr ""
 
-#: bright/ui/composer.py:447
+#: bright/ui/composer.py:454
 msgid "Invalid image: {error}"
 msgstr ""
 
-#: bright/ui/composer.py:452
+#: bright/ui/composer.py:459
 msgid "Could not get the captcha: {error}"
 msgstr ""
 
-#: bright/ui/composer.py:483
+#: bright/ui/composer.py:490
 msgid "{reason}. The page was opened in the browser and your reply was copied; paste it there. (Install the webkitgtk6.0 package to post without leaving the app.)"
 msgstr ""
 
@@ -1980,10 +2068,6 @@ msgstr ""
 
 #: bright/ui/widgets.py:61
 msgid "Error Details"
-msgstr ""
-
-#: bright/ui/widgets.py:73 bright/ui/window.py:220 bright/ui/window.py:699
-msgid "Try Again"
 msgstr ""
 
 #: bright/ui/window.py:46

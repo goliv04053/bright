@@ -3,7 +3,7 @@
 
 Sits at the bottom of a thread or catalog page inside a revealer. Handles the
 draft (saved as you type), attachments with spoiler, native posting through
-Site.submit_post, simple captcha questions, and the web-posting fallback.
+Site.submit_post, captchas (4chan's own one in captcha4.py), and the web-posting fallback.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 
 from .. import net  # noqa: E402
-from ..posting import (CaptchaNeeded, DraftFile, DraftPost, GridCaptcha, ImageCaptcha,  # noqa: E402
+from ..posting import (CaptchaNeeded, Chan4Captcha, DraftFile, DraftPost, GridCaptcha, ImageCaptcha,  # noqa: E402
                        PostFailed, TextQuestion, WebPostingRequired)
 from . import webpost  # noqa: E402
 from ..i18n import _, ngettext  # noqa: E402
@@ -365,7 +365,16 @@ class Composer(Gtk.Box):
 
     def _send_failed(self, exc, draft, answers):
         self._busy(False)
-        if isinstance(exc, CaptchaNeeded) and isinstance(exc.request, TextQuestion):
+        if isinstance(exc, CaptchaNeeded) and isinstance(exc.request, Chan4Captcha):
+            from .captcha4 import Captcha4Dialog
+            self._busy(True)             # until the first captcha arrives
+            self._captcha_dialog = Captcha4Dialog(
+                self.window, self.site, exc.request,
+                on_solved=lambda more: self.send({**answers, **more}),
+                on_web=lambda reason: self._web_post(draft, reason),
+                on_ready=lambda: self._busy(False))
+            self._captcha_dialog.present_for(self.window)
+        elif isinstance(exc, CaptchaNeeded) and isinstance(exc.request, TextQuestion):
             self._ask_question(exc.request, answers)
         elif isinstance(exc, CaptchaNeeded) and isinstance(exc.request, (ImageCaptcha, GridCaptcha)):
             self._ask_image(exc.request, answers)
