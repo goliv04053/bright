@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import threading
 import time
 
@@ -54,7 +55,7 @@ const r = await fetch(url, opts);
 const b = new Uint8Array(await r.arrayBuffer());
 let s = '';
 for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
-return JSON.stringify([r.status, btoa(s)]);
+return JSON.stringify([r.status, btoa(s), r.headers.get('retry-after') || '']);
 """
 FORBIDDEN = {"user-agent", "accept-encoding", "referer", "origin", "cookie", "host", "connection"}
 
@@ -143,7 +144,10 @@ class Clearance:
         key = net.host_key(exc.url)
         job = self.jobs.get(key)
         if job is None:
-            job = self.jobs[key] = _Job(key, exc.url, site_name)
+            # No page came with the answer (8chan's 403 + Retry-After): the check
+            # is on the site's home page, as Chance loads it.
+            url = exc.url if b"<html" in (exc.body or b"")[:2000].lower() else exc.page
+            job = self.jobs[key] = _Job(key, url, site_name)
             job.waiters.append(on_done)
             job.interactive = interactive
             self._run(job, show_now=show_now and interactive)
@@ -203,6 +207,8 @@ class Clearance:
             return
         if any(m in html for m in POW_MARKERS):
             job.pow = True
+        if not title and not re.sub(r"<[^>]*>", "", html).strip():
+            return                 # an empty error page is not a passed check
         if net.looks_blocked(html.encode("utf-8", "replace")):
             self._finish(job, BLOCKED)
         elif not is_challenge(title, html):
@@ -270,11 +276,11 @@ class Clearance:
             raise TimeoutError(f"timed out: {url}")
         if "error" in box:
             raise box["error"]
-        status, b64 = box["result"]
+        status, b64, retry_after = box["result"]
         body = base64.b64decode(b64)   # raw bytes: pictures and non-UTF-8 pages too
         if status in (403, 429, 503) and net.looks_blocked(body):
             raise net.Blocked(status, url, body)
-        if status in (403, 429, 503) and net.looks_like_gateway(body):
+        if status in (403, 429, 503) and net.looks_like_gateway(body) or status == 403 and retry_after:
             raise net.GatewayRequired(url, status, body)
         if status >= 400:
             raise net.HTTPError(status, url, body)
