@@ -185,13 +185,6 @@ The app follows the GNOME Human Interface Guidelines (HIG):
 The app starts on **4chan**. In Preferences > Sites you can add sites from the list that ships
 with the app, or one by hand, and switch sites with the selector at the top of the sidebar.
 
-### I used the app when it was called "Chance for GNOME". Where is my data?
-
-Version 2.0.0 renamed the app to Bright at the request of Chance's author. The first time Bright
-opens, it copies your settings, history, saved threads and watched threads from the old
-`chance-gtk` folders into the new `bright` folders. The old folders are left as they were; you can
-delete them once you have checked that everything is there.
-
 ### Why do some sites open their own page for posting?
 
 Some sites (4chan, sites with hCaptcha, reCAPTCHA or Cloudflare Turnstile) only accept a captcha
@@ -229,7 +222,7 @@ Bright is based on Chance, by Callum Moffat (https://github.com/moffatman/chan).
 written in Python by Claude (Anthropic) in 2026, at Gabriel's request. The list of known sites
 (`bright/data/sites.json`) was copied from Chance's site list with its author's permission.
 
-The icon and the README banner were designed by Gabriel and Luis Felipe do Nascimento, and drawn
+The icon and the README banner were designed by Gabriel and Luis Felipe, and drawn
 as SVG from basic shapes (`tools/icon.py` and `tools/banner.py`), with no artwork taken from
 elsewhere. They are free: GPL-3.0-or-later, like the code, or CC BY-SA 4.0, at your choice. The
 banner's name uses the Inter font (SIL Open Font License).
