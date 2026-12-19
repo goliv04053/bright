@@ -185,13 +185,6 @@ O app segue o guia de interface do GNOME (HIG):
 O app começa no **4chan**. Em Preferências > Sites dá para adicionar os sites da lista que vem
 com o app, ou um site à mão, e trocar de site pelo seletor no topo da barra lateral.
 
-### Eu usava o app quando ele se chamava "Chance para GNOME". Onde estão os meus dados?
-
-A versão 2.0.0 mudou o nome do app para Bright, a pedido do autor do Chance. Na primeira vez que
-o Bright abre, ele copia as configurações, o histórico, as threads salvas e as vigiadas das pastas
-antigas `chance-gtk` para as pastas novas `bright`. As pastas antigas ficam como estavam; dá para
-apagá-las depois de conferir que está tudo lá.
-
 ### Por que alguns sites abrem a página deles para eu postar?
 
 Alguns sites (4chan, sites com hCaptcha, reCAPTCHA ou Cloudflare Turnstile) só aceitam o captcha
