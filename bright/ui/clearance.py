@@ -23,7 +23,6 @@ import time
 from gi.repository import GLib
 
 from .. import net
-from ..i18n import _
 from . import webpost
 
 OK, NEEDS_USER, CANCELLED, BLOCKED, FAILED = "ok", "needs-user", "cancelled", "blocked", "failed"
@@ -66,17 +65,15 @@ class _Job:
         self.key = key
         self.url = url
         self.site_name = site_name
-        self.waiters = []          # (on_done, on_status)
+        self.waiters = []          # on_done callbacks
         self.interactive = False
         self.view = None
         self.window = None
         self.started = time.monotonic()
         self.user_input = False
         self.timer = 0
-        self.status_timer = 0
         self.done = False
         self.loads = 0
-        self.status_shown = False
 
 
 class Clearance:
@@ -128,24 +125,19 @@ class Clearance:
         return True
 
     # --- passing a check ----------------------------------------------------------
-    def start(self, exc, site_name, *, interactive, on_done, on_status=None, status_in_page=False,
-              show_now=False):
+    def start(self, exc, site_name, *, interactive, on_done, show_now=False):
         """Pass the check behind exc (a net.GatewayRequired). on_done(result) runs
         once, with OK, NEEDS_USER (background request; nothing shown),
-        CANCELLED, BLOCKED or FAILED. on_status() runs if it takes a moment:
-        all the ones that show it in their page (a banner), or else only the
-        first one (a toast), so the same news is not told twice."""
+        CANCELLED, BLOCKED or FAILED."""
         key = net.host_key(exc.url)
         job = self.jobs.get(key)
         if job is None:
             job = self.jobs[key] = _Job(key, exc.url, site_name)
-            job.waiters.append((on_done, on_status, status_in_page))
+            job.waiters.append(on_done)
             job.interactive = interactive
             self._run(job, show_now=show_now and interactive)
             return
-        job.waiters.append((on_done, on_status, status_in_page))
-        if job.status_shown and on_status is not None and status_in_page:
-            on_status()
+        job.waiters.append(on_done)
         if interactive and not job.interactive:
             job.interactive = True
             if show_now and job.window is None:
@@ -171,8 +163,6 @@ class Clearance:
         if job.done or event != WebKit.LoadEvent.FINISHED:
             return
         job.loads += 1
-        if job.loads == 1 and job.window is None and not job.status_timer:
-            job.status_timer = GLib.timeout_add(500, self._status, job)
         view.evaluate_javascript(INPUT_JS, -1, None, None, None, None, None)
         view.evaluate_javascript(PAGE_JS, -1, None, None, None, self._check, job)
 
@@ -195,17 +185,6 @@ class Clearance:
             self._finish(job, BLOCKED)
         elif not is_challenge(title, html):
             self._finish(job, OK)
-
-    def _status(self, job: _Job):
-        job.status_timer = 0
-        if not job.done and job.window is None:
-            job.status_shown = True
-            calls = [st for _cb, st, in_page in job.waiters if st is not None and in_page]
-            if not calls:
-                calls = [st for _cb, st, _p in job.waiters if st is not None][:1]
-            for on_status in calls:
-                on_status()
-        return False
 
     def _timed_out(self, job: _Job):
         job.timer = 0
@@ -230,16 +209,15 @@ class Clearance:
         if job.done:
             return
         job.done = True
-        for t in (job.timer, job.status_timer):
-            if t:
-                GLib.source_remove(t)
+        if job.timer:
+            GLib.source_remove(job.timer)
         self.jobs.pop(job.key, None)
         if job.window is not None:
             job.window.release()
         view = job.view
 
         def tell(_n=0):
-            for on_done, _st, _p in job.waiters:
+            for on_done in job.waiters:
                 on_done(result)
         if result == OK:
             self._learn(job, job.window is not None)
@@ -312,6 +290,3 @@ class Clearance:
                 run(v)
         hid = view.connect("load-changed", loaded)
 
-
-def describe_status(site_name: str) -> str:
-    return _("Passing {site}'s browser check…").format(site=site_name or _("the site"))

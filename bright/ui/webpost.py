@@ -27,6 +27,15 @@ def available() -> bool:
     return WebKit is not None
 
 
+def close_on_escape(window):
+    """Modal windows close on Esc and Ctrl+W (HIG Windows)."""
+    ctl = Gtk.ShortcutController()
+    for accel in ("Escape", "<Control>w"):
+        ctl.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string(accel),
+                                          Gtk.CallbackAction.new(lambda *_a: (window.close(), True)[1])))
+    window.add_controller(ctl)
+
+
 def make_view():
     from .. import net
     view = WebKit.WebView(network_session=network_session())
@@ -123,6 +132,7 @@ class WebPostWindow(Adw.Window):
         self.view.bind_property("estimated-load-progress", self.progress, "fraction")
         tv.add_bottom_bar(self.progress)
         self.set_content(tv)
+        close_on_escape(self)
         self.view.load_uri(site.web_post_url(draft))
 
     def _on_load(self, view, event):
@@ -175,6 +185,7 @@ class GatewayWindow(Adw.Window):
         self.tv = tv
         tv.set_content(view)
         self.set_content(tv)
+        close_on_escape(self)
         self.connect("close-request", self._closing)
 
     def release(self):

@@ -128,8 +128,8 @@ def main():
             server.expire()
             page().reload()
         step(300, expire)
-        step(1200, lambda: (expect(page().gate_banner.get_revealed(), "banner while checking"),
-                            drive.shot(w, "113-faixa-verificando")))
+        step(1200, lambda: expect(not page().gate_banner.get_revealed(),
+                                  "no banner while the check runs (short-lived state)"))
 
         def banner_verify():
             b = page().gate_banner
@@ -139,6 +139,31 @@ def main():
         step(200, lambda: drive.shot(w, "114-faixa-verificar"))
         step(200, lambda: page().gate_banner.emit("button-clicked"))
         step(1500, lambda: expect(len(windows()) == 1, "Verify opens the check right away"))
+
+        def press_escape():
+            from gi.repository import Gtk
+            win = windows()[0]
+            ctls = win.observe_controllers()
+            found = None
+            for i in range(ctls.get_n_items()):
+                c = ctls.get_item(i)
+                if isinstance(c, Gtk.ShortcutController):
+                    for j in range(c.get_n_items()):
+                        sc = c.get_item(j)
+                        if sc.get_trigger().to_string() == "Escape":
+                            found = sc
+            expect(found is not None, "Esc closes the check window")
+            if found:
+                found.get_action().activate(0, win, None)
+        step(100, press_escape)
+
+        def after_escape():
+            expect(not windows(), "Esc closed the window")
+            b = page().gate_banner
+            expect(b.get_revealed() and b.pending is not None, "Verify is offered again after closing")
+            b.emit("button-clicked")
+        step(800, after_escape)
+        step(1500, lambda: expect(len(windows()) == 1, "Verify opens the check again"))
         step(100, lambda: click_human("clickchan.test"))
 
         def verify_done():

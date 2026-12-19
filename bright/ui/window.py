@@ -708,7 +708,7 @@ class BrightWindow(Adw.ApplicationWindow):
             if b.pending is not None:
                 exc, again, name = b.pending
                 b.pending = None
-                self.open_gateway(exc, again, name)
+                self.open_gateway(exc, again, name, banner=b)
         gate.connect("button-clicked", verify)
         tv.add_top_bar(gate)
         return gate
@@ -742,15 +742,6 @@ class BrightWindow(Adw.ApplicationWindow):
                 return True
             manual = True                      # it keeps asking: let the user see the check
 
-        def status():
-            if banner is not None:
-                banner.pending = None
-                banner.set_title(clearance.describe_status(site_name))
-                banner.set_button_label(None)
-                banner.set_revealed(True)
-            else:
-                self.toast(clearance.describe_status(site_name))
-
         def done(result):
             if result == clearance.OK:
                 if banner is not None:
@@ -765,8 +756,10 @@ class BrightWindow(Adw.ApplicationWindow):
         if manual and banner is not None:
             self._gate_needs_user(banner, exc, retry, site_name)
             return True
-        cl.start(exc, site_name, interactive=banner is None, on_done=done, on_status=status,
-                 status_in_page=banner is not None, show_now=manual)
+        # While the check runs, the page's own spinner is the only feedback:
+        # it lasts seconds, and banners and toasts are not for short-lived
+        # states (HIG Banners, Toasts).
+        cl.start(exc, site_name, interactive=banner is None, on_done=done, show_now=manual)
         return True
 
     @property
@@ -782,8 +775,9 @@ class BrightWindow(Adw.ApplicationWindow):
         banner.pending = (exc, retry, site_name)
         banner.set_revealed(True)
 
-    def open_gateway(self, exc, retry, site_name="") -> bool:
-        """The user pressed Verify: show the check right away."""
+    def open_gateway(self, exc, retry, site_name="", banner=None) -> bool:
+        """The user pressed Verify: show the check right away. If it is closed
+        without passing, the banner offers Verify again."""
         from . import clearance, webpost
         if not webpost.available():
             Gtk.UriLauncher.new(exc.page).launch(self, None, None, None)
@@ -795,6 +789,8 @@ class BrightWindow(Adw.ApplicationWindow):
                 retry()
             elif result == clearance.BLOCKED:
                 self.toast(_("{site} blocked this connection").format(site=site_name or _("The site")))
+            elif banner is not None:
+                self._gate_needs_user(banner, exc, retry, site_name)
         self.clearance.start(exc, site_name, interactive=True, on_done=done, show_now=True)
         return True
 
