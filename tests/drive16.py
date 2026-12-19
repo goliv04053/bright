@@ -218,9 +218,24 @@ def main():
         step(100, escape)
         step(500, lambda: expect(dialog() is None, "the dialog closes"))
 
+        # 3b. opening it again during the wait shows the wait, without asking 4chan
+        # again (that would start 4chan's wait over)
+        def again_during_wait():
+            reply("Terceira de novo")()
+        step(300, again_during_wait)
+
+        def remembered():
+            d = dialog()
+            expect(d is not None and d.stack.get_visible_child_name() == "problem", "the remembered wait shows")
+            expect(d is not None and not d.retry.get_sensitive(), "Try Again still waits")
+            if d is not None:
+                d.close()
+        step(1500, remembered)
+
         # 4. hCaptcha: post through 4chan's page instead
         def hcaptcha():
             w.storage.set_value("4chan-ticket:4chan", "tk3")
+            w.storage.set_value("4chan-cooldown:4chan", None)
             reply("Quarta")()
         step(300, hcaptcha)
 

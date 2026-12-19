@@ -234,6 +234,19 @@ class Captcha4Dialog(Adw.Dialog):
     def _ticket_key(self):
         return f"4chan-ticket:{self.site.key}"
 
+    def _cooldown_key(self):
+        return f"4chan-cooldown:{self.site.key}"
+
+    def _stored_cooldown(self):
+        """4chan's wait from an earlier try, if it hasn't run out. Asking for a
+        captcha during the wait starts it over (seen in the real test), so the
+        dialog shows the wait it remembers instead of asking again."""
+        saved = self.window.storage.get_value(self._cooldown_key())
+        if not isinstance(saved, dict):
+            return None
+        left = float(saved.get("until", 0)) - time.time()
+        return (saved.get("message") or "", left) if left > 0 else None
+
     def load(self, *_a):
         self._gen += 1
         gen = self._gen
@@ -241,6 +254,12 @@ class Captcha4Dialog(Adw.Dialog):
         self.send_btn.set_sensitive(False)
         self._show_foot(False)
         self.stack.set_visible_child_name("wait")
+        stored = self._stored_cooldown()
+        if stored is not None:
+            self.until = time.monotonic() + stored[1]
+            self._problem(_("Wait a moment"), stored[0], wait=True)
+            self._ready()
+            return
         ticket = self.window.storage.get_value(self._ticket_key()) or None
         net.submit(self.req.fetch, ticket,
                    callback=lambda r: gen == self._gen and self._got(*r),
@@ -258,6 +277,8 @@ class Captcha4Dialog(Adw.Dialog):
                 return
         if isinstance(exc, Cooldown):
             self.until = exc.until
+            self.window.storage.set_value(self._cooldown_key(),
+                                          {"until": time.time() + exc.seconds, "message": str(exc)})
             self._problem(_("Wait a moment"), exc, wait=True)
         elif isinstance(exc, ChallengeError):
             self._problem(_("4chan did not give a captcha"), exc)
@@ -269,7 +290,7 @@ class Captcha4Dialog(Adw.Dialog):
     def _problem(self, title, message, wait=False):
         self.status_icon.set_from_icon_name("preferences-system-time-symbolic" if wait else "dialog-warning-symbolic")
         self.status_title.set_label(title)
-        self.status_desc.set_label(str(message))
+        self.status_desc.set_markup(captcha4chan.message_markup(message))
         self.status_wait.set_visible(False)
         self.retry.set_sensitive(True)
         self.stack.set_visible_child_name("problem")
@@ -278,6 +299,7 @@ class Captcha4Dialog(Adw.Dialog):
         self.set_focus(self.retry)
 
     def _got(self, ch: Challenge, ticket):
+        self.window.storage.set_value(self._cooldown_key(), None)
         if ticket is not None:
             self.window.storage.set_value(self._ticket_key(), ticket or None)
         if ch.instant:

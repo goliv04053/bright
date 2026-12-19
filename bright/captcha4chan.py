@@ -182,6 +182,44 @@ def _hidden(style: str) -> bool:
     return False
 
 
+class _Markup(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.out = []
+        self.link = False
+
+    def handle_starttag(self, tag, attrs):
+        href = dict(attrs).get("href") or ""
+        if tag == "a" and href.startswith(("https://", "http://")) and not self.link:
+            self.out.append(f'<a href="{_esc(href)}">')
+            self.link = True
+        elif tag == "br":
+            self.out.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self.link:
+            self.out.append("</a>")
+            self.link = False
+
+    def handle_data(self, data):
+        self.out.append(_esc(data))
+
+
+def _esc(text: str) -> str:
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def message_markup(text: str) -> str:
+    """4chan's messages carry HTML ("verify your email <a href=...>here</a>"):
+    Pango markup with the links kept and every other tag dropped."""
+    p = _Markup()
+    p.feed(str(text))
+    p.close()
+    if p.link:
+        p.out.append("</a>")
+    return "".join(p.out).strip()
+
+
 class _Question(HTMLParser):
     VOID = {"br", "img", "hr", "input", "meta", "link", "wbr"}
 

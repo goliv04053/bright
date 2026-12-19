@@ -56,6 +56,21 @@ def noise(seed):
     return bytes(fg), fw, h, bg, bw, h
 
 
+
+class MessageMarkupTests(unittest.TestCase):
+    def test_link_kept_tags_dropped(self):
+        # what 4chan sent during the real test (2026-12-19)
+        msg = ('Please wait a while before making a thread or verify your email '
+               '<a target="_blank" href="https://sys.4chan.org/signin">here</a>.')
+        self.assertEqual(c4.message_markup(msg),
+                         'Please wait a while before making a thread or verify your email '
+                         '<a href="https://sys.4chan.org/signin">here</a>.')
+
+    def test_plain_text_escaped(self):
+        self.assertEqual(c4.message_markup("a < b & <b>c</b>"), "a &lt; b &amp; c")
+        self.assertEqual(c4.message_markup('<a href="javascript:x()">x</a>'), "x")
+
+
 class ChallengeTests(unittest.TestCase):
     def test_json_and_page(self):
         data = {"challenge": "abc", "ttl": 120, "img": PNG}
