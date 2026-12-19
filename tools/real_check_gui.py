@@ -110,11 +110,46 @@ def main():
             report[key] = {"boards_loaded": ok, "n_boards": len(w.boards_by_name), "seconds": round(took),
                            "window_shown": state["shot"], "learned_wait": w.clearance.known_wait(host),
                            "browser_mode": sorted(net._browser_origins)}
+            if ok:
+                return finish_site()
+            report[key]["sidebar"] = {"page": w.side_stack.get_visible_child_name(),
+                                      "error": w.side_error.get_description()}
+            diagnose(key, lambda d: (report[key].update(diagnosis=d), finish_site()))
+
+        def finish_site():
             print(key, report[key], flush=True)
             for g in gateway_windows():
                 g.close()
             GLib.timeout_add(int(PAUSE * 1000), lambda: (site_test(i + 1), False)[1])
         wait_for(loaded, WAIT, done)
+
+    def diagnose(key, then):
+        """One more request when the boards didn't come: what the site sent
+        back (only its shape: length, title and markers, never its posts)."""
+        site = app.window.site_for(key)
+
+        def work():
+            out = {}
+            try:
+                out["get_boards"] = f"ok {len(site.get_boards())}"
+            except Exception as e:  # noqa: BLE001
+                out["get_boards"] = f"{type(e).__name__}: {str(e)[:200]}"
+            if key == "karachan":
+                import re
+                try:
+                    html = site._get(f"https://{site.base_url}/search.php")
+                    t = re.search(r"<title>(.*?)</title>", html, re.S | re.I)
+                    out["page"] = {"length": len(html), "title": t.group(1).strip()[:80] if t else None,
+                                   "has_menu": 'id="menu"' in html,
+                                   "imageboard_links": html.count('data-linktype="imageboard"'),
+                                   "data_short": html.count("data-short"),
+                                   "mentions_regulamin": "regulamin" in html.lower(),
+                                   "looks_like_check": net.looks_like_gateway(html.encode()),
+                                   "browser_mode": net.uses_browser(net.origin(f"https://{site.base_url}/"))}
+                except Exception as e:  # noqa: BLE001
+                    out["page"] = f"{type(e).__name__}: {str(e)[:200]}"
+            return out
+        net.submit(work, callback=then, error=lambda e: then({"diagnosis_error": repr(e)[:200]}))
 
     def end():
         for g in gateway_windows():
