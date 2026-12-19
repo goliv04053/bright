@@ -26,6 +26,8 @@ def describe(exc: BaseException) -> str:
     from .sites.base import ArchivesFailed
     if isinstance(exc, ArchivesFailed):
         return describe(exc.main)
+    if isinstance(exc, net.Blocked):
+        return _("The site blocked this connection")
     if isinstance(exc, net.GatewayRequired):
         return _("The site asks for a browser check")
     if isinstance(exc, net.HTTPError):

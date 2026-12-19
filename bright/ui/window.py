@@ -708,41 +708,90 @@ class BrightWindow(Adw.ApplicationWindow):
             if b.pending is not None:
                 exc, again, name = b.pending
                 b.pending = None
-                self.open_gateway(exc, again, name)
+                self.open_gateway(exc, again, name, banner=b)
         gate.connect("button-clicked", verify)
         tv.add_top_bar(gate)
         return gate
 
     def handle_gateway(self, exc, retry, site_name="", banner=None) -> bool:
-        """If exc is a browser check, deal with it and return True. With a
-        banner (pages that refresh on their own) the check waits for the user
-        to press Verificar, so no window pops up unexpectedly (HIG Dialogs);
-        without one the request came from the user, so the check opens."""
+        """If exc is a browser check, deal with it and return True.
+
+        The check is first passed in the background (clearance.py). If it wants
+        a click: with a banner (pages that refresh on their own) the banner
+        offers Verify, so no window pops up unexpectedly (HIG Dialogs); without
+        one the request came from the user, so the check opens in a window."""
         if not isinstance(exc, net.GatewayRequired):
             return False
-        if banner is not None:
-            banner.set_title(_("{site} asks for a browser check").format(site=site_name or _("The site")))
-            banner.pending = (exc, retry, site_name)
-            banner.set_revealed(True)
-            return True
-        return self.open_gateway(exc, retry, site_name)
+        from . import clearance, webpost
+        if not webpost.available():
+            if banner is not None:
+                self._gate_needs_user(banner, exc, retry, site_name)
+                return True
+            Gtk.UriLauncher.new(exc.page).launch(self, None, None, None)
+            self.toast(_("The site asks for a browser check; install webkitgtk6.0 to do it inside the app"))
+            return False
+        if banner is not None and banner.pending is not None and banner.get_revealed():
+            return True                        # already waiting for Verify
+        cl = self.clearance
+        manual = False
+        if cl.recently_cleared(exc.url):
+            # The site took the check but not the app's own requests: ask
+            # through the browser that passed it from now on.
+            if cl.quick_retry(exc.url):
+                retry()
+                return True
+            manual = True                      # it keeps asking: let the user see the check
 
-    def open_gateway(self, exc, retry, site_name="") -> bool:
-        from . import webpost
+        def done(result):
+            if result == clearance.OK:
+                if banner is not None:
+                    banner.set_revealed(False)
+                retry()
+            elif result == clearance.BLOCKED:
+                if banner is not None:
+                    banner.set_revealed(False)
+                self.toast(_("{site} blocked this connection").format(site=site_name or _("The site")))
+            elif banner is not None:
+                self._gate_needs_user(banner, exc, retry, site_name)
+        if manual and banner is not None:
+            self._gate_needs_user(banner, exc, retry, site_name)
+            return True
+        # While the check runs, the page's own spinner is the only feedback:
+        # it lasts seconds, and banners and toasts are not for short-lived
+        # states (HIG Banners, Toasts).
+        cl.start(exc, site_name, interactive=banner is None, on_done=done, show_now=manual)
+        return True
+
+    @property
+    def clearance(self):
+        if getattr(self, "_clearance", None) is None:
+            from .clearance import Clearance
+            self._clearance = Clearance(self)
+        return self._clearance
+
+    def _gate_needs_user(self, banner, exc, retry, site_name):
+        banner.set_title(_("{site} asks for a browser check").format(site=site_name or _("The site")))
+        banner.set_button_label(_("Verify"))
+        banner.pending = (exc, retry, site_name)
+        banner.set_revealed(True)
+
+    def open_gateway(self, exc, retry, site_name="", banner=None) -> bool:
+        """The user pressed Verify: show the check right away. If it is closed
+        without passing, the banner offers Verify again."""
+        from . import clearance, webpost
         if not webpost.available():
             Gtk.UriLauncher.new(exc.page).launch(self, None, None, None)
             self.toast(_("The site asks for a browser check; install webkitgtk6.0 to do it inside the app"))
             return False
-        if getattr(self, "_gateway_open", False):
-            return True
-        self._gateway_open = True
 
-        def done():
-            self._gateway_open = False
-            retry()
-        win = webpost.GatewayWindow(self, exc.page, site_name, done)
-        win.connect("close-request", lambda *_: setattr(self, "_gateway_open", False) or False)
-        win.present()
+        def done(result):
+            if result == clearance.OK:
+                retry()
+            elif result == clearance.BLOCKED:
+                self.toast(_("{site} blocked this connection").format(site=site_name or _("The site")))
+            elif banner is not None:
+                self._gate_needs_user(banner, exc, retry, site_name)
+        self.clearance.start(exc, site_name, interactive=True, on_done=done, show_now=True)
         return True
 
     def open_board(self, board, site=None, new_tab=False):
