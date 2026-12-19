@@ -6,10 +6,15 @@
 
 Reads OUTDIR/sites.json from tools/real_check_sites.py. For every site that asked for a
 browser check there, switches the app to that site and waits for its boards and the
-hidden check (REAL_WAIT, default 60 s; a check that wants a click shows its window). Then opens 4chan /po/ and shows 4chan's captcha
-dialog for a real captcha, takes a picture of it, and closes it without
-sending anything (REAL_THREAD=<number>: for a reply in that /po/ thread); REAL_SITES=karachan,4chan picks which (it waits twice REAL_WAIT, so a person can pass 4chan's check). No pictures of the sites' content are saved, only of the
-check windows and of the captcha over /po/.
+hidden check (REAL_WAIT, default 60 s; a check that wants a click shows its window).
+Then opens 4chan /po/ and shows 4chan's captcha dialog for a real captcha, takes a
+picture of it, and closes it without sending anything.
+
+REAL_SITES=karachan,4chan picks the sites ("4chan" is the captcha step, which waits
+twice REAL_WAIT so a person can pass 4chan's check); REAL_PAUSE is the pause between
+sites; REAL_THREAD=<number> asks for the captcha of a reply in that /po/ thread
+instead of a new thread's. The report lists every check the app ran. No pictures of
+the sites' content are saved, only of the check windows and of the captcha dialog.
 """
 import json
 import os
