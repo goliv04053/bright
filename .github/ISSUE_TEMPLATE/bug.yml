@@ -1,0 +1,52 @@
+name: Bug report
+description: Something in Bright doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please check the [open issues](https://github.com/goliv04053/bright/issues) first.
+        A site that blocks Bright or asks for a browser check is not always a bug: say which site and what you saw.
+  - type: input
+    id: version
+    attributes:
+      label: Bright version
+      description: In the main menu, About Bright.
+      placeholder: "2.1.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Distribution and version, and how you installed Bright (AppImage, from the code).
+      placeholder: "Fedora 45, AppImage"
+    validations:
+      required: true
+  - type: input
+    id: site
+    attributes:
+      label: Site and board
+      description: Leave empty if it happens everywhere. Don't paste links to NSFW content.
+      placeholder: "4chan /po/"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Terminal output
+      description: Run Bright from a terminal and paste any error it prints.
+      render: text

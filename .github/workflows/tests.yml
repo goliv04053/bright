@@ -1,0 +1,39 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# No token permissions by default; the job below only needs to read the code.
+permissions: {}
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Unit tests and pyflakes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    # Fedora, like the people the app is made for (see CONTRIBUTING.md).
+    container: registry.fedoraproject.org/fedora:latest
+    steps:
+      - name: Install GTK, Libadwaita and the tools
+        run: >
+          dnf install -y --setopt=install_weak_deps=False
+          git python3 python3-gobject gtk4 libadwaita webkitgtk6.0 python3-pyflakes
+
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests
+
+      - name: pyflakes
+        run: python3 -m pyflakes bright tools tests

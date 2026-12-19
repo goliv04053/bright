@@ -148,6 +148,36 @@ The result is `Bright-x86_64.AppImage`, which uses the system's Python, GTK and 
    they compare its `.zsync` with the installed file. Don't mark it as a pre-release, or they
    won't see it.
 
+## Before you open a pull request
+
+Bright is kept by one person in their free time, so reviewing is the slow part. These rules keep
+the review queue small enough for every pull request to get a real look:
+
+- **Talk first.** For a new feature, a new site engine, a redesign or anything bigger than a small
+  fix, open an issue (or a discussion) first and wait for a go-ahead. Typo fixes, translations and
+  small, obvious bug fixes can go straight to a pull request.
+- **Small and focused.** One topic per pull request. Pull requests that change many unrelated
+  files, reformat code or rename things "for consistency" are closed.
+- **Tested by you.** Run the unit tests and pyflakes, then use the change in the app. Say in the
+  pull request how you tested it.
+- **Fill in the template.** Pull requests that skip it may be closed without review.
+- **A few at a time.** People new to the project can have only a few pull requests open at once.
+  Wait for one to be merged or closed before opening the next.
+
+### Using AI tools
+
+Bright itself is written with an AI (see [Credits and license](#credits-and-license)), so AI tools
+are welcome. What matters is that a person stands behind every change:
+
+- Say in the pull request whether you used AI tools and for what.
+- Read and understand every line you send, and be ready to explain it. Answer review comments in
+  your own words.
+- Don't point agents or bots at this repository to open issues or pull requests on their own.
+- Pull requests that look generated without care (made-up APIs, code that doesn't run, changes
+  nobody asked for, descriptions that don't match the diff) are closed without a detailed review.
+
+Security problems are not reported here: see [SECURITY.md](SECURITY.md).
+
 ## Sending changes
 
 - One topic per pull request, with a description of what changes for users and how it was

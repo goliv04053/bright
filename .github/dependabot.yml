@@ -1,0 +1,11 @@
+# Bright has no Python packages to pin (it uses the system's Python, GTK and Libadwaita), so
+# Dependabot only keeps the GitHub Actions used by the workflows up to date.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
