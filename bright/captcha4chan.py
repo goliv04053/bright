@@ -118,6 +118,12 @@ def parse_twister(body: str | bytes) -> dict:
     return data
 
 
+# Detection only, never a check of where a link goes: the page loaded is
+# always 4chan's own captcha address.
+_MONOCLE_SCRIPT = re.compile(r"https://mcl\.spur\.us/d/mcl\.js", re.I)   # as Chance looks for it
+_UNBLOCK = re.compile(r"\bunblock\b.*\bspur\b.*\bmcl\b", re.I | re.S)
+
+
 def wants_scripts(body: str | bytes) -> bool:
     """4chan's captcha page that only gives the captcha after Spur's Monocle
     script (mcl.spur.us) ran in a browser; without it 4chan answers "Please
@@ -125,8 +131,7 @@ def wants_scripts(body: str | bytes) -> bool:
     a "4chan firewall" gateway and loads it in its hidden browser."""
     if isinstance(body, bytes):
         body = body.decode("utf-8", "replace")
-    low = body.lower()
-    return "mcl.spur.us" in low or ("unblock" in low and "mcl.io" in low)
+    return bool(_MONOCLE_SCRIPT.search(body) or _UNBLOCK.search(body))
 
 
 def ticket_update(data: dict):

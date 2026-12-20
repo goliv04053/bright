@@ -207,7 +207,7 @@ class PostTests(unittest.TestCase):
     def test_monocle_page(self):
         # 4chan's captcha that only answers after Spur's Monocle script ran:
         # loaded in the hidden browser, whose posted message is the answer
-        html = '<html><script src="https://mcl.spur.us/d/mcl.js?tk=1"></script></html>'
+        html = '<html><head><script async src="https://mcl.spur.us/d/mcl.js?tk=1"></script></head></html>'
         self.assertTrue(c4.wants_scripts(html))
         self.assertTrue(c4.wants_scripts("Please unblock <i>spur.us</i> and <i>mcl.io</i> to proceed."))
         self.assertFalse(c4.wants_scripts('<script>window.parent.postMessage({"twister": {}}, "*");</script>'))
