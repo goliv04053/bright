@@ -112,7 +112,7 @@ software as yours and start from its entry.
   write the board list in the entry with `lainchan2`.
 - **The site asks for a browser check (Cloudflare, DDoS-Guard, POWBlock and others):** Bright
   passes it by itself or opens a small window where you click the box or agree to the site's
-  terms. Proof-of-work checks can take a minute. This needs the `webkitgtk6.0` package.
+  terms. Proof-of-work checks can take a minute. This needs WebKitGTK 6.0 (`webkitgtk6.0` on Fedora, `gir1.2-webkit-6.0` on Debian and Ubuntu).
 - **"The site refused access" or "blocked this connection":** the site turns apps away on its
   own side (Reddit does this to many connections). If the address opens in a browser, open an
   issue with what you see.

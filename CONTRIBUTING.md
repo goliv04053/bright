@@ -9,7 +9,20 @@ On Fedora:
 
 ```sh
 sudo dnf install python3-gobject gtk4 libadwaita gstreamer1-plugins-good webkitgtk6.0 \
-    python3-flake8 python3-pillow xorg-x11-server-Xvfb squashfs-tools
+    python3-flake8 python3-pillow xorg-x11-server-Xvfb squashfs-tools zsync
+```
+
+On Debian, Ubuntu and distros based on them (Ubuntu 24.04 or Debian 13 and newer; the tests
+also pass on Ubuntu 24.04):
+
+```sh
+sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gstreamer1.0-plugins-good \
+    libgtk-4-media-gstreamer gir1.2-webkit-6.0 flake8 python3-pil xvfb squashfs-tools zsync
+```
+
+Then:
+
+```sh
 git clone https://github.com/goliv04053/bright
 cd bright
 ./bright-dev
@@ -81,7 +94,7 @@ local server that plays the part of a site behind one: a check that passes by it
 wants a click, one that only accepts the browser, a blocked connection, a refusal with no page,
 and a stand-in 8chan (a proof of work slower than the usual wait, a script refusal a browser would
 download, and an "I agree" page). `test_clearance.py` uses it for the app's own requests and
-`drive15.py` for the hidden browser (it needs the `webkitgtk6.0` package). The `BRIGHT_REWRITE`
+`drive15.py` for the hidden browser (it needs WebKitGTK 6.0). The `BRIGHT_REWRITE`
 variable used there sends some addresses to that server.
 
 ### Testing against the real sites

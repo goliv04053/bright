@@ -43,6 +43,12 @@
     <content_attribute id="social-chat">intense</content_attribute>
   </content_rating>
   <releases>
+    <release version="2.1.0" date="2026-12-19">
+      <description>
+        <p>New: Go to Board (Ctrl+K) searches the boards of every site; threads can be shown as a tree; browser checks such as Cloudflare and proof-of-work pass on their own in a hidden view; and 4chan replies and threads can be posted from the app, with 4chan's captcha in a dialog that lines up the slider for you.</p>
+        <p>Fixed: boards with non-ASCII names, Cloudflare checks that kept restarting, sites that showed no boards after the check (karachan, 8chan.moe), empty thumbnails on sites that only let the browser in, and raw HTML in 4chan's messages.</p>
+      </description>
+    </release>
     <release version="2.0.0" date="2026-12-16">
       <description>
         <p>The app is now called Bright, with its own identity, at the request of Chance's author. History, saved threads and preferences move over from the previous version on the first start. The list of known sites now ships with the app, and the testchan test server was removed. New icon: a light bulb whose glass is a globe.</p>
