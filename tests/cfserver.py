@@ -21,6 +21,7 @@ makes every browser ask again.
 from __future__ import annotations
 
 import http.server
+import os
 import threading
 from http.cookies import SimpleCookie
 from pathlib import Path
@@ -94,7 +95,12 @@ class Server:
                 if not has:
                     extra = (CLICK if kind == "click" else AUTO_JS).format(name=name, value=server.epoch)
                     return self._send(403, CHALLENGE.format(extra=extra).encode(), "text/html")
-                path = server.root / rest.split("?")[0]
+                # Only files under the fixtures folder: no "../" out of it.
+                root = os.path.realpath(server.root)
+                path = os.path.realpath(os.path.join(root, rest.split("?")[0]))
+                if path != root and not path.startswith(root + os.sep):
+                    return self._send(404, b"not found", "text/plain")
+                path = Path(path)
                 if path.is_dir():
                     path = path / "index"
                 if not path.is_file():
