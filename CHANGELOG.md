@@ -10,6 +10,13 @@ Fixes brought over from Chance name the Chance commit they come from.
 
 ## [Unreleased]
 
+### Fixed
+- 4chan's pick-the-picture captcha is easier to read. It shows one question at a time, with
+  "Question 1 of 4", **Next** and a back button, as 4chan's own page does. The pictures show at
+  their own size, one wide strip per row, instead of squeezed into small squares, and the one you
+  pick is clearly marked. The picture a question talks about ("the object on the right") now
+  shows on the right of the question; before, it was dropped when the question also had text.
+
 ## [2.1.1] - 2026-12-20
 
 ### Added

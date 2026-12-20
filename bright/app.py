@@ -48,6 +48,8 @@ CSS = """
 .bright-file-chip { padding: 4px; }
 .bright-captcha-cell { background: transparent; border-radius: 0; box-shadow: none; min-width: 0; min-height: 0; padding: 0; border: 1px solid alpha(white, .4); }
 .bright-captcha-cell:hover { background: alpha(@accent_bg_color, .15); }
+.bright-captcha-choice { padding: 4px; border-radius: 8px; border: 3px solid transparent; }
+.bright-captcha-choice:checked { background: alpha(@accent_bg_color, .25); border-color: @accent_bg_color; }
 .bright-captcha-cell:checked { background: alpha(@accent_bg_color, .45); outline: 2px solid @accent_bg_color; outline-offset: -2px; }
 """
 

@@ -73,3 +73,41 @@ def choices():
             d.rectangle((16, 16, 64, 64), fill=(40, 90, 200, 255))
         out.append(_png(img))
     return out
+
+
+def _shape(d, kind, x, y, r, fill):
+    if kind == "circle":
+        d.ellipse((x - r, y - r, x + r, y + r), fill=fill)
+    elif kind == "square":
+        d.rectangle((x - r, y - r, x + r, y + r), fill=fill)
+    else:
+        d.polygon(((x, y - r), (x + r, y + r), (x - r, y + r)), fill=fill)
+
+
+def reference(kind="triangle"):
+    """The small picture a task can bring next to its question: the object
+    to look for in the strips."""
+    img = Image.new("RGBA", (80, 80), (230, 230, 230, 255))
+    _shape(ImageDraw.Draw(img), kind, 40, 40, 24, (200, 60, 40, 255))
+    return _png(img)
+
+
+def strips(count=5, answer=2, kind="triangle", seed=7):
+    """Wide 300 × 80 strips, like 4chan's: each a row of shapes on a
+    speckled band; only strip `answer` has the reference object."""
+    rnd = random.Random(seed)
+    others = [k for k in ("circle", "square", "triangle") if k != kind]
+    out = []
+    for i in range(count):
+        img = Image.new("RGBA", (FG_W, H), (215, 215, 215, 255))
+        d = ImageDraw.Draw(img)
+        for _ in range(500):
+            d.point((rnd.randrange(FG_W), rnd.randrange(H)), fill=(150, 150, 150, 255))
+        slots = list(range(5))
+        target = rnd.choice(slots) if i == answer else None
+        for s in slots:
+            k = kind if s == target else rnd.choice(others)
+            fill = (200, 60, 40, 255) if s == target else (60, 60, 60, 255)
+            _shape(d, k, 30 + s * 60, 40 + rnd.randint(-10, 10), 16, fill)
+        out.append(_png(img))
+    return out

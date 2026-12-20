@@ -92,11 +92,16 @@ class ChallengeTests(unittest.TestCase):
         tasks = c4.read_challenge({"challenge": "t", "ttl": 60, "tasks": [
             {"items": [PNG, PNG, PNG], "str": "Use the scroll bar below to select the <b>odd</b> one"
                                               "<span style=\"display:none\"> decoy</span>, then click Next."},
-            {"items": [PNG], "img": PNG}]})
+            {"items": [PNG], "img": PNG},
+            {"items": [PNG], "img": PNG, "str": "Find the image that contains the object on the right"}]})
         self.assertEqual(tasks.kind, "tasks")
         self.assertEqual(tasks.tasks[0].question, "Select the odd one")
         self.assertEqual(len(tasks.tasks[0].choices), 3)
         self.assertEqual(tasks.tasks[1].question_image, b"\x89PNG fake")
+        # a question and its picture together: "the object on the right" is
+        # the picture, so both are kept
+        self.assertEqual(tasks.tasks[2].question, "Find the image that contains the object on the right")
+        self.assertEqual(tasks.tasks[2].question_image, b"\x89PNG fake")
         self.assertFalse(tasks.instant)
 
     def test_refusals(self):

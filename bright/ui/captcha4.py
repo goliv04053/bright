@@ -25,6 +25,7 @@ from ..i18n import _, ngettext  # noqa: E402
 from .widgets import spinner  # noqa: E402
 
 WIDTH = 400
+TASK_HEIGHT = 520                # the question and its pictures; more scrolls
 
 
 def _pixbuf(png: bytes) -> GdkPixbuf.Pixbuf:
@@ -41,6 +42,15 @@ def _rgba(pb: GdkPixbuf.Pixbuf) -> bytes:
 
 def _texture(png: bytes) -> Gdk.Texture:
     return Gdk.Texture.new_from_bytes(GLib.Bytes.new(png))
+
+
+def _shown_size(png: bytes) -> tuple[int, int]:
+    """How big to show a captcha picture: its own size, a little bigger when
+    small, never wider than the dialog nor shrunk below 80 px tall. 4chan's are 300 × 80 strips."""
+    pb = _pixbuf(png)
+    w, h = max(1, pb.get_width()), max(1, pb.get_height())
+    scale = min(WIDTH / w, 1.25, max(1.0, 80 / h))
+    return max(1, round(w * scale)), max(1, round(h * scale))
 
 
 def _clock(seconds: float) -> str:
@@ -151,10 +161,7 @@ class Captcha4Dialog(Adw.Dialog):
         self.stack.add_named(problem, "problem")
 
         self.stack.add_named(self._slider_page(), "slider")
-        self.task_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
-        tasks = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True,
-                                   max_content_height=520, child=self.task_box)
-        self.stack.add_named(tasks, "tasks")
+        self.stack.add_named(self._tasks_page(), "tasks")
 
         page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, width_request=WIDTH,
                        margin_top=12, margin_bottom=18, margin_start=24, margin_end=24)
@@ -398,49 +405,119 @@ class Captcha4Dialog(Adw.Dialog):
         self.entry.set_position(pos)
         return False
 
+    def _tasks_page(self):
+        """One question at a time, as on 4chan's own page: "1 of 4", the
+        pictures at their own size (4chan's are wide strips), and Next."""
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        # homogeneous: the dialog keeps the size it opens with, so it must
+        # open as tall as the tallest question
+        self.task_stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
+        scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True,
+                                    max_content_height=TASK_HEIGHT, child=self.task_stack)
+        box.append(scroll)
+        nav = Gtk.Box(spacing=6)
+        self.task_back = Gtk.Button(icon_name="go-previous-symbolic", tooltip_text=_("Previous Question"))
+        self.task_back.add_css_class("flat")
+        self.task_back.connect("clicked", lambda *_: self._go_task(self.task_i - 1))
+        nav.append(self.task_back)
+        self.task_count = Gtk.Label(hexpand=True)
+        self.task_count.add_css_class("dim-label")
+        self.task_count.add_css_class("numeric")
+        nav.append(self.task_count)
+        self.task_next = Gtk.Button(label=_("Next"))
+        self.task_next.add_css_class("suggested-action")
+        self.task_next.connect("clicked", lambda *_: self._go_task(self.task_i + 1))
+        nav.append(self.task_next)
+        box.append(nav)
+        self.task_pages = []
+        self.task_i = 0
+        return box
+
     def _show_tasks(self, ch: Challenge):
-        while (c := self.task_box.get_first_child()) is not None:
-            self.task_box.remove(c)
+        for page in self.task_pages:
+            self.task_stack.remove(page)
+        self.task_pages = []
         self.choices = [None] * len(ch.tasks)
-        first = None
+        n = len(ch.tasks)
         for t_i, task in enumerate(ch.tasks):
-            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            # the question, with its own picture on the right, where 4chan's
+            # "the object on the right" says it is
+            head = Gtk.Box(spacing=12)
+            q = Gtk.Label(label=task.question or _("Pick the matching picture"), wrap=True, xalign=0,
+                          hexpand=True)
+            q.add_css_class("heading")
+            head.append(q)
             if task.question_image:
-                q = Gtk.Picture(paintable=_texture(task.question_image), can_shrink=True,
-                                content_fit=Gtk.ContentFit.CONTAIN, height_request=100)
-                q.update_property([Gtk.AccessibleProperty.LABEL], [_("Question {n}").format(n=t_i + 1)])
-            else:
-                q = Gtk.Label(label=task.question or _("Pick the matching picture"), wrap=True, xalign=0)
-                q.add_css_class("heading")
-            box.append(q)
-            flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True,
-                               min_children_per_line=3, max_children_per_line=4,
-                               column_spacing=6, row_spacing=6)
+                qi = Gtk.Picture(paintable=_texture(task.question_image), can_shrink=True,
+                                 content_fit=Gtk.ContentFit.CONTAIN, valign=Gtk.Align.CENTER)
+                w, h = _shown_size(task.question_image)
+                qi.set_size_request(w, h)
+                qi.update_property([Gtk.AccessibleProperty.LABEL], [_("Question {n}").format(n=t_i + 1)])
+                head.append(qi)
+            page.append(head)
+            flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=False,
+                               column_spacing=6, row_spacing=6, halign=Gtk.Align.CENTER)
             group = None
+            per_line = 1
             for c_i, png in enumerate(task.choices):
-                b = Gtk.ToggleButton(child=Gtk.Picture(paintable=_texture(png), can_shrink=True,
-                                                       content_fit=Gtk.ContentFit.CONTAIN,
-                                                       width_request=80, height_request=80))
+                w, h = _shown_size(png)
+                per_line = max(1, min(4, (WIDTH + 6) // (w + 20)))
+                pic = Gtk.Picture(paintable=_texture(png), can_shrink=True, content_fit=Gtk.ContentFit.CONTAIN)
+                pic.set_size_request(w, h)
+                b = Gtk.ToggleButton(child=pic)
                 b.add_css_class("flat")
                 b.add_css_class("bright-captcha-choice")
-                b.update_property([Gtk.AccessibleProperty.LABEL], [_("Picture {n}").format(n=c_i + 1)])
+                b.update_property([Gtk.AccessibleProperty.LABEL], [
+                    _("Picture {n} of {total}").format(n=c_i + 1, total=len(task.choices))])
                 if group is None:
                     group = b
                 else:
                     b.set_group(group)
                 b.connect("toggled", self._chose, t_i, c_i)
                 flow.append(b)
-                first = first or b
-            box.append(flow)
-            self.task_box.append(box)
+            flow.set_min_children_per_line(per_line)
+            flow.set_max_children_per_line(per_line)
+            page.append(flow)
+            page.update_property([Gtk.AccessibleProperty.LABEL], [
+                _("Question {n} of {total}").format(n=t_i + 1, total=n)])
+            self.task_stack.add_child(page)
+            self.task_pages.append(page)
         self.stack.set_visible_child_name("tasks")
-        if first is not None:
-            self.set_focus(first)
+        self._go_task(0, animate=False)
+
+    def _go_task(self, i, animate=True):
+        if not self.task_pages:
+            return
+        i = max(0, min(i, len(self.task_pages) - 1))
+        back = i < self.task_i
+        self.task_i = i
+        self.task_stack.set_transition_type(
+            Gtk.StackTransitionType.NONE if not animate else
+            Gtk.StackTransitionType.SLIDE_RIGHT if back else Gtk.StackTransitionType.SLIDE_LEFT)
+        self.task_stack.set_visible_child(self.task_pages[i])
+        n = len(self.task_pages)
+        self.task_count.set_label(_("Question {n} of {total}").format(n=i + 1, total=n))
+        self.task_back.set_sensitive(i > 0)
+        last = i == n - 1
+        self.task_next.set_visible(not last)
+        self.task_next.set_sensitive(self.choices[i] is not None)
+        flow = self.task_pages[i].get_last_child()
+        chosen = self.choices[i]
+        btn = flow.get_child_at_index(chosen if chosen is not None else 0)
+        if btn is not None:
+            self.set_focus(btn.get_child())
 
     def _chose(self, btn, t_i, c_i):
         if btn.get_active():
             self.choices[t_i] = c_i
-        self.send_btn.set_sensitive(all(c is not None for c in self.choices) and self.challenge is not None)
+            if t_i == self.task_i:
+                self.task_next.set_sensitive(True)
+        done = all(c is not None for c in self.choices) and self.challenge is not None
+        self.send_btn.set_sensitive(done)
+        if btn.get_active() and t_i == self.task_i:
+            # Next (or Send, on the last question) is the obvious next step
+            self.set_focus(self.task_next if self.task_next.get_visible() else self.send_btn)
 
     # --- timers ----------------------------------------------------------------
     def _start_tick(self):

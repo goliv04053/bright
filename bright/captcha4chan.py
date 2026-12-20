@@ -174,7 +174,9 @@ def read_challenge(data: dict, now: float | None = None) -> Challenge:
             task = Task(choices=[_b64(i) for i in raw.get("items") or []])
             if isinstance(raw.get("str"), str):
                 task.question = question_text(raw["str"])
-            elif raw.get("img"):
+            if isinstance(raw.get("img"), str) and raw["img"]:
+                # the picture the question talks about ("the object on the
+                # right"); kept also when there is a text question
                 task.question_image = _b64(raw["img"])
             ch.tasks.append(task)
         return ch

@@ -32,6 +32,13 @@ SLIDE = 37
 FX = Path(os.environ["BRIGHT_FIXTURES"]) / "sys.4chan.org"
 
 
+def _children(widget):
+    child = widget.get_first_child()
+    while child is not None:
+        yield child
+        child = child.get_next_sibling()
+
+
 def write_fixtures(board, tid):
     FX.mkdir(parents=True, exist_ok=True)
     fg, bg = captcha_fixture.slider(slide=SLIDE, seed=0)
@@ -47,7 +54,9 @@ def write_fixtures(board, tid):
     put("tk1", {"challenge": "tasks-1", "ttl": 90, "ticket": "tk2", "tasks": [
         {"items": captcha_fixture.choices(),
          "str": "Use the scroll bar below to select the <b>odd</b> one"
-                "<span style=\"display:none\"> circle</span>, then click Next."}]})
+                "<span style=\"display:none\"> circle</span>, then click Next."},
+        {"items": captcha_fixture.strips(answer=2), "img": captcha_fixture.reference(),
+         "str": "Find the image that contains the object on the right"}]})
     put("tk2", {"pcd": 8, "pcd_msg": "Please wait a while before making a post or verify your email "
                                       "<a href=\"https://sys.4chan.org/signin\">here</a>.", "ticket": "tk3"})
     put("tk3", {"mpcd": True, "ticket": "tk4"})
@@ -180,27 +189,70 @@ def main():
         step(2000, tasks_shown)
         step(200, lambda: drive.shot(w, "123-captcha-figuras"))
 
-        def pick():
-            d = dialog()
-            flow = d.task_box.get_first_child().get_last_child()
-            buttons = []
+        def buttons(page):
+            flow = dialog().task_pages[page].get_last_child()
+            out = []
             child = flow.get_first_child()
             while child is not None:
-                buttons.append(child.get_child())
+                out.append(child.get_child())
                 child = child.get_next_sibling()
-            buttons[1].set_active(True)
+            return out
+
+        def first_question():
+            d = dialog()
+            expect(d.task_count.get_label() == "Pergunta 1 de 2", f"one question at a time ({d.task_count.get_label()})")
+            expect(d.task_stack.get_visible_child() is d.task_pages[0], "the first question shows")
+            expect(not d.task_next.get_sensitive(), "Next waits for a picture")
+            expect(not d.send_btn.get_sensitive(), "Send waits for every question")
+        step(100, first_question)
+
+        def pick():
+            buttons(0)[1].set_active(True)
         step(100, pick)
         step(300, lambda: drive.shot(w, "124-captcha-figura-escolhida"))
+
+        def next_question():
+            d = dialog()
+            expect(d.task_next.get_sensitive(), "Next works once a picture is chosen")
+            expect(not d.send_btn.get_sensitive(), "Send still waits for question 2")
+            d.task_next.emit("clicked")
+        step(100, next_question)
+
+        def second_question():
+            d = dialog()
+            expect(d.task_count.get_label() == "Pergunta 2 de 2", f"question 2 shows ({d.task_count.get_label()})")
+            expect(not d.task_next.get_visible(), "no Next on the last question")
+            page = d.task_pages[1]
+            pics = [c for c in _children(page.get_first_child()) if isinstance(c, Gtk.Picture)]
+            expect(len(pics) == 1, "the question's own picture (the object to find) shows")
+            strip = buttons(1)[0].get_child()
+            w_, h_ = strip.get_width(), strip.get_height()
+            expect(w_ >= 300 and h_ >= 80, f"the strips show at their own size or bigger ({w_}×{h_})")
+        step(700, second_question)
+        step(100, lambda: drive.shot(w, "124b-captcha-faixas"))
+
+        def pick2():
+            buttons(1)[2].set_active(True)
+        step(100, pick2)
+        step(300, lambda: drive.shot(w, "124c-captcha-faixa-escolhida"))
+
+        def back_keeps():
+            d = dialog()
+            d.task_back.emit("clicked")
+            expect(d.task_count.get_label() == "Pergunta 1 de 2", "Previous goes back")
+            expect(buttons(0)[1].get_active(), "the earlier answer is kept")
+            d.task_next.emit("clicked")
+        step(100, back_keeps)
 
         def send_tasks():
             d = dialog()
             expect(d.send_btn.get_sensitive(), "Send works once every question is answered")
             d.send_btn.emit("clicked")
-        step(100, send_tasks)
+        step(400, send_tasks)
 
         def posted2():
             f = (net.LAST_FIXTURE_POST or {}).get("fields", {})
-            expect((f.get("t-challenge"), f.get("t-response")) == ("tasks-1", "1"), f"task answer sent ({f})")
+            expect((f.get("t-challenge"), f.get("t-response")) == ("tasks-1", "12"), f"task answer sent ({f})")
         step(1500, posted2)
 
         # 3. 4chan says to wait
