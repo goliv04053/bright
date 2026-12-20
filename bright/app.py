@@ -78,7 +78,7 @@ class BrightApp(Adw.Application):
             Gtk.IconTheme.get_for_display(display).add_search_path(str(icons))
 
         for name, cb, accels in (
-            ("quit", lambda *_: self.quit(), ["<Control>q"]),
+            ("quit", lambda *_args: self.quit(), ["<Control>q"]),
             ("about", self._about, []),
             ("preferences", self._prefs, ["<Control>comma"]),
             ("shortcuts", self._shortcuts, ["<Control>question"]),

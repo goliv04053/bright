@@ -191,14 +191,14 @@ class ThreadPage(Adw.NavigationPage):
         self.you_ids = window.storage.you_ids(site.key, board, thread_id)
 
         group = Gio.SimpleActionGroup()
-        for name, cb in (("reply", lambda *_: self.composer and self.composer.toggle()),
+        for name, cb in (("reply", lambda *_args: self.composer and self.composer.toggle()),
                          ("open-web", self._open_web), ("copy-link", self._copy_link),
-                         ("bottom", self._bottom), ("reload", lambda *_: self.reload()),
-                         ("media", lambda *_: self._media()),
-                         ("search", lambda *_: self.start_search()),
-                         ("find-next", lambda *_: self.find_step(1)),
-                         ("find-previous", lambda *_: self.find_step(-1)),
-                         ("save", lambda *_: self.save_btn.set_active(not self.save_btn.get_active()))):
+                         ("bottom", self._bottom), ("reload", lambda *_args: self.reload()),
+                         ("media", lambda *_args: self._media()),
+                         ("search", lambda *_args: self.start_search()),
+                         ("find-next", lambda *_args: self.find_step(1)),
+                         ("find-previous", lambda *_args: self.find_step(-1)),
+                         ("save", lambda *_args: self.save_btn.set_active(not self.save_btn.get_active()))):
             act = Gio.SimpleAction.new(name, None)
             act.connect("activate", cb)
             group.add_action(act)
