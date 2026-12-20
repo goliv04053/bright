@@ -92,11 +92,23 @@ class ChallengeTests(unittest.TestCase):
         tasks = c4.read_challenge({"challenge": "t", "ttl": 60, "tasks": [
             {"items": [PNG, PNG, PNG], "str": "Use the scroll bar below to select the <b>odd</b> one"
                                               "<span style=\"display:none\"> decoy</span>, then click Next."},
-            {"items": [PNG], "img": PNG}]})
+            {"items": [PNG], "img": PNG},
+            {"items": [PNG], "img": PNG, "str": "Find the image that contains the object on the right"},
+            {"items": [PNG], "str": 'Find the image that contains the object on the right'
+                                    '<img src="data:image/png;base64,iVBORyBmYWtl" style="float:right">'
+                                    '<img src="data:image/png;base64,ZGVjb3k=" style="display:none">'}]})
         self.assertEqual(tasks.kind, "tasks")
         self.assertEqual(tasks.tasks[0].question, "Select the odd one")
         self.assertEqual(len(tasks.tasks[0].choices), 3)
         self.assertEqual(tasks.tasks[1].question_image, b"\x89PNG fake")
+        # a question and its picture together: "the object on the right" is
+        # the picture, so both are kept
+        self.assertEqual(tasks.tasks[2].question, "Find the image that contains the object on the right")
+        self.assertEqual(tasks.tasks[2].question_image, b"\x89PNG fake")
+        # 4chan puts that picture inside the question's HTML, floated right
+        # (Chance shows it there too); hidden decoy pictures are skipped
+        self.assertEqual(tasks.tasks[3].question, "Find the image that contains the object on the right")
+        self.assertEqual(tasks.tasks[3].question_image, b"\x89PNG fake")
         self.assertFalse(tasks.instant)
 
     def test_refusals(self):

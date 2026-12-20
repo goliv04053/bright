@@ -10,6 +10,20 @@ Fixes brought over from Chance name the Chance commit they come from.
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-20
+
+### Fixed
+- 4chan's pick-the-picture captcha is easier to read. It shows one question at a time, with
+  "Question 1 of 4", **Next** and a back button, as 4chan's own page does. The pictures show at
+  their own size, one wide strip per row, instead of squeezed into small squares, and the one you
+  pick is clearly marked. The picture a question talks about ("the object on the right") now
+  shows on the right of the question; 4chan sends it inside the question's text, and Bright
+  dropped it. When the captcha comes after 4chan's posting wait, the window now grows to fit the
+  pictures instead of keeping the wait's small size.
+- An expired 4chan captcha no longer fetches another by itself. A captcha window left open asked
+  4chan for a new captcha every two minutes, which spends your requests and can make 4chan ask you
+  to wait. Now it says the captcha expired and waits for you to get another.
+
 ## [2.1.1] - 2026-12-20
 
 ### Added
@@ -202,7 +216,8 @@ First version: the complete port of Chance to GNOME.
 - All 19 of Chance's site types and the FoolFuuka, Fuuka and Ayase Quart archives.
 - Preferences, Chance's themes, the shortcuts window, the About window and the AppImage.
 
-[Unreleased]: https://github.com/goliv04053/bright/compare/v2.1.1...main
+[Unreleased]: https://github.com/goliv04053/bright/compare/v2.1.2...main
+[2.1.2]: https://github.com/goliv04053/bright/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/goliv04053/bright/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/goliv04053/bright/compare/2cbb909...v2.1.0
 [2.0.0]: https://github.com/goliv04053/bright/compare/e9b01c5...2cbb909

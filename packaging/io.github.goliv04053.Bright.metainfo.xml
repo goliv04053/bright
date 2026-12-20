@@ -43,6 +43,12 @@
     <content_attribute id="social-chat">intense</content_attribute>
   </content_rating>
   <releases>
+    <release version="2.1.2" date="2026-12-20">
+      <description>
+        <p>Fixed: 4chan's pick-the-picture captcha. It shows one question at a time with Next, the pictures at their own size, and the object each question asks about, which Bright used to drop.</p>
+        <p>Fixed: an expired 4chan captcha no longer fetches another by itself every two minutes.</p>
+      </description>
+    </release>
     <release version="2.1.1" date="2026-12-20">
       <description>
         <p>Fixed: posting on 4chan. Its posting wait no longer starts over when it ends, and its captcha shows up again now that 4chan asks for a script from Spur first.</p>
