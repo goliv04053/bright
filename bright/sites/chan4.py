@@ -161,7 +161,11 @@ class Site4Chan(Site):
                 "Accept": "*/*"})
             data = captcha4chan.parse_twister(body)
             update = captcha4chan.ticket_update(data)
-            return captcha4chan.read_challenge(data), update
+            try:
+                return captcha4chan.read_challenge(data), update
+            except captcha4chan.ChallengeError as exc:
+                exc.ticket = update      # a wait comes with a ticket too: keep it
+                raise
         return Chan4Captcha(fetch=fetch, letters=list(self.captcha_letters), remap=dict(self.captcha_remap),
                             letter_counts=list(self.captcha_letter_counts))
 
@@ -210,6 +214,19 @@ class Site4Chan(Site):
                 raise WebPostingRequired(msg)
             raise PostFailed(msg)
         raise PostFailed(_("Unexpected answer from the site (HTTP {status})").format(status=resp.status))
+
+    @property
+    def auth_url(self):
+        return f"https://{self.sys_url}/signin"
+
+    def is_auth_link(self, url):
+        u = urllib.parse.urlparse(url)
+        host = (u.hostname or "").lower()
+        roots = {".".join(h.lower().split(".")[-2:]) for h in (self.sys_url, self.base_url)}
+        return u.scheme == "https" and any(host == r or host.endswith("." + r) for r in roots)
+
+    def auth_cookie_urls(self):
+        return [self.auth_url, f"https://{self.base_url}/"]
 
     def web_post_url(self, draft):
         if draft.thread_id:

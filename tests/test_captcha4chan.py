@@ -187,6 +187,39 @@ class PostTests(unittest.TestCase):
         self.assertEqual(post["headers"]["Origin"], "https://boards.4chan.org")
         self.assertEqual(post["files"], {"upfile": None})
 
+    def test_wait_keeps_the_ticket(self):
+        # 4chan's wait carries a new ticket; losing it makes the wait start over
+        d = FX / "sys.4chan.org"
+        (d / "captcha?board=g&thread_id=9001&ticket=t2").write_text(json.dumps(
+            {"pcd": 300, "pcd_msg": "Please wait a while before making a thread.", "ticket": "t3"}))
+        (d / "captcha?board=g&thread_id=9001&ticket=t3").write_text(json.dumps(
+            {"error": "You have to wait a while.", "cd": 30, "ticket": False}))
+        with self.assertRaises(CaptchaNeeded) as cm:
+            self.site.submit_post(self.draft)
+        req = cm.exception.request
+        with self.assertRaises(c4.Cooldown) as wait:
+            req.fetch("t2")
+        self.assertEqual((wait.exception.seconds, wait.exception.ticket), (300, "t3"))
+        with self.assertRaises(c4.Cooldown) as wait:
+            req.fetch("t3")
+        self.assertEqual(wait.exception.ticket, "")       # 4chan said to forget it
+
+    def test_email_check_links(self):
+        from bright.posting import find_link
+        self.assertEqual(self.site.auth_url, "https://sys.4chan.org/signin")
+        for ok in ("https://sys.4chan.org/signin?v=abc", "https://www.4chan.org/x", "https://boards.4chan.org/g/"):
+            self.assertTrue(self.site.is_auth_link(ok), ok)
+        for bad in ("http://sys.4chan.org/signin", "https://evil4chan.org/", "https://4chan.org.evil.test/",
+                    "javascript:alert(1)", ""):
+            self.assertFalse(self.site.is_auth_link(bad), bad)
+        self.assertEqual(find_link("Click: https://sys.4chan.org/signin?t=Ab_9-x.\nThanks"),
+                         "https://sys.4chan.org/signin?t=Ab_9-x")
+        self.assertEqual(find_link("<http://sys.4chan.org/verify/123>"), "https://sys.4chan.org/verify/123")
+        self.assertEqual(find_link("sys.4chan.org/signin?t=1"), "https://sys.4chan.org/signin?t=1")
+        self.assertIsNone(find_link("no link here"))
+        self.assertEqual(make_site("examplechan", BUILTIN_SITES["4chan"]).auth_cookie_urls()[1],
+                         "https://boards.4chan.org/")
+
     def test_new_thread(self):
         self.resp.write_text("<!-- thread:0,no:9100 -->")
         draft = DraftPost("g", None, text="oi", subject="Hello")

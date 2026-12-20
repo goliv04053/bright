@@ -225,3 +225,78 @@ class GatewayWindow(Adw.Window):
             cb, self._on_close = self._on_close, None
             cb()
         return False
+
+
+class SignInWindow(Adw.Window):
+    """The site's e-mail check (4chan's sys.4chan.org/signin, Chance's
+    showAuthPageHelperPopup) in the app's browser. The site e-mails a link;
+    opened in another browser it would verify only that browser, so the person
+    copies it and presses Paste Link. On closing, the browser's cookies go to
+    the app's own requests and on_close() runs."""
+
+    def __init__(self, parent, site, url, on_close):
+        super().__init__(transient_for=parent, modal=True, default_width=900, default_height=720,
+                         title=_("Verify E-mail"))
+        self.site = site
+        self.start_url = url
+        self._on_close = on_close
+        tv = Adw.ToolbarView()
+        header = Adw.HeaderBar()
+        self.wtitle = Adw.WindowTitle(title=_("Verify E-mail"), subtitle=site.name)
+        header.set_title_widget(self.wtitle)
+        paste = Gtk.Button(label=_("Paste Link"),
+                           tooltip_text=_("Open the link from the site's e-mail here"))
+        paste.add_css_class("suggested-action")
+        paste.connect("clicked", lambda *_: self._paste())
+        header.pack_end(paste)
+        tv.add_top_bar(header)
+        banner = Adw.Banner(revealed=True, title=_(
+            "Type your e-mail in the site's page. When its e-mail arrives, copy the link in it and press "
+            "Paste Link: opening it in another browser does not verify Bright."))
+        tv.add_top_bar(banner)
+        self.toasts = Adw.ToastOverlay()
+        self.view = make_view()
+        self.view.connect("load-changed", self._on_load)
+        self.view.connect("notify::title", lambda v, _p: self.wtitle.set_subtitle(v.get_title() or site.name))
+        self.toasts.set_child(self.view)
+        tv.set_content(self.toasts)
+        self.progress = Gtk.ProgressBar()
+        self.progress.add_css_class("osd")
+        self.view.bind_property("estimated-load-progress", self.progress, "fraction")
+        tv.add_bottom_bar(self.progress)
+        self.set_content(tv)
+        close_on_escape(self)
+        self.connect("close-request", self._closing)
+        self.view.load_uri(url)
+
+    def _on_load(self, _view, event):
+        self.progress.set_visible(event != WebKit.LoadEvent.FINISHED)
+
+    def _paste(self):
+        self.get_clipboard().read_text_async(None, self._pasted)
+
+    def _pasted(self, clipboard, res):
+        from ..posting import find_link
+        try:
+            text = clipboard.read_text_finish(res)
+        except GLib.Error:
+            text = None
+        url = find_link(text or "")
+        if url is None or not self.site.is_auth_link(url):
+            self.toasts.add_toast(Adw.Toast(title=_("The copied text has no link to {site}").format(
+                site=self.site.name)))
+            return
+        self.view.load_uri(url)
+
+    def _closing(self, *_a):
+        urls = list(self.site.auth_cookie_urls())
+        view = self.view
+
+        def next_url(_n=0):
+            if urls:
+                copy_cookies(view, urls.pop(0), next_url)
+            elif self._on_close is not None:
+                cb, self._on_close = self._on_close, None
+                cb()
+        next_url()
+        return False

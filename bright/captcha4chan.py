@@ -22,7 +22,13 @@ from .i18n import _
 
 
 class ChallengeError(Exception):
-    """4chan refused to give a captcha (its message, in English)."""
+    """4chan refused to give a captcha (its message, in English).
+
+    ticket is what to do with the stored ticket (see ticket_update): 4chan
+    sends a new one with its waits too, and the next request must carry it,
+    or the wait starts over (as in 4chan's own page and in Chance)."""
+
+    ticket = None
 
 
 class Cooldown(ChallengeError):

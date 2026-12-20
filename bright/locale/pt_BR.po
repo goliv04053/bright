@@ -28,11 +28,11 @@ msgstr "Baseado em"
 msgid "Chance, by Callum Moffat"
 msgstr "Chance, de Callum Moffat"
 
-#: bright/captcha4chan.py:104 bright/captcha4chan.py:108 bright/captcha4chan.py:111 bright/captcha4chan.py:147
+#: bright/captcha4chan.py:110 bright/captcha4chan.py:114 bright/captcha4chan.py:117 bright/captcha4chan.py:153
 msgid "4chan changed its captcha page"
 msgstr "O 4chan mudou a página do captcha"
 
-#: bright/captcha4chan.py:135
+#: bright/captcha4chan.py:141
 msgid "4chan asks for an extra check"
 msgstr "O 4chan pede uma verificação a mais"
 
@@ -120,11 +120,11 @@ msgstr "filtro {name}"
 msgid "filter \"{line}\""
 msgstr "filtro \"{line}\""
 
-#: bright/posting.py:93 bright/sites/jschan.py:35 bright/sites/lynxchan.py:211 bright/sites/vichan.py:145 bright/sites/vichan.py:161
+#: bright/posting.py:94 bright/sites/jschan.py:35 bright/sites/lynxchan.py:211 bright/sites/vichan.py:145 bright/sites/vichan.py:161
 msgid "Type the text in the image"
 msgstr "Digite o texto da imagem"
 
-#: bright/posting.py:102 bright/sites/jschan.py:34
+#: bright/posting.py:103 bright/sites/jschan.py:34
 msgid "Select the filled-in icons"
 msgstr "Selecione os ícones preenchidos"
 
@@ -222,15 +222,15 @@ msgstr "Tipo de site ainda não suportado: {type}"
 msgid "Posting on this site is done through the site's page for now"
 msgstr "Postar neste site ainda é feito pela página do site"
 
-#: bright/sites/chan4.py:194
+#: bright/sites/chan4.py:198
 msgid "4chan asked for a browser check"
 msgstr "O 4chan pediu uma verificação do navegador"
 
-#: bright/sites/chan4.py:205
+#: bright/sites/chan4.py:209
 msgid "4chan rejected your post. It may have been caught by the spam filter."
 msgstr "O 4chan recusou seu post. Ele pode ter caído no filtro de spam."
 
-#: bright/sites/chan4.py:212 bright/sites/jschan.py:193
+#: bright/sites/chan4.py:216 bright/sites/jschan.py:193
 msgid "Unexpected answer from the site (HTTP {status})"
 msgstr "Resposta inesperada do site (HTTP {status})"
 
@@ -346,69 +346,73 @@ msgstr "Cancelar"
 msgid "Send"
 msgstr "Enviar"
 
-#: bright/ui/captcha4.py:140 bright/ui/widgets.py:73 bright/ui/window.py:220 bright/ui/window.py:699
+#: bright/ui/captcha4.py:141 bright/ui/widgets.py:73 bright/ui/window.py:220 bright/ui/window.py:699
 msgid "Try Again"
 msgstr "Tentar de novo"
 
-#: bright/ui/captcha4.py:161 bright/ui/captcha4.py:450
+#: bright/ui/captcha4.py:146
+msgid "Verify E-mail…"
+msgstr "Verificar e-mail…"
+
+#: bright/ui/captcha4.py:168 bright/ui/captcha4.py:485
 msgid "Get Another Captcha"
 msgstr "Pegar outro captcha"
 
-#: bright/ui/captcha4.py:198
+#: bright/ui/captcha4.py:205
 msgid "Move the slider until the text is easy to read"
 msgstr "Mova o controle até o texto ficar fácil de ler"
 
-#: bright/ui/captcha4.py:204
+#: bright/ui/captcha4.py:211
 msgid "Line up the captcha"
 msgstr "Alinhar o captcha"
 
-#: bright/ui/captcha4.py:207 bright/ui/captcha4.py:208
+#: bright/ui/captcha4.py:214 bright/ui/captcha4.py:215
 msgid "Characters in the image"
 msgstr "Caracteres da imagem"
 
-#: bright/ui/captcha4.py:260 bright/ui/captcha4.py:282
+#: bright/ui/captcha4.py:267 bright/ui/captcha4.py:294
 msgid "Wait a moment"
 msgstr "Espere um pouco"
 
-#: bright/ui/captcha4.py:284
+#: bright/ui/captcha4.py:296
 msgid "4chan did not give a captcha"
 msgstr "O 4chan não deu um captcha"
 
-#: bright/ui/captcha4.py:287
+#: bright/ui/captcha4.py:299
 msgid "Could not get the captcha"
 msgstr "Não consegui pegar o captcha"
 
-#: bright/ui/captcha4.py:376
+#: bright/ui/captcha4.py:411
 msgid "Question {n}"
 msgstr "Pergunta {n}"
 
-#: bright/ui/captcha4.py:378
+#: bright/ui/captcha4.py:413
 msgid "Pick the matching picture"
 msgstr "Escolha a figura certa"
 
-#: bright/ui/captcha4.py:391
+#: bright/ui/captcha4.py:426
 msgid "Picture {n}"
 msgstr "Figura {n}"
 
-#: bright/ui/captcha4.py:427
+#: bright/ui/captcha4.py:462
 msgid "You can try again in {n} second."
 msgid_plural "You can try again in {n} seconds."
 msgstr[0] "Você pode tentar de novo em {n} segundo."
 msgstr[1] "Você pode tentar de novo em {n} segundos."
 
-#: bright/ui/captcha4.py:444
+#: bright/ui/captcha4.py:479
 msgid "The captcha expired"
 msgstr "O captcha expirou"
 
-#: bright/ui/captcha4.py:444
+#: bright/ui/captcha4.py:479
 msgid "Get another one to send your reply."
 msgstr "Pegue outro para enviar sua resposta."
 
-#: bright/ui/captcha4.py:448
+#: bright/ui/captcha4.py:483
 msgid "Expires in {time}"
 msgstr "Expira em {time}"
 
-#: bright/ui/captcha4.py:450
+#: bright/ui/captcha4.py:485
 msgid "Another captcha in {n} second"
 msgid_plural "Another captcha in {n} seconds"
 msgstr[0] "Outro captcha em {n} segundo"
@@ -2061,6 +2065,26 @@ msgstr "Usar a página como ela está agora"
 #: bright/ui/webpost.py:207
 msgid "Pass the site's check; when the normal page shows up, this window closes by itself (or press Done)."
 msgstr "Passe pela verificação do site; quando a página normal aparecer, esta janela fecha sozinha (ou aperte Pronto)."
+
+#: bright/ui/webpost.py:239 bright/ui/webpost.py:245
+msgid "Verify E-mail"
+msgstr "Verificar e-mail"
+
+#: bright/ui/webpost.py:247
+msgid "Paste Link"
+msgstr "Colar link"
+
+#: bright/ui/webpost.py:248
+msgid "Open the link from the site's e-mail here"
+msgstr "Abrir aqui o link do e-mail do site"
+
+#: bright/ui/webpost.py:253
+msgid "Type your e-mail in the site's page. When its e-mail arrives, copy the link in it and press Paste Link: opening it in another browser does not verify Bright."
+msgstr "Digite seu e-mail na página do site. Quando o e-mail chegar, copie o link dele e aperte Colar link: abrir o link em outro navegador não verifica o Bright."
+
+#: bright/ui/webpost.py:286
+msgid "The copied text has no link to {site}"
+msgstr "O texto copiado não tem link para o {site}"
 
 #: bright/ui/widgets.py:54
 msgid "Details"

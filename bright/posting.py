@@ -4,6 +4,7 @@ in lib/sites/imageboard_site.dart)."""
 from __future__ import annotations
 
 import mimetypes
+import re
 import secrets
 import urllib.error
 import urllib.parse
@@ -106,12 +107,27 @@ class GridCaptcha:
 @dataclass
 class Chan4Captcha:
     """4chan's own captcha, shown natively (bright/captcha4chan.py).
-    fetch(ticket) (blocking) returns (Challenge, ticket_update); the answer
-    goes in the t-challenge / t-response fields."""
+    fetch(ticket) (blocking) returns (Challenge, ticket_update), or raises a
+    ChallengeError whose .ticket is the ticket_update; the answer goes in the
+    t-challenge / t-response fields."""
     fetch: object
     letters: list = field(default_factory=list)
     remap: dict = field(default_factory=dict)
     letter_counts: list = field(default_factory=list)
+
+
+def find_link(text: str) -> str | None:
+    """The first web address in pasted text (an e-mail's sign-in link),
+    always https. Without a scheme, "sys.example.org/x" counts too."""
+    m = re.search(r"(?:https?://)?(?:[\w-]+\.)+[a-z]{2,}(?::\d+)?/[^\s<>\"']*", text or "", re.I)
+    if not m:
+        return None
+    url = m.group(0).rstrip(".,;:!?)]}>")
+    if url.lower().startswith("http://"):
+        url = "https://" + url[7:]
+    elif not url.lower().startswith("https://"):
+        url = "https://" + url
+    return url
 
 
 def random_password(n: int = 12) -> str:
