@@ -173,7 +173,9 @@ def read_challenge(data: dict, now: float | None = None) -> Challenge:
         for raw in data["tasks"]:
             task = Task(choices=[_b64(i) for i in raw.get("items") or []])
             if isinstance(raw.get("str"), str):
-                task.question = question_text(raw["str"])
+                task.question, pictures = question_parts(raw["str"])
+                if pictures:
+                    task.question_image = pictures[0]
             if isinstance(raw.get("img"), str) and raw["img"]:
                 # the picture the question talks about ("the object on the
                 # right"); kept also when there is a text question
@@ -253,11 +255,23 @@ class _Question(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.out: list[str] = []
         self.stack: list[bool] = []      # True = this element hides its content
+        self.images: list[bytes] = []    # inline <img src="data:image/...">
 
     def handle_starttag(self, tag, attrs):
         if tag == "br":
             if not any(self.stack):
                 self.out.append(" ")
+            return
+        if tag == "img":
+            # the picture a question talks about ("the object on the right")
+            # comes inline, floated right; Chance shows it the same way
+            a = dict(attrs)
+            src = a.get("src") or ""
+            if src.startswith("data:image/") and not any(self.stack) and not _hidden(a.get("style") or ""):
+                try:
+                    self.images.append(_b64(src))
+                except (ValueError, TypeError):
+                    pass
             return
         if tag in self.VOID:
             return
@@ -275,15 +289,19 @@ class _Question(HTMLParser):
             self.out.append(data)
 
 
-def question_text(raw: str) -> str:
-    """4chan's question as plain text. The HTML hides decoy words with CSS;
-    they are dropped, like Chance does."""
+def question_parts(raw: str) -> tuple[str, list[bytes]]:
+    """4chan's question as plain text, plus the pictures inside it. The HTML
+    hides decoy words with CSS; they are dropped, like Chance does."""
     raw = raw.replace("Use the scroll bar below to ", "").replace(", then click Next.", "")
     p = _Question()
     p.feed(raw)
     p.close()
     text = re.sub(r"\s+", " ", "".join(p.out)).strip()
-    return text[:1].upper() + text[1:]
+    return text[:1].upper() + text[1:], p.images
+
+
+def question_text(raw: str) -> str:
+    return question_parts(raw)[0]
 
 
 # --- typing the answer ---------------------------------------------------------

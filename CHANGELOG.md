@@ -15,7 +15,9 @@ Fixes brought over from Chance name the Chance commit they come from.
   "Question 1 of 4", **Next** and a back button, as 4chan's own page does. The pictures show at
   their own size, one wide strip per row, instead of squeezed into small squares, and the one you
   pick is clearly marked. The picture a question talks about ("the object on the right") now
-  shows on the right of the question; before, it was dropped when the question also had text.
+  shows on the right of the question; 4chan sends it inside the question's text, and Bright
+  dropped it. When the captcha comes after 4chan's posting wait, the window now grows to fit the
+  pictures instead of keeping the wait's small size.
 
 ## [2.1.1] - 2026-12-20
 

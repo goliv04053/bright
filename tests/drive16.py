@@ -55,8 +55,9 @@ def write_fixtures(board, tid):
         {"items": captcha_fixture.choices(),
          "str": "Use the scroll bar below to select the <b>odd</b> one"
                 "<span style=\"display:none\"> circle</span>, then click Next."},
-        {"items": captcha_fixture.strips(answer=2), "img": captcha_fixture.reference(),
-         "str": "Find the image that contains the object on the right"}]})
+        {"items": captcha_fixture.strips(answer=2),
+         "str": "Find the image that contains the object on the right"
+                "<img src=\"data:image/png;base64,%s\" style=\"float:right\">" % captcha_fixture.reference()}]})
     put("tk2", {"pcd": 8, "pcd_msg": "Please wait a while before making a post or verify your email "
                                       "<a href=\"https://sys.4chan.org/signin\">here</a>.", "ticket": "tk3"})
     put("tk3", {"mpcd": True, "ticket": "tk4"})

@@ -413,7 +413,7 @@ class Captcha4Dialog(Adw.Dialog):
         # open as tall as the tallest question
         self.task_stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
         scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True,
-                                    max_content_height=TASK_HEIGHT, child=self.task_stack)
+                                    max_content_height=TASK_HEIGHT, child=self.task_stack, vexpand=True)
         box.append(scroll)
         nav = Gtk.Box(spacing=6)
         self.task_back = Gtk.Button(icon_name="go-previous-symbolic", tooltip_text=_("Previous Question"))
@@ -484,7 +484,15 @@ class Captcha4Dialog(Adw.Dialog):
             self.task_stack.add_child(page)
             self.task_pages.append(page)
         self.stack.set_visible_child_name("tasks")
+        # When the dialog opened on 4chan's wait it kept that small size, and
+        # the questions got a strip and a half of room. Ask for the height
+        # they need (Libadwaita still fits it in the window).
+        self._fit_tasks()
         self._go_task(0, animate=False)
+
+    def _fit_tasks(self):
+        natural = self.get_child().measure(Gtk.Orientation.VERTICAL, WIDTH + 48)[1]
+        self.set_content_height(natural)
 
     def _go_task(self, i, animate=True):
         if not self.task_pages:
