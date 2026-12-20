@@ -510,9 +510,12 @@ class Captcha4Dialog(Adw.Dialog):
         last = i == n - 1
         self.task_next.set_visible(not last)
         self.task_next.set_sensitive(self.choices[i] is not None)
-        flow = self.task_pages[i].get_last_child()
         chosen = self.choices[i]
-        btn = flow.get_child_at_index(chosen if chosen is not None else 0)
+        if chosen is None:
+            # a focus ring on the first picture looked like a choice already made
+            self.set_focus(None)
+            return
+        btn = self.task_pages[i].get_last_child().get_child_at_index(chosen)
         if btn is not None:
             self.set_focus(btn.get_child())
 
