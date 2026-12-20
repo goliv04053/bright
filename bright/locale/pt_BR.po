@@ -28,13 +28,17 @@ msgstr "Baseado em"
 msgid "Chance, by Callum Moffat"
 msgstr "Chance, de Callum Moffat"
 
-#: bright/captcha4chan.py:110 bright/captcha4chan.py:114 bright/captcha4chan.py:117 bright/captcha4chan.py:153
+#: bright/captcha4chan.py:110 bright/captcha4chan.py:114 bright/captcha4chan.py:117 bright/captcha4chan.py:166 bright/sites/chan4.py:170
 msgid "4chan changed its captcha page"
 msgstr "O 4chan mudou a página do captcha"
 
-#: bright/captcha4chan.py:141
+#: bright/captcha4chan.py:152
 msgid "4chan asks for an extra check"
 msgstr "O 4chan pede uma verificação a mais"
+
+#: bright/captcha4chan.py:158 bright/sites/chan4.py:167
+msgid "4chan's captcha needs its own page"
+msgstr "O captcha do 4chan precisa da página dele"
 
 #: bright/errors.py:30 bright/net.py:85
 msgid "The site blocked this connection"
@@ -222,15 +226,15 @@ msgstr "Tipo de site ainda não suportado: {type}"
 msgid "Posting on this site is done through the site's page for now"
 msgstr "Postar neste site ainda é feito pela página do site"
 
-#: bright/sites/chan4.py:198
+#: bright/sites/chan4.py:208
 msgid "4chan asked for a browser check"
 msgstr "O 4chan pediu uma verificação do navegador"
 
-#: bright/sites/chan4.py:209
+#: bright/sites/chan4.py:219
 msgid "4chan rejected your post. It may have been caught by the spam filter."
 msgstr "O 4chan recusou seu post. Ele pode ter caído no filtro de spam."
 
-#: bright/sites/chan4.py:216 bright/sites/jschan.py:193
+#: bright/sites/chan4.py:226 bright/sites/jschan.py:193
 msgid "Unexpected answer from the site (HTTP {status})"
 msgstr "Resposta inesperada do site (HTTP {status})"
 

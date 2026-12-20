@@ -156,10 +156,20 @@ class Site4Chan(Site):
 
     def captcha_request(self, draft) -> Chan4Captcha:
         def fetch(ticket=None):
-            body, _final = net.fetch(self.captcha_url(draft.board, draft.thread_id, ticket), headers={
-                "Referer": self.web_url(draft.board, draft.thread_id),
-                "Accept": "*/*"})
-            data = captcha4chan.parse_twister(body)
+            url = self.captcha_url(draft.board, draft.thread_id, ticket)
+            referer = self.web_url(draft.board, draft.thread_id)
+            body, _final = net.fetch(url, headers={"Referer": referer, "Accept": "*/*"})
+            if captcha4chan.wants_scripts(body) and net.can_run_pages():
+                # the captcha comes only after 4chan's page ran its scripts
+                try:
+                    msg = net.page_message(url, "twister", referer=referer)
+                except TimeoutError:
+                    raise captcha4chan.NeedsBrowser(_("4chan's captcha needs its own page")) from None
+                data = msg.get("twister") if isinstance(msg, dict) else None
+                if not isinstance(data, dict):
+                    raise captcha4chan.NeedsBrowser(_("4chan changed its captcha page"))
+            else:
+                data = captcha4chan.parse_twister(body)
             update = captcha4chan.ticket_update(data)
             try:
                 return captcha4chan.read_challenge(data), update

@@ -57,6 +57,18 @@ let s = '';
 for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
 return JSON.stringify([r.status, btoa(s), r.headers.get('retry-after') || '']);
 """
+# Catches what a page posts to itself (4chan's captcha page runs as a frame of
+# the board and hands its answer to window.parent, which is the page itself
+# when it is loaded on its own).
+MESSAGE_JS = """
+window.addEventListener('message', (e) => {
+  let d = e.data;
+  try { if (typeof d === 'string') d = JSON.parse(d); } catch (_) { return; }
+  if (d && typeof d === 'object' && Object.prototype.hasOwnProperty.call(d, %s))
+    window.webkit.messageHandlers.brightPage.postMessage(JSON.stringify(d));
+});
+"""
+
 FORBIDDEN = {"user-agent", "accept-encoding", "referer", "origin", "cookie", "host", "connection"}
 
 
@@ -108,6 +120,7 @@ class Clearance:
         self.retries: dict[str, list[float]] = {}
         if webpost.available():
             net.set_browser_fetcher(self.browser_fetch)
+            net.set_page_runner(self.page_message)
 
     # --- learned waits ----------------------------------------------------------
     def _wait_key(self, key):
@@ -295,6 +308,49 @@ class Clearance:
         if status >= 400:
             raise net.HTTPError(status, url, body)
         return body
+
+    # --- pages that answer through their scripts ------------------------------
+    def page_message(self, url, key, referer, timeout):
+        """net.page_message(): load url in a hidden view (its scripts run, and
+        any browser check on the way passes as usual) and return the first
+        message it posts whose data has `key`. Runs on a worker thread."""
+        done = threading.Event()
+        box = {}
+        GLib.idle_add(lambda: (self._page_main(url, key, referer, box, done), False)[1])
+        finished = done.wait(timeout)
+        GLib.idle_add(lambda: (self._page_close(box), False)[1])
+        if not finished or "result" not in box:
+            raise TimeoutError(f"no answer from the page: {url}")
+        return box["result"]
+
+    def _page_main(self, url, key, referer, box, done):
+        from gi.repository import WebKit
+        view = box["view"] = webpost.make_view()
+        ucm = view.get_user_content_manager()
+        ucm.add_script(WebKit.UserScript.new(
+            MESSAGE_JS % json.dumps(key), WebKit.UserContentInjectedFrames.TOP_FRAME,
+            WebKit.UserScriptInjectionTime.START, None, None))
+        ucm.register_script_message_handler("brightPage", None)
+
+        def got(_m, value):
+            if "result" in box:
+                return
+            try:
+                box["result"] = json.loads(value.to_string())
+            except ValueError:
+                return
+            done.set()
+        ucm.connect("script-message-received::brightPage", got)
+        req = WebKit.URIRequest.new(net.rewrite(url))
+        hdrs = req.get_http_headers()
+        if referer and hdrs is not None:
+            hdrs.append("Referer", referer)
+        view.load_request(req)
+
+    def _page_close(self, box):
+        view = box.pop("view", None)
+        if view is not None:
+            view.try_close()
 
     def _fetch_main(self, url, headers, box, done):
         from gi.repository import WebKit

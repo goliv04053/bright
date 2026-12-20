@@ -21,6 +21,10 @@ Fixes brought over from Chance name the Chance commit they come from.
 - 4chan's posting wait no longer starts over when it ends. 4chan sends a new ticket along with
   the wait, and Bright threw it away, so the next try did not count the time already waited. Bright now
   keeps it, as 4chan's own page and Chance do.
+- 4chan's captcha works again where 4chan answered "Please unblock spur.us and mcl.io": 4chan now
+  gives the captcha only after a script from Spur (mcl.spur.us) ran in a browser. Like Chance,
+  Bright loads that page in its hidden browser and takes the captcha from it. If that doesn't
+  work, the reply goes through 4chan's own page in the app.
 
 ### Changed
 - Releases are built by GitHub Actions from the version's tag, with a pinned AppImage runtime and a
