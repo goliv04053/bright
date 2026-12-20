@@ -18,6 +18,9 @@ Fixes brought over from Chance name the Chance commit they come from.
   shows on the right of the question; 4chan sends it inside the question's text, and Bright
   dropped it. When the captcha comes after 4chan's posting wait, the window now grows to fit the
   pictures instead of keeping the wait's small size.
+- An expired 4chan captcha no longer fetches another by itself. A captcha window left open asked
+  4chan for a new captcha every two minutes, which spends your requests and can make 4chan ask you
+  to wait. Now it says the captcha expired and waits for you to get another.
 
 ## [2.1.1] - 2026-12-20
 

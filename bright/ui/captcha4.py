@@ -559,11 +559,11 @@ class Captcha4Dialog(Adw.Dialog):
             return False
         left = ch.remaining(now)
         if left <= 0:
+            # never fetch another by itself: a dialog left open would ask 4chan
+            # every two minutes, spending the person's requests (and 4chan
+            # answers too many with a wait)
             self._tick = 0
-            if wait > 0:
-                self._problem(_("The captcha expired"), _("Get another one to send your reply."), wait=True)
-            else:
-                self.load()
+            self._problem(_("The captcha expired"), _("Get another one to send your reply."), wait=wait > 0)
             return False
         self.expiry.set_label(_("Expires in {time}").format(time=_clock(left)))
         self.again.set_sensitive(wait <= 0)
