@@ -22,7 +22,13 @@ from .i18n import _
 
 
 class ChallengeError(Exception):
-    """4chan refused to give a captcha (its message, in English)."""
+    """4chan refused to give a captcha (its message, in English).
+
+    ticket is what to do with the stored ticket (see ticket_update): 4chan
+    sends a new one with its waits too, and the next request must carry it,
+    or the wait starts over (as in 4chan's own page and in Chance)."""
+
+    ticket = None
 
 
 class Cooldown(ChallengeError):
@@ -112,6 +118,22 @@ def parse_twister(body: str | bytes) -> dict:
     return data
 
 
+# Detection only, never a check of where a link goes: the page loaded is
+# always 4chan's own captcha address.
+_MONOCLE_SCRIPT = re.compile(r"https://mcl\.spur\.us/d/mcl\.js", re.I)   # as Chance looks for it
+_UNBLOCK = re.compile(r"\bunblock\b.*\bspur\b.*\bmcl\b", re.I | re.S)
+
+
+def wants_scripts(body: str | bytes) -> bool:
+    """4chan's captcha page that only gives the captcha after Spur's Monocle
+    script (mcl.spur.us) ran in a browser; without it 4chan answers "Please
+    unblock spur.us and mcl.io" (seen 2026-12-20). Chance treats that page as
+    a "4chan firewall" gateway and loads it in its hidden browser."""
+    if isinstance(body, bytes):
+        body = body.decode("utf-8", "replace")
+    return bool(_MONOCLE_SCRIPT.search(body) or _UNBLOCK.search(body))
+
+
 def ticket_update(data: dict):
     """What to do with the stored ticket: a new value, "" to forget it, or
     None to leave it alone."""
@@ -137,6 +159,8 @@ def read_challenge(data: dict, now: float | None = None) -> Challenge:
         raise Cooldown(data.get("pcd_msg") or "Please wait a while.", float(data["pcd"]))
     try_again = now + float(data["cd"]) if isinstance(data.get("cd"), (int, float)) else None
     if isinstance(data.get("error"), str):
+        if wants_scripts(data["error"]):
+            raise NeedsBrowser(_("4chan's captcha needs its own page"))
         if try_again is not None:
             raise Cooldown(data["error"], try_again - now)
         raise ChallengeError(data["error"])

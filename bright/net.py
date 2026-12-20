@@ -187,6 +187,29 @@ def set_browser_fetcher(fn) -> None:
     _browser_fetcher = fn
 
 
+# Pages whose answer only exists after their own scripts ran (4chan's captcha
+# with Spur's Monocle script): the UI loads them in a hidden browser view and
+# hands back what the page posts with postMessage. Called from worker threads.
+_page_runner = None
+
+
+def set_page_runner(fn) -> None:
+    global _page_runner
+    _page_runner = fn
+
+
+def can_run_pages() -> bool:
+    return _page_runner is not None
+
+
+def page_message(url: str, key: str, referer: str | None = None, timeout: float = 45):
+    """The first message the page at url posts whose data has `key` (decoded
+    JSON). Raises TimeoutError if none comes."""
+    if _page_runner is None:
+        raise RuntimeError("no browser to run the page in")
+    return _page_runner(url, key, referer, timeout)
+
+
 def use_browser_for(origin_: str, on: bool = True) -> None:
     (_browser_origins.add if on else _browser_origins.discard)(origin_)
 

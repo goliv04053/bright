@@ -132,6 +132,7 @@ class Captcha4Dialog(Adw.Dialog):
         self.status_title.add_css_class("title-2")
         problem.append(self.status_title)
         self.status_desc = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
+        self.status_desc.connect("activate-link", self._on_link)
         problem.append(self.status_desc)
         self.status_wait = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
         self.status_wait.add_css_class("dim-label")
@@ -141,6 +142,12 @@ class Captcha4Dialog(Adw.Dialog):
         self.retry.add_css_class("pill")
         self.retry.connect("clicked", lambda *_: self.load())
         problem.append(self.retry)
+        # 4chan's long waits end sooner with a checked e-mail (Chance's "Tap to login")
+        self.verify = Gtk.Button(label=_("Verify E-mail…"), halign=Gtk.Align.CENTER, visible=False)
+        self.verify.add_css_class("pill")
+        self.verify.add_css_class("suggested-action")
+        self.verify.connect("clicked", lambda *_: self._sign_in(self.site.auth_url))
+        problem.append(self.verify)
         self.stack.add_named(problem, "problem")
 
         self.stack.add_named(self._slider_page(), "slider")
@@ -257,7 +264,7 @@ class Captcha4Dialog(Adw.Dialog):
         stored = self._stored_cooldown()
         if stored is not None:
             self.until = time.monotonic() + stored[1]
-            self._problem(_("Wait a moment"), stored[0], wait=True)
+            self._problem(_("Wait a moment"), stored[0], wait=True, seconds=stored[1])
             self._ready()
             return
         ticket = self.window.storage.get_value(self._ticket_key()) or None
@@ -265,7 +272,12 @@ class Captcha4Dialog(Adw.Dialog):
                    callback=lambda r: gen == self._gen and self._got(*r),
                    error=lambda e: gen == self._gen and self._failed(e))
 
+    def _keep_ticket(self, ticket):
+        if ticket is not None:
+            self.window.storage.set_value(self._ticket_key(), ticket or None)
+
     def _failed(self, exc):
+        self._keep_ticket(getattr(exc, "ticket", None))
         if isinstance(exc, NeedsBrowser):
             self._dismiss()
             self.on_web(str(exc))
@@ -279,7 +291,7 @@ class Captcha4Dialog(Adw.Dialog):
             self.until = exc.until
             self.window.storage.set_value(self._cooldown_key(),
                                           {"until": time.time() + exc.seconds, "message": str(exc)})
-            self._problem(_("Wait a moment"), exc, wait=True)
+            self._problem(_("Wait a moment"), exc, wait=True, seconds=exc.seconds)
         elif isinstance(exc, ChallengeError):
             self._problem(_("4chan did not give a captcha"), exc)
         else:
@@ -287,21 +299,44 @@ class Captcha4Dialog(Adw.Dialog):
             self._problem(_("Could not get the captcha"), describe(exc))
         self._ready()
 
-    def _problem(self, title, message, wait=False):
+    def _can_sign_in(self) -> bool:
+        from . import webpost
+        return bool(self.site.auth_url) and webpost.available()
+
+    def _problem(self, title, message, wait=False, seconds=0.0):
         self.status_icon.set_from_icon_name("preferences-system-time-symbolic" if wait else "dialog-warning-symbolic")
         self.status_title.set_label(title)
         self.status_desc.set_markup(captcha4chan.message_markup(message))
+        text = str(message).lower()
+        self.verify.set_visible(wait and self._can_sign_in() and (
+            seconds > 180 or "email" in text or "e-mail" in text))
         self.status_wait.set_visible(False)
         self.retry.set_sensitive(True)
         self.stack.set_visible_child_name("problem")
         if wait:
             self._start_tick()
-        self.set_focus(self.retry)
+        self.set_focus(self.verify if self.verify.get_visible() else self.retry)
+
+    def _on_link(self, _label, uri):
+        if self._can_sign_in() and self.site.is_auth_link(uri):
+            self._sign_in(uri)
+            return True          # not in another browser: that would verify only it
+        return False
+
+    def _sign_in(self, url):
+        from .webpost import SignInWindow
+
+        def back():
+            if self.closed:
+                return
+            # with the e-mail checked, 4chan should not make the wait start over
+            self.window.storage.set_value(self._cooldown_key(), None)
+            self.load()
+        SignInWindow(self.window, self.site, url, back).present()
 
     def _got(self, ch: Challenge, ticket):
         self.window.storage.set_value(self._cooldown_key(), None)
-        if ticket is not None:
-            self.window.storage.set_value(self._ticket_key(), ticket or None)
+        self._keep_ticket(ticket)
         if ch.instant:
             self._dismiss()
             self.on_solved({"t-challenge": ch.challenge, "t-response": ""})

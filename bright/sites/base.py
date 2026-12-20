@@ -133,6 +133,20 @@ class Site:
     def web_post_url(self, draft) -> str:
         return self.web_url(draft.board, draft.thread_id)
 
+    # Some sites let a person skip long posting waits by checking an e-mail
+    # address in the site's own page (4chan's sys.4chan.org/signin; Chance's
+    # authPage). That page must open in the app's browser, so the cookie it
+    # sets reaches the app's requests too.
+    auth_url: str | None = None
+
+    def is_auth_link(self, url: str) -> bool:
+        """True for links the e-mail check may open (the site's own pages)."""
+        return False
+
+    def auth_cookie_urls(self) -> list[str]:
+        """Pages whose cookies the app copies after the e-mail check."""
+        return [self.auth_url] if self.auth_url else []
+
     def web_form_fields(self, draft) -> dict:
         """Form field name -> value to pre-fill on the site's own page."""
         return {"name": draft.name, "email": draft.options, "subject": draft.subject, "body": draft.text}

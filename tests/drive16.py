@@ -48,7 +48,8 @@ def write_fixtures(board, tid):
         {"items": captcha_fixture.choices(),
          "str": "Use the scroll bar below to select the <b>odd</b> one"
                 "<span style=\"display:none\"> circle</span>, then click Next."}]})
-    put("tk2", {"pcd": 8, "pcd_msg": "You have to wait a while before doing this again.", "ticket": "tk3"})
+    put("tk2", {"pcd": 8, "pcd_msg": "Please wait a while before making a post or verify your email "
+                                      "<a href=\"https://sys.4chan.org/signin\">here</a>.", "ticket": "tk3"})
     put("tk3", {"mpcd": True, "ticket": "tk4"})
     (FX / board).mkdir(exist_ok=True)
     (FX / board / "post.response").write_text(
@@ -209,6 +210,8 @@ def main():
             d = dialog()
             expect(d is not None and d.stack.get_visible_child_name() == "problem", "the wait shows")
             expect(d is not None and not d.retry.get_sensitive(), "Try Again waits for the countdown")
+            expect(w.storage.get_value("4chan-ticket:4chan") == "tk3",
+                   "the ticket that came with the wait is kept (else the wait starts over)")
         step(2000, cooldown)
         step(200, lambda: drive.shot(w, "125-captcha-espera"))
 
@@ -228,16 +231,31 @@ def main():
             d = dialog()
             expect(d is not None and d.stack.get_visible_child_name() == "problem", "the remembered wait shows")
             expect(d is not None and not d.retry.get_sensitive(), "Try Again still waits")
-            if d is not None:
-                d.close()
+            expect(d is not None and d.verify.get_visible(), "4chan's e-mail check is offered")
+            focus = w.get_focus()
+            expect(d is not None and focus is not None and focus.is_ancestor(d.verify) or focus is d.verify,
+                   f"Verify E-mail has the focus ({focus})")
         step(1500, remembered)
 
-        # 4. hCaptcha: post through 4chan's page instead
-        def hcaptcha():
-            w.storage.set_value("4chan-ticket:4chan", "tk3")
-            w.storage.set_value("4chan-cooldown:4chan", None)
-            reply("Quarta")()
-        step(300, hcaptcha)
+        # 3c. the e-mail check opens in the app's browser (not another browser,
+        # which would verify only that one); closing it asks 4chan again
+        def verify():
+            dialog().verify.emit("clicked")
+        step(100, verify)
+
+        def sign_in():
+            wins = [x for x in Gtk.Window.list_toplevels() if type(x).__name__ == "SignInWindow"]
+            expect(len(wins) == 1, "the e-mail check opened in the app")
+            uri = wins[0].start_url if wins else None
+            expect(uri == "https://sys.4chan.org/signin", f"at 4chan's sign-in page ({uri})")
+            for x in wins:
+                x.close()
+        step(1500, sign_in)
+
+        # 4. hCaptcha: after the check 4chan wants more, so the reply goes
+        # through 4chan's page instead
+        step(300, lambda: expect(w.storage.get_value("4chan-cooldown:4chan") is None,
+                                 "the remembered wait is dropped after the check"))
 
         def web():
             wins = [x for x in Gtk.Window.list_toplevels() if type(x).__name__ == "WebPostWindow"]

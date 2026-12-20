@@ -156,12 +156,26 @@ class Site4Chan(Site):
 
     def captcha_request(self, draft) -> Chan4Captcha:
         def fetch(ticket=None):
-            body, _final = net.fetch(self.captcha_url(draft.board, draft.thread_id, ticket), headers={
-                "Referer": self.web_url(draft.board, draft.thread_id),
-                "Accept": "*/*"})
-            data = captcha4chan.parse_twister(body)
+            url = self.captcha_url(draft.board, draft.thread_id, ticket)
+            referer = self.web_url(draft.board, draft.thread_id)
+            body, _final = net.fetch(url, headers={"Referer": referer, "Accept": "*/*"})
+            if captcha4chan.wants_scripts(body) and net.can_run_pages():
+                # the captcha comes only after 4chan's page ran its scripts
+                try:
+                    msg = net.page_message(url, "twister", referer=referer)
+                except TimeoutError:
+                    raise captcha4chan.NeedsBrowser(_("4chan's captcha needs its own page")) from None
+                data = msg.get("twister") if isinstance(msg, dict) else None
+                if not isinstance(data, dict):
+                    raise captcha4chan.NeedsBrowser(_("4chan changed its captcha page"))
+            else:
+                data = captcha4chan.parse_twister(body)
             update = captcha4chan.ticket_update(data)
-            return captcha4chan.read_challenge(data), update
+            try:
+                return captcha4chan.read_challenge(data), update
+            except captcha4chan.ChallengeError as exc:
+                exc.ticket = update      # a wait comes with a ticket too: keep it
+                raise
         return Chan4Captcha(fetch=fetch, letters=list(self.captcha_letters), remap=dict(self.captcha_remap),
                             letter_counts=list(self.captcha_letter_counts))
 
@@ -210,6 +224,19 @@ class Site4Chan(Site):
                 raise WebPostingRequired(msg)
             raise PostFailed(msg)
         raise PostFailed(_("Unexpected answer from the site (HTTP {status})").format(status=resp.status))
+
+    @property
+    def auth_url(self):
+        return f"https://{self.sys_url}/signin"
+
+    def is_auth_link(self, url):
+        u = urllib.parse.urlparse(url)
+        host = (u.hostname or "").lower()
+        roots = {".".join(h.lower().split(".")[-2:]) for h in (self.sys_url, self.base_url)}
+        return u.scheme == "https" and any(host == r or host.endswith("." + r) for r in roots)
+
+    def auth_cookie_urls(self):
+        return [self.auth_url, f"https://{self.base_url}/"]
 
     def web_post_url(self, draft):
         if draft.thread_id:
