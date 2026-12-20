@@ -52,6 +52,10 @@ With [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) you can add the
 app menu with one click. The AppImage tells Gear Lever where new versions are published (the
 repository's GitHub releases), so Gear Lever can find and install updates.
 
+From the version after 2.1.0 on, the AppImage is built on GitHub from the tagged code, with a signed record of where
+it came from. To check a downloaded file:
+`gh attestation verify Bright-x86_64.AppImage --repo goliv04053/bright`.
+
 The AppImage uses the system's own Python, GTK 4 and Libadwaita (1.5 or newer).
 WebKitGTK 6.0 (`webkitgtk6.0` on Fedora, `gir1.2-webkit-6.0` on Debian and Ubuntu) is optional,
 but most sites behind a browser check (Cloudflare, 8chan's POWBlock)
