@@ -52,6 +52,10 @@ Com o [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) você coloca o
 de apps com um clique. O AppImage diz ao Gear Lever onde saem as versões novas (as releases do
 repositório no GitHub), e assim o Gear Lever acha e instala as atualizações.
 
+A partir da versão depois da 2.1.0, o AppImage é gerado no próprio GitHub a partir do código da versão, com um
+registro assinado de onde ele veio. Para conferir um arquivo baixado:
+`gh attestation verify Bright-x86_64.AppImage --repo goliv04053/bright`.
+
 O AppImage usa o Python, o GTK 4 e a Libadwaita (1.5 ou mais nova) do próprio sistema. O
 WebKitGTK 6.0 (`webkitgtk6.0` no Fedora, `gir1.2-webkit-6.0` no Debian e no Ubuntu) é opcional,
 mas a maioria dos sites com verificação de navegador (Cloudflare,

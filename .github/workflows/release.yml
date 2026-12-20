@@ -1,0 +1,102 @@
+name: Release
+
+# When a version tag (v1.2.3) is pushed, build the AppImage on GitHub, sign where
+# it came from (a provenance attestation) and put both files in a DRAFT release.
+# A person then reads the draft and clicks Publish (releases are immutable once
+# published, so nothing can be swapped afterwards).
+
+on:
+  push:
+    tags: ["v*"]
+
+# No token permissions by default; the job below asks only for what it needs.
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  appimage:
+    name: Build the AppImage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write      # create the draft release and attach the files
+      id-token: write      # sign the attestation
+      attestations: write  # store the attestation
+    env:
+      # AppImage type2 runtime, pinned to a release and checked by hash.
+      RUNTIME_URL: https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+      RUNTIME_SHA256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the tag matches the version
+        shell: bash
+        run: |
+          version=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' bright/__init__.py)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match VERSION = \"$version\" in bright/__init__.py"
+            exit 1
+          fi
+          if ! grep -q "^## \[$version\]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no section for $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Install the build tools
+        shell: bash
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends squashfs-tools zsync
+
+      - name: Get the AppImage runtime
+        shell: bash
+        run: |
+          curl -fsSL -o runtime-x86_64 "$RUNTIME_URL"
+          echo "$RUNTIME_SHA256  runtime-x86_64" | sha256sum -c -
+
+      - name: Build
+        shell: bash
+        run: |
+          ./build-appimage.sh runtime-x86_64
+          test -f Bright-x86_64.AppImage.zsync
+          sha256sum Bright-x86_64.AppImage Bright-x86_64.AppImage.zsync | tee SHA256SUMS
+
+      - name: Attest where the files came from
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            Bright-x86_64.AppImage
+            Bright-x86_64.AppImage.zsync
+
+      - name: Release notes from CHANGELOG.md
+        shell: bash
+        run: |
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          {
+            echo
+            echo "---"
+            echo "Built by GitHub Actions from this tag. To check a downloaded file:"
+            echo '`gh attestation verify Bright-x86_64.AppImage --repo '"$GITHUB_REPOSITORY"'`'
+          } >> notes.md
+          test -s notes.md
+
+      - name: Create the draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Bright $VERSION" --notes-file notes.md \
+            Bright-x86_64.AppImage Bright-x86_64.AppImage.zsync

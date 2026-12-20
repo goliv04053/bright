@@ -146,20 +146,37 @@ The result is `Bright-x86_64.AppImage`, which uses the system's Python, GTK and 
 
 ## Releasing a version
 
-1. Bump `VERSION` in `bright/__init__.py`.
-2. Move the "Unreleased" entries of [CHANGELOG.md](CHANGELOG.md) to the new version, with the date.
-3. Add the version to `<releases>` in the metainfo, with a summary of what changed for users.
-4. Check the metadata: `appstreamcli validate --no-net packaging/*.metainfo.xml` and
-   `desktop-file-validate packaging/*.desktop`.
-5. Build the AppImage. With `zsyncmake` installed (package `zsync`), the build also writes
-   `Bright-x86_64.AppImage.zsync`.
-6. Create a GitHub release with the tag `v` + the version (for example `v1.2.1`), the CHANGELOG
-   section as its text, and both files attached: `Bright-x86_64.AppImage` and
-   `Bright-x86_64.AppImage.zsync`. The AppImage's update information
-   (`gh-releases-zsync|goliv04053|bright|latest|Bright-*x86_64.AppImage.zsync`, see
-   `tools/update_info.py`) points AppImage managers such as Gear Lever to the latest release, and
-   they compare its `.zsync` with the installed file. Don't mark it as a pre-release, or they
-   won't see it.
+1. In a pull request (the `main` branch only takes changes through pull requests):
+   - bump `VERSION` in `bright/__init__.py`;
+   - move the "Unreleased" entries of [CHANGELOG.md](CHANGELOG.md) to the new version, with the
+     date, and update the compare links at the bottom;
+   - add the version to `<releases>` in the metainfo, with a summary of what changed for users;
+   - check the metadata: `appstreamcli validate --no-net packaging/*.metainfo.xml` and
+     `desktop-file-validate packaging/*.desktop`.
+2. Merge it, then tag the merge on `main` with `v` + the version and push the tag:
+   `git tag v1.2.1 && git push origin v1.2.1`. (Or create the tag on GitHub's "Draft a new
+   release" page, choosing `main`, and leave that draft unsaved.)
+3. The **Release** workflow (`.github/workflows/release.yml`) checks that the tag matches
+   `VERSION` and has a CHANGELOG section, builds `Bright-x86_64.AppImage` and its `.zsync` on
+   GitHub with a pinned, checksummed AppImage runtime, signs a provenance attestation for both
+   files, and creates a **draft** release with the CHANGELOG section as its text.
+4. Open the draft under Releases, read it, add anything you want at the top, and click
+   **Publish release**. Leave "Set as the latest release" on and "pre-release" off, or AppImage
+   managers won't see it. Published releases are immutable: the files and the tag can't change
+   afterwards, so check the draft first.
+
+The AppImage's update information
+(`gh-releases-zsync|goliv04053|bright|latest|Bright-*x86_64.AppImage.zsync`, see
+`tools/update_info.py`) points AppImage managers such as Gear Lever to the latest release, and
+they compare its `.zsync` with the installed file.
+
+Anyone can check that a downloaded AppImage was built by that workflow from this repository:
+
+```sh
+gh attestation verify Bright-x86_64.AppImage --repo goliv04053/bright
+```
+
+To build the AppImage on your own computer instead, see "Building the AppImage" above.
 
 ## Before you open a pull request
 

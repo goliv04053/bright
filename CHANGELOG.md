@@ -10,6 +10,11 @@ Fixes brought over from Chance name the Chance commit they come from.
 
 ## [Unreleased]
 
+### Changed
+- Releases are built by GitHub Actions from the version's tag, with a pinned AppImage runtime and a
+  signed provenance attestation, so anyone can check a download with
+  `gh attestation verify Bright-x86_64.AppImage --repo goliv04053/bright`.
+
 ## [2.1.0] - 2026-12-19
 
 ### Added
