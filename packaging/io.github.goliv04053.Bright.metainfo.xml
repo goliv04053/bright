@@ -43,6 +43,13 @@
     <content_attribute id="social-chat">intense</content_attribute>
   </content_rating>
   <releases>
+    <release version="2.1.1" date="2026-12-20">
+      <description>
+        <p>Fixed: posting on 4chan. Its posting wait no longer starts over when it ends, and its captcha shows up again now that 4chan asks for a script from Spur first.</p>
+        <p>New: Verify E-mail opens 4chan's e-mail check inside the app, with Paste Link for the link 4chan sends you, so long posting waits can be skipped.</p>
+        <p>Releases are now built on GitHub from the tagged code, with a signed record of where each file came from.</p>
+      </description>
+    </release>
     <release version="2.1.0" date="2026-12-19">
       <description>
         <p>New: Go to Board (Ctrl+K) searches the boards of every site; threads can be shown as a tree; browser checks such as Cloudflare and proof-of-work pass on their own in a hidden view; and 4chan replies and threads can be posted from the app, with 4chan's captcha in a dialog that lines up the slider for you.</p>

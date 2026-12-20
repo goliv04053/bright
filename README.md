@@ -14,8 +14,8 @@ Callum Moffat: the site logic follows Chance, and so does the list of sites it k
 separate project with its own name, not an official version of Chance. Licensed under GPL-3.0,
 like Chance.
 
-Current version: **2.1.0**. This README already describes the next version: what changed in each
-version, and what is new since 2.1.0, is in [CHANGELOG.md](CHANGELOG.md).
+Current version: **2.1.1**. This README already describes the next version: what changed in each
+version, and what is new since 2.1.1, is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Install (AppImage)
 
@@ -52,7 +52,7 @@ With [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) you can add the
 app menu with one click. The AppImage tells Gear Lever where new versions are published (the
 repository's GitHub releases), so Gear Lever can find and install updates.
 
-From the version after 2.1.0 on, the AppImage is built on GitHub from the tagged code, with a signed record of where
+From version 2.1.1 on, the AppImage is built on GitHub from the tagged code, with a signed record of where
 it came from. To check a downloaded file:
 `gh attestation verify Bright-x86_64.AppImage --repo goliv04053/bright`.
 

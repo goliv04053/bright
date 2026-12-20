@@ -14,8 +14,8 @@ Callum Moffat: a lógica dos sites segue a do Chance, e a lista de sites conheci
 Bright é um projeto à parte, com nome próprio, e não uma versão oficial do Chance. Licença
 GPL-3.0, a mesma do Chance.
 
-Versão atual: **2.1.0**. Este README já descreve a próxima versão: o que mudou em cada versão, e o
-que há de novo desde a 2.1.0, está no [CHANGELOG.md](CHANGELOG.md), em inglês.
+Versão atual: **2.1.1**. Este README já descreve a próxima versão: o que mudou em cada versão, e o
+que há de novo desde a 2.1.1, está no [CHANGELOG.md](CHANGELOG.md), em inglês.
 
 ## Instalar (AppImage)
 
@@ -52,7 +52,7 @@ Com o [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) você coloca o
 de apps com um clique. O AppImage diz ao Gear Lever onde saem as versões novas (as releases do
 repositório no GitHub), e assim o Gear Lever acha e instala as atualizações.
 
-A partir da versão depois da 2.1.0, o AppImage é gerado no próprio GitHub a partir do código da versão, com um
+A partir da versão 2.1.1, o AppImage é gerado no próprio GitHub a partir do código da versão, com um
 registro assinado de onde ele veio. Para conferir um arquivo baixado:
 `gh attestation verify Bright-x86_64.AppImage --repo goliv04053/bright`.
 
