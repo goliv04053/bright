@@ -1,7 +1,8 @@
 # Contributing
 
 This guide is for people working on the code: running it, testing it, building the AppImage and
-sending changes. To translate the interface, see [TRANSLATING.md](TRANSLATING.md).
+sending changes. To translate the interface, see [TRANSLATING.md](TRANSLATING.md). Everyone taking
+part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Set up
 
