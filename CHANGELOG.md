@@ -10,6 +10,8 @@ Fixes brought over from Chance name the Chance commit they come from.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-19
+
 ### Added
 - **Go to Board** (Ctrl+K), after Chance's board switcher: a search over the boards of every
   site you have, with results as you type, tolerance for typos, favorites and the most used
@@ -68,6 +70,10 @@ Fixes brought over from Chance name the Chance commit they come from.
   once the pass runs out ask for the check too.
 
 ### Changed
+- The README and CONTRIBUTING now give the install commands for Debian, Ubuntu and the distros
+  based on them, next to Fedora's, and say which versions work (Ubuntu 24.04, Debian 13, Fedora 40
+  or newer). The app's messages and the AppImage's "missing libraries" message no longer name
+  Fedora's package only. The AppImage was checked on Ubuntu 24.04.
 - Cloudflare's "you have been blocked" page is reported as such instead of as a check.
 - The app's color in GNOME Software is now the purple of Bright's icon, not Chance's green.
 - `webkitgtk6.0` is still optional, but the README now says that most sites behind a browser check
@@ -173,9 +179,10 @@ First version: the complete port of Chance to GNOME.
 - All 19 of Chance's site types and the FoolFuuka, Fuuka and Ayase Quart archives.
 - Preferences, Chance's themes, the shortcuts window, the About window and the AppImage.
 
-[Unreleased]: https://github.com/goliv04053/bright/commits/main
-[2.0.0]: https://github.com/goliv04053/bright/compare/e9b01c5...main
-[1.2.1]: https://github.com/goliv04053/bright/compare/9e30866...e9b01c5
-[1.2.0]: https://github.com/goliv04053/bright/compare/5327664...9e30866
-[1.1.0]: https://github.com/goliv04053/bright/compare/f3c48c3...5327664
-[1.0.0]: https://github.com/goliv04053/bright/tree/f3c48c3
+[Unreleased]: https://github.com/goliv04053/bright/compare/v2.1.0...main
+[2.1.0]: https://github.com/goliv04053/bright/compare/6065df9...v2.1.0
+[2.0.0]: https://github.com/goliv04053/bright/compare/393bab5...6065df9
+[1.2.1]: https://github.com/goliv04053/bright/compare/ea1a6a4...393bab5
+[1.2.0]: https://github.com/goliv04053/bright/compare/b852bc2...ea1a6a4
+[1.1.0]: https://github.com/goliv04053/bright/compare/cc5098c...b852bc2
+[1.0.0]: https://github.com/goliv04053/bright/tree/cc5098c

@@ -350,7 +350,7 @@ msgstr "Enviar"
 msgid "Try Again"
 msgstr "Tentar de novo"
 
-#: bright/ui/captcha4.py:161 bright/ui/captcha4.py:428
+#: bright/ui/captcha4.py:161 bright/ui/captcha4.py:450
 msgid "Get Another Captcha"
 msgstr "Pegar outro captcha"
 
@@ -366,49 +366,49 @@ msgstr "Alinhar o captcha"
 msgid "Characters in the image"
 msgstr "Caracteres da imagem"
 
-#: bright/ui/captcha4.py:261
+#: bright/ui/captcha4.py:260 bright/ui/captcha4.py:282
 msgid "Wait a moment"
 msgstr "Espere um pouco"
 
-#: bright/ui/captcha4.py:263
+#: bright/ui/captcha4.py:284
 msgid "4chan did not give a captcha"
 msgstr "O 4chan não deu um captcha"
 
-#: bright/ui/captcha4.py:266
+#: bright/ui/captcha4.py:287
 msgid "Could not get the captcha"
 msgstr "Não consegui pegar o captcha"
 
-#: bright/ui/captcha4.py:354
+#: bright/ui/captcha4.py:376
 msgid "Question {n}"
 msgstr "Pergunta {n}"
 
-#: bright/ui/captcha4.py:356
+#: bright/ui/captcha4.py:378
 msgid "Pick the matching picture"
 msgstr "Escolha a figura certa"
 
-#: bright/ui/captcha4.py:369
+#: bright/ui/captcha4.py:391
 msgid "Picture {n}"
 msgstr "Figura {n}"
 
-#: bright/ui/captcha4.py:405
+#: bright/ui/captcha4.py:427
 msgid "You can try again in {n} second."
 msgid_plural "You can try again in {n} seconds."
 msgstr[0] "Você pode tentar de novo em {n} segundo."
 msgstr[1] "Você pode tentar de novo em {n} segundos."
 
-#: bright/ui/captcha4.py:422
+#: bright/ui/captcha4.py:444
 msgid "The captcha expired"
 msgstr "O captcha expirou"
 
-#: bright/ui/captcha4.py:422
+#: bright/ui/captcha4.py:444
 msgid "Get another one to send your reply."
 msgstr "Pegue outro para enviar sua resposta."
 
-#: bright/ui/captcha4.py:426
+#: bright/ui/captcha4.py:448
 msgid "Expires in {time}"
 msgstr "Expira em {time}"
 
-#: bright/ui/captcha4.py:428
+#: bright/ui/captcha4.py:450
 msgid "Another captcha in {n} second"
 msgid_plural "Another captcha in {n} seconds"
 msgstr[0] "Outro captcha em {n} segundo"
@@ -713,8 +713,8 @@ msgid "Could not get the captcha: {error}"
 msgstr "Não consegui pegar o captcha: {error}"
 
 #: bright/ui/composer.py:492
-msgid "{reason}. The page was opened in the browser and your reply was copied; paste it there. (Install the webkitgtk6.0 package to post without leaving the app.)"
-msgstr "{reason}. Abri a página no navegador e copiei sua resposta; cole lá. (Instale o pacote webkitgtk6.0 para postar sem sair do app.)"
+msgid "{reason}. The page was opened in the browser and your reply was copied; paste it there. (Install WebKitGTK 6.0 to post without leaving the app.)"
+msgstr "{reason}. Abri a página no navegador e copiei sua resposta; cole lá. (Instale o WebKitGTK 6.0 para postar sem sair do app.)"
 
 #: bright/ui/lists.py:129
 msgid "Search…"
@@ -2034,31 +2034,31 @@ msgstr "Não deu para salvar: {error}"
 msgid "{done} of {total} saved"
 msgstr "{done} de {total} salvas"
 
-#: bright/ui/webpost.py:120 bright/ui/webpost.py:128
+#: bright/ui/webpost.py:132 bright/ui/webpost.py:140
 msgid "Post Through the Site's Page"
 msgstr "Postar pela página do site"
 
-#: bright/ui/webpost.py:132
+#: bright/ui/webpost.py:144
 msgid "{reason}. Your reply is already filled in: solve the captcha and send it with the site's button."
 msgstr "{reason}. Sua resposta já foi preenchida: resolva o captcha e envie pelo botão do site."
 
-#: bright/ui/webpost.py:135
+#: bright/ui/webpost.py:147
 msgid "Attach the file again in the site's form."
 msgstr "Anexe o arquivo de novo no formulário do site."
 
-#: bright/ui/webpost.py:184 bright/ui/webpost.py:189
+#: bright/ui/webpost.py:196 bright/ui/webpost.py:201
 msgid "Site Check"
 msgstr "Verificação do site"
 
-#: bright/ui/webpost.py:190
+#: bright/ui/webpost.py:202
 msgid "Done"
 msgstr "Pronto"
 
-#: bright/ui/webpost.py:190
+#: bright/ui/webpost.py:202
 msgid "Use the page as it is now"
 msgstr "Usar a página como ela está agora"
 
-#: bright/ui/webpost.py:195
+#: bright/ui/webpost.py:207
 msgid "Pass the site's check; when the normal page shows up, this window closes by itself (or press Done)."
 msgstr "Passe pela verificação do site; quando a página normal aparecer, esta janela fecha sozinha (ou aperte Pronto)."
 
@@ -2163,8 +2163,8 @@ msgid "Verify"
 msgstr "Verificar"
 
 #: bright/ui/window.py:731 bright/ui/window.py:784
-msgid "The site asks for a browser check; install webkitgtk6.0 to do it inside the app"
-msgstr "O site pede verificação no navegador; instale o webkitgtk6.0 para fazer isso no app"
+msgid "The site asks for a browser check; install WebKitGTK 6.0 to do it inside the app"
+msgstr "O site pede verificação no navegador; instale o WebKitGTK 6.0 para fazer isso no app"
 
 #: bright/ui/window.py:753 bright/ui/window.py:791
 msgid "{site} blocked this connection"
@@ -2193,6 +2193,3 @@ msgstr "Parou de vigiar a thread"
 #: bright/ui/window.py:968
 msgid "Thread removed from saved"
 msgstr "Thread removida dos salvos"
-
-#~ msgid "For vichan/lainchan or 4chan sites"
-#~ msgstr "Para sites vichan/lainchan ou 4chan"
