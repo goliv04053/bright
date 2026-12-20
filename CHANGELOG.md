@@ -10,6 +10,8 @@ Fixes brought over from Chance name the Chance commit they come from.
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-20
+
 ### Added
 - **Verify E-mail** for 4chan, after Chance's login helper: when 4chan asks you to wait or check
   your e-mail before posting, the captcha window offers 4chan's e-mail check in the app's own
@@ -200,7 +202,8 @@ First version: the complete port of Chance to GNOME.
 - All 19 of Chance's site types and the FoolFuuka, Fuuka and Ayase Quart archives.
 - Preferences, Chance's themes, the shortcuts window, the About window and the AppImage.
 
-[Unreleased]: https://github.com/goliv04053/bright/compare/v2.1.0...main
+[Unreleased]: https://github.com/goliv04053/bright/compare/v2.1.1...main
+[2.1.1]: https://github.com/goliv04053/bright/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/goliv04053/bright/compare/2cbb909...v2.1.0
 [2.0.0]: https://github.com/goliv04053/bright/compare/e9b01c5...2cbb909
 [1.2.1]: https://github.com/goliv04053/bright/compare/9e30866...e9b01c5
